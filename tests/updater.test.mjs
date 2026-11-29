@@ -46,6 +46,7 @@ test('findAppUpdate finds a newer release with compatible asset for Windows', ()
   assert.equal(update.asset.name, 'OpenVSTManager-1.2.0-win-x64.exe');
   assert.equal(update.checksumAsset.name, 'SHA256SUMS.txt');
   assert.equal(update.signatureAsset.name, 'SHA256SUMS.txt.sig');
+  assert.equal(update.autoInstallSupported, true);
 });
 
 test('findAppUpdate finds arm64 and x64 dmg for macOS and picks exact per-asset sha256', () => {
@@ -72,6 +73,7 @@ test('findAppUpdate finds arm64 and x64 dmg for macOS and picks exact per-asset 
   assert.equal(updateArm.available, true);
   assert.equal(updateArm.asset.name, 'OpenVSTManager-1.2.0-mac-arm64.dmg');
   assert.equal(updateArm.checksumAsset.name, 'OpenVSTManager-1.2.0-mac-arm64.dmg.sha256');
+  assert.equal(updateArm.autoInstallSupported, false);
 
   const updateX64 = findAppUpdate({
     currentVersion: '1.1.0',
@@ -320,6 +322,21 @@ test('downloadAppUpdate verifies ./ prefixed manifests and refuses unsigned or t
       asset: { name: 'OpenVSTManager-1.4.3-win-x64.exe', url: `${RELEASE_DL}/OpenVSTManager-1.4.3-win-x64.exe`, size: payload.length },
       checksumAsset: { name: 'SHA256SUMS.txt', url: `${RELEASE_DL}/SHA256SUMS.txt` },
       signatureAsset: { name: 'SHA256SUMS.txt.sig', url: `${RELEASE_DL}/SHA256SUMS.txt.sig` },
+      tempDir: dir,
+      fetchImpl: async (url) => {
+        if (url.endsWith('.sig')) return new Response(sigBytes, { status: 200 });
+        if (url.includes('SHA256SUMS')) return new Response(shaContent, { status: 200 });
+        fetchedBinary = true;
+        return new Response(payload, { status: 200 });
+      },
+    }), /signature is invalid/i);
+    assert.equal(fetchedBinary, false);
+
+    await assert.rejects(() => downloadAppUpdate({
+      asset: { name: 'OpenVSTManager-1.4.3-win-x64.exe', url: `${RELEASE_DL}/OpenVSTManager-1.4.3-win-x64.exe`, size: payload.length },
+      checksumAsset: { name: 'SHA256SUMS.txt', url: `${RELEASE_DL}/SHA256SUMS.txt` },
+      signatureAsset: { name: 'SHA256SUMS.txt.sig', url: `${RELEASE_DL}/SHA256SUMS.txt.sig` },
+      publicKey: null,
       tempDir: dir,
       fetchImpl: async () => { throw new Error('should not fetch without public key'); },
     }), /signing public key/i);

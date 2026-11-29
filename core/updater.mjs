@@ -4,12 +4,12 @@ import { createHash, createPublicKey, verify } from 'node:crypto';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import semver from 'semver';
+import { UPDATE_PUBLIC_KEY_PEM } from './update-signing-key.mjs';
 
 const APP_REPO = 'alanmarcero/alan-m-OpenVSTManager';
 const APP_DOWNLOAD_PREFIX = `/${APP_REPO}/releases/download/`;
 const APP_RELEASE_TAG_PREFIX = `/${APP_REPO}/releases/tag/`;
 const CDN_HOSTS = new Set(['release-assets.githubusercontent.com', 'objects.githubusercontent.com']);
-const DEFAULT_UPDATE_PUBLIC_KEY_PEM = null;
 
 function isTrustedUpdateUrl(value) {
   try {
@@ -154,7 +154,7 @@ export function findAppUpdate({
         publishedAt: release.published_at,
         notes: typeof release.body === 'string' ? release.body : '',
         url: trustedReleasePageUrl(release.html_url, release.tag_name),
-        autoInstallSupported: Boolean(shaAsset && sigAsset && DEFAULT_UPDATE_PUBLIC_KEY_PEM),
+        autoInstallSupported: Boolean(shaAsset && sigAsset),
         asset: {
           name: matchingAsset.name,
           url: matchingAsset.browser_download_url,
@@ -240,7 +240,7 @@ export async function downloadAppUpdate({
   asset,
   checksumAsset,
   signatureAsset,
-  publicKey = DEFAULT_UPDATE_PUBLIC_KEY_PEM,
+  publicKey = UPDATE_PUBLIC_KEY_PEM,
   tempDir,
   appVersion = '1.4.0',
   onProgress = () => {},

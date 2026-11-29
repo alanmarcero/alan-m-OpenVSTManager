@@ -60,6 +60,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: artifacts
@@ -67,14 +73,11 @@ jobs:
       - name: Checksums
         working-directory: artifacts
         shell: bash
-        run: sha256sum * > SHA256SUMS.txt
-      - name: Sign checksums
-        if: env.APP_UPDATE_SIGNING_KEY != ''
-        working-directory: artifacts
+        run: sha256sum --binary -- * > SHA256SUMS.txt
+      - name: Sign and verify checksums
         env:
           APP_UPDATE_SIGNING_KEY: ${{ secrets.APP_UPDATE_SIGNING_KEY }}
-        run: |
-          node -e "import { sign } from 'node:crypto'; import { readFileSync, writeFileSync } from 'node:fs'; writeFileSync('SHA256SUMS.txt.sig', sign(null, readFileSync('SHA256SUMS.txt'), process.env.APP_UPDATE_SIGNING_KEY));"
+        run: node scripts/sign-update-manifest.mjs artifacts/SHA256SUMS.txt
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: artifacts/*
