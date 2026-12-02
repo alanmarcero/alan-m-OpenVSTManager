@@ -184,11 +184,43 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  openam01: {
+    variant: 4,
+    render: () => (
+      <>
+        <rect x="8" y="11" width="36" height="30" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <path d="M15 17v11M22 17v11M29 17v11M36 17v11" opacity=".45" />
+        <rect x="13" y="21" width="4" height="3" rx="0.8" fill="currentColor" stroke="none" />
+        <rect x="20" y="18" width="4" height="3" rx="0.8" fill="currentColor" stroke="none" />
+        <rect x="27" y="24" width="4" height="3" rx="0.8" fill="currentColor" stroke="none" />
+        <rect x="34" y="20" width="4" height="3" rx="0.8" fill="currentColor" stroke="none" />
+        <rect x="13" y="32" width="14" height="5" rx="1" fill="currentColor" fillOpacity=".25" />
+        <circle cx="34" cy="34.5" r="2" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  openam08: {
+    variant: 6,
+    render: () => (
+      <>
+        <rect x="8" y="10" width="36" height="32" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <path d="M12 16h12M28 16h12" strokeWidth="2" />
+        <circle cx="15" cy="23" r="2.5" />
+        <circle cx="24" cy="23" r="2.5" />
+        <circle cx="33" cy="23" r="2.5" />
+        <path d="M13 30v7M20 30v7M27 30v7M34 30v7" opacity=".5" />
+        <rect x="18" y="32" width="4" height="2.5" rx="0.7" fill="currentColor" stroke="none" />
+        <rect x="32" y="31" width="4" height="2.5" rx="0.7" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
   openkicker: 'openedmkick',
   openmaster: 'openbassspace',
+  'openam-01': 'openam01',
+  'openam-08': 'openam08',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {
