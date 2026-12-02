@@ -202,6 +202,21 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
+    "id": "OpenAM-SP",
+    "repo": "OpenAM-SP",
+    "name": "OpenAM-SP",
+    "description": "Slim Phatty-inspired monosynth with optional poly mode, dot-matrix LCD, arpeggiator, and hardware SysEx dump loading and saving.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMSP"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-SP.vst3",
+      "AU": "OpenAM-SP.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png"
+  },
+  {
     "id": "winamp-classic-equalizer-vst",
     "repo": "winamp-classic-equalizer-vst",
     "name": "Winamp Classic Equalizer",

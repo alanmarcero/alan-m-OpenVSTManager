@@ -214,6 +214,20 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  'openam-sp': {
+    variant: 9,
+    render: () => (
+      <>
+        <rect x="8" y="10" width="36" height="32" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <rect x="26" y="14" width="14" height="6" rx="1" fill="currentColor" fillOpacity=".24" />
+        <circle cx="15" cy="19" r="3" />
+        <circle cx="15" cy="31" r="3" />
+        <circle cx="24" cy="31" r="3" />
+        <circle cx="34" cy="31" r="3" />
+        <path d="M27 24h12" opacity=".55" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
@@ -221,6 +235,7 @@ const ALIAS_KEYS: Record<string, string> = {
   openmaster: 'openbassspace',
   'openam-01': 'openam01',
   'openam-08': 'openam08',
+  openamsp: 'openam-sp',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {
