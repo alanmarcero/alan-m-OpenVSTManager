@@ -177,7 +177,7 @@
     "id": "OpenAM01",
     "repo": "OpenAM01",
     "name": "OpenAM-01",
-    "description": "SH-01A-inspired polysynth with 24 voices, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
+    "description": "SH-01A-inspired polysynth pre-loaded with Alan Marcero's 64-patch SH-01A bank, with 24 voices, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
     "category": "Instrument",
     "aliases": [
       "OpenAM-01"
@@ -191,7 +191,7 @@
     "id": "OpenAM08",
     "repo": "OpenAM08",
     "name": "OpenAM-08",
-    "description": "JP-08-inspired dual-part polysynth with 24 voices, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
+    "description": "JP-08-inspired dual-part polysynth pre-loaded with Alan Marcero's JP-08 patch bank, with 24 voices, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
     "category": "Instrument",
     "aliases": [
       "OpenAM-08"
@@ -205,7 +205,7 @@
     "id": "OpenAM-SP",
     "repo": "OpenAM-SP",
     "name": "OpenAM-SP",
-    "description": "Slim Phatty-inspired monosynth with optional poly mode, dot-matrix LCD, arpeggiator, and hardware SysEx dump loading and saving.",
+    "description": "Slim Phatty-inspired monosynth pre-loaded with Alan Marcero's 100-patch Slim Phatty bank, with optional poly mode, dot-matrix LCD, arpeggiator, and hardware SysEx dump loading and saving.",
     "category": "Instrument",
     "aliases": [
       "OpenAMSP"
