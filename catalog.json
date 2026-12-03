@@ -217,6 +217,21 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
+    "id": "OpenAM-R2",
+    "repo": "OpenAM-R2-releases",
+    "name": "OpenAM-R2",
+    "description": "Prophet Rev2-inspired bi-timbral polysynth pre-loaded with Alan Marcero's 128-patch Prophet '08 bank (with '08 mode), supporting all Prophet '08 and Rev2 SysEx patches.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMR2"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-R2.vst3",
+      "AU": "OpenAM-R2.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png"
+  },
+  {
     "id": "winamp-classic-equalizer-vst",
     "repo": "winamp-classic-equalizer-vst-releases",
     "name": "Winamp Classic Equalizer",
