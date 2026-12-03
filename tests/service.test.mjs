@@ -167,7 +167,7 @@ test('service encrypts githubToken on disk, omits raw token from getState, and m
       tag_name: 'v2.0.0',
       assets: [{
         name: 'OpenVSTManager-2.0.0-mac-arm64.dmg',
-        browser_download_url: 'https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/download/v2.0.0/OpenVSTManager-2.0.0-mac-arm64.dmg',
+        browser_download_url: 'https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/download/v2.0.0/OpenVSTManager-2.0.0-mac-arm64.dmg',
         size: 50,
       }],
     }],
@@ -448,7 +448,7 @@ test('saveSettings trims folder paths and re-checks app updates when includePrer
         data: [{
           tag_name: 'v2.0.0-beta.1',
           prerelease: true,
-          assets: [{ name: 'OpenVSTManager-2.0.0-beta.1-win-x64.exe', browser_download_url: 'https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/download/v2.0.0-beta.1/OpenVSTManager-2.0.0-beta.1-win-x64.exe', size: 100 }],
+          assets: [{ name: 'OpenVSTManager-2.0.0-beta.1-win-x64.exe', browser_download_url: 'https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/download/v2.0.0-beta.1/OpenVSTManager-2.0.0-beta.1-win-x64.exe', size: 100 }],
         }],
         stale: false,
         fetchedAt: 12345,

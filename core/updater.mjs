@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import semver from 'semver';
 import { UPDATE_PUBLIC_KEY_PEM } from './update-signing-key.mjs';
 
-const APP_REPO = 'alanmarcero/alan-m-OpenVSTManager';
+const APP_REPO = 'alanmarcero/alan-m-OpenVSTManager-releases';
 const APP_DOWNLOAD_PREFIX = `/${APP_REPO}/releases/download/`;
 const APP_RELEASE_TAG_PREFIX = `/${APP_REPO}/releases/tag/`;
 const CDN_HOSTS = new Set(['release-assets.githubusercontent.com', 'objects.githubusercontent.com']);

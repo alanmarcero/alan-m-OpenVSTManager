@@ -169,12 +169,17 @@ export class GitHubClient {
     if(!this.bundledScreenshotsDir) return null;
     assertValidRepo(repo);
     const root=`${this.bundledScreenshotsDir}${path.sep}`;
-    const file=path.resolve(this.bundledScreenshotsDir,`${repo}.png`);
-    if(!file.startsWith(root)) return null;
-    const data=await readFile(file).catch(()=>null);
-    if(!data?.length) return null;
-    try { return {data,contentType:detectImageContentType(data)}; }
-    catch { return null; }
+    const candidates=repo.endsWith('-releases')?[repo,repo.slice(0,-'-releases'.length)]:[repo];
+    for(const candidate of candidates) {
+      assertValidRepo(candidate);
+      const file=path.resolve(this.bundledScreenshotsDir,`${candidate}.png`);
+      if(!file.startsWith(root)) continue;
+      const data=await readFile(file).catch(()=>null);
+      if(!data?.length) continue;
+      try { return {data,contentType:detectImageContentType(data)}; }
+      catch { /* try next candidate */ }
+    }
+    return null;
   }
   releases(repo,options) {
     assertValidRepo(repo);
@@ -183,10 +188,10 @@ export class GitHubClient {
     },options);
   }
   catalog(options) {
-    return this.request('catalog','https://raw.githubusercontent.com/alanmarcero/alan-m-OpenVSTManager/main/catalog.json',validateCatalog,options);
+    return this.request('catalog','https://raw.githubusercontent.com/alanmarcero/alan-m-OpenVSTManager-releases/main/catalog.json',validateCatalog,options);
   }
   appReleases(options) {
-    return this.request('releases-OpenVSTManager','https://api.github.com/repos/alanmarcero/alan-m-OpenVSTManager/releases?per_page=50',data=>{
+    return this.request('releases-OpenVSTManager','https://api.github.com/repos/alanmarcero/alan-m-OpenVSTManager-releases/releases?per_page=50',data=>{
       if(!Array.isArray(data))throw new Error('GitHub returned an invalid release list.');
     },options);
   }

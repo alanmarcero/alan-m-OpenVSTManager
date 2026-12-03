@@ -9,7 +9,7 @@ test('every catalog plugin has a bundled PNG screenshot fallback', async () => {
   const catalog = validateCatalog(JSON.parse(await readFile(new URL('../catalog.json', import.meta.url), 'utf8')));
   assert.ok(catalog.length >= 13);
   for (const plugin of catalog) {
-    const data = await readFile(new URL(`../public/bundled-screenshots/${plugin.repo}.png`, import.meta.url));
+    const data = await readFile(new URL(`../public/bundled-screenshots/${plugin.id}.png`, import.meta.url));
     assert.ok(data.subarray(0, 8).equals(PNG), `${plugin.id} is not a PNG`);
     assert.ok(data.length > 1000, `${plugin.id} screenshot is empty`);
   }

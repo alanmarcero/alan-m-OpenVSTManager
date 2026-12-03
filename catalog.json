@@ -1,7 +1,7 @@
 [
   {
     "id": "openEDMDelay",
-    "repo": "openEDMDelay",
+    "repo": "openEDMDelay-releases",
     "name": "openEDMDelay",
     "description": "Beat-synced eight-tap delay with ping-pong, digital, tape, BBD and lo-fi modes, selectable high/low-pass slopes, ducking and glitch effects.",
     "category": "Delay",
@@ -13,7 +13,7 @@
   },
   {
     "id": "openWallLimiter",
-    "repo": "openWallLimiter",
+    "repo": "openWallLimiter-releases",
     "name": "openWallLimiter",
     "description": "Five limiter characters with selectable high/low-pass filters, true-peak protection and LUFS loudness metering.",
     "category": "Mastering",
@@ -25,7 +25,7 @@
   },
   {
     "id": "openGlitchFX",
-    "repo": "openGlitchFX",
+    "repo": "openGlitchFX-releases",
     "name": "openGlitchFX",
     "description": "Beat-synced 32-step glitch sequencer for buffer stutters, reverse slices, tape stops, and pitch shifts.",
     "category": "Creative",
@@ -36,7 +36,7 @@
   },
   {
     "id": "openEDMFilter",
-    "repo": "openEDMFilter",
+    "repo": "openEDMFilter-releases",
     "name": "openEDMFilter",
     "description": "Dual multimode filters with tempo-synced modulation, envelope followers, and analog-style drive.",
     "category": "Filter",
@@ -48,7 +48,7 @@
   },
   {
     "id": "openEDMKick",
-    "repo": "openEDMKick",
+    "repo": "openEDMKick-releases",
     "name": "openKicker",
     "description": "12-note tuned kick drum synth with Simple and Advanced modes, Locked-In WAV caching, Beat-4 synced reverse, bitcrush FX, and auto build patterns.",
     "category": "Instrument",
@@ -69,7 +69,7 @@
   },
   {
     "id": "openFruit",
-    "repo": "openFruit",
+    "repo": "openFruit-releases",
     "name": "openFruit",
     "description": "16-track sample tracker and step sequencer with pitch detection, 1/16-1/64 micro-timing, semitone tuning, and four-pattern pages.",
     "category": "Instrument",
@@ -81,7 +81,7 @@
   },
   {
     "id": "openClapper",
-    "repo": "openClapper",
+    "repo": "openClapper-releases",
     "name": "openClapper",
     "description": "EDM and Trance clap synth with multi-burst flam, 12-note chromatic tuning, impact distortion, gated reverb, and brickwall limiter.",
     "category": "Instrument",
@@ -93,7 +93,7 @@
   },
   {
     "id": "openSmacker",
-    "repo": "openSmacker",
+    "repo": "openSmacker-releases",
     "name": "openSmacker",
     "description": "Tunable dance snare, bell, and tom-tom drum synthesizer with four voice models, 72 EDM and trance presets, FM overtone ring, gated reverb, and WAV lock-in.",
     "category": "Instrument",
@@ -105,7 +105,7 @@
   },
   {
     "id": "openHatter",
-    "repo": "openHatter",
+    "repo": "openHatter-releases",
     "name": "openHatter",
     "description": "Tunable off-beat open hi-hat synth for EDM and underground trance with 6-oscillator metallic matrix, air sizzle, reverse swell, and gated reverb.",
     "category": "Instrument",
@@ -117,7 +117,7 @@
   },
   {
     "id": "openSausage",
-    "repo": "openSausage",
+    "repo": "openSausage-releases",
     "name": "openSausage",
     "description": "Four-knob saturation, reverb, pitch rise, and stereo width processor with selectable saturation algorithms.",
     "category": "Creative",
@@ -129,7 +129,7 @@
   },
   {
     "id": "openDucker",
-    "repo": "openDucker",
+    "repo": "openDucker-releases",
     "name": "openDucker",
     "description": "Host-synced and free-running rhythmic ducking with four recovery curves, six beat rates, and audition trigger.",
     "category": "Dynamics",
@@ -141,7 +141,7 @@
   },
   {
     "id": "openTunerEQ",
-    "repo": "openTunerEQ",
+    "repo": "openTunerEQ-releases",
     "name": "openTunerEQ",
     "description": "Five-band musical equalizer with note tuning, chromatic snapping, and interactive spectrum display.",
     "category": "Equalizer",
@@ -153,7 +153,7 @@
   },
   {
     "id": "openBassSpace",
-    "repo": "openBassSpace",
+    "repo": "openBassSpace-releases",
     "name": "openBassSpace",
     "description": "Low frequency stereo width processor. Adjust frequency cutoff and width from mono to extra-wide.",
     "category": "Mastering",
@@ -175,7 +175,7 @@
   },
   {
     "id": "OpenAM01",
-    "repo": "OpenAM01",
+    "repo": "OpenAM01-releases",
     "name": "OpenAM-01",
     "description": "SH-01A-inspired polysynth pre-loaded with Alan Marcero's 64-patch SH-01A bank, with 24 voices, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
     "category": "Instrument",
@@ -189,7 +189,7 @@
   },
   {
     "id": "OpenAM08",
-    "repo": "OpenAM08",
+    "repo": "OpenAM08-releases",
     "name": "OpenAM-08",
     "description": "JP-08-inspired dual-part polysynth pre-loaded with Alan Marcero's JP-08 patch bank, with 24 voices, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
     "category": "Instrument",
@@ -203,7 +203,7 @@
   },
   {
     "id": "OpenAM-SP",
-    "repo": "OpenAM-SP",
+    "repo": "OpenAM-SP-releases",
     "name": "OpenAM-SP",
     "description": "Slim Phatty-inspired monosynth pre-loaded with Alan Marcero's 100-patch Slim Phatty bank, with optional poly mode, dot-matrix LCD, arpeggiator, and hardware SysEx dump loading and saving.",
     "category": "Instrument",
@@ -218,7 +218,7 @@
   },
   {
     "id": "winamp-classic-equalizer-vst",
-    "repo": "winamp-classic-equalizer-vst",
+    "repo": "winamp-classic-equalizer-vst-releases",
     "name": "Winamp Classic Equalizer",
     "description": "Ten-band equalizer plugin with 4Front EQ10 and Constant-Q modes.",
     "category": "Equalizer",
@@ -230,7 +230,7 @@
   },
   {
     "id": "winamp-classic-visualizer-vst",
-    "repo": "winamp-classic-visualizer-vst",
+    "repo": "winamp-classic-visualizer-vst-releases",
     "name": "Winamp Classic Visualizer",
     "description": "Classic spectrum analyzer and oscilloscope display plugin.",
     "category": "Analyzer",

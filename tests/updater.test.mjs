@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { findAppUpdate, downloadAppUpdate, applyAppUpdate } from '../core/updater.mjs';
 
-const RELEASE_DL = 'https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/download/v1.2.0';
+const RELEASE_DL = 'https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/download/v1.2.0';
 const { publicKey: TEST_PUBLIC_KEY, privateKey: TEST_PRIVATE_KEY } = generateKeyPairSync('ed25519');
 const signManifest = (content) => sign(null, Buffer.from(content, 'utf8'), TEST_PRIVATE_KEY);
 
@@ -17,7 +17,7 @@ test('findAppUpdate finds a newer release with compatible asset for Windows', ()
       name: 'v1.2.0 Release',
       published_at: '2026-11-11T12:00:00Z',
       body: 'Bug fixes and auto-update support.',
-      html_url: 'https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/tag/v1.2.0',
+      html_url: 'https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/tag/v1.2.0',
       assets: [
         { name: 'OpenVSTManager-1.2.0-win-x64.exe', browser_download_url: `${RELEASE_DL}/OpenVSTManager-1.2.0-win-x64.exe`, size: 1000 },
         { name: 'OpenVSTManager-1.2.0-mac-arm64.dmg', browser_download_url: `${RELEASE_DL}/OpenVSTManager-1.2.0-mac-arm64.dmg`, size: 1000 },

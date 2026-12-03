@@ -2,7 +2,7 @@
 
 Desktop manager for Alan Marcero's audio plugins. Browse releases, install VST3 and AU formats, and keep plugins up to date.
 
-[Download for macOS or Windows](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest)
+[Download for macOS or Windows](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest)
 
 ## Beta
 
@@ -109,7 +109,7 @@ Settings, receipts, cache and a bounded activity log live in Electron's user-dat
 
 GitHub Actions tests each push and builds macOS and Windows packages. Push a `v*` tag matching package.json to publish both platforms and checksums together. Linux runs the core/build checks but has no release binaries. Native plugin release workflows and verification are recorded in [the plugin release audit](docs/plugin-release-audit.md).
 
-`catalog.json` is bundled and refreshed from this public repository. To add a plugin, add its repository name, exact bundle names and description, then publish compatible ZIP release assets. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture-specific assets use `arm64`, `aarch64`, `x64` or `x86_64`. Format-specific archives include `VST3` or `AU` in the name; multi-format archives can contain both bundles at any depth. Only releases under `github.com/alanmarcero/` are accepted. The newest 100 releases are available for version selection.
+`catalog.json` is bundled and refreshed from the public `alan-m-OpenVSTManager-releases` repository. Each catalog entry points to its public `<plugin>-releases` repository (where built ZIP release assets and `docs/screenshots/preview.png` live, while plugin source remains private). Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture-specific assets use `arm64`, `aarch64`, `x64` or `x86_64`. Format-specific archives include `VST3` or `AU` in the name; multi-format archives can contain both bundles at any depth. Only releases under `github.com/alanmarcero/` are accepted. The newest 100 releases are available for version selection.
 
 ## Credits
 

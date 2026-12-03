@@ -343,7 +343,7 @@ export function App() {
       </div>
       <div className="sidebar-footer">
         <button className={`nav-item ${view === 'settings' ? 'active' : ''}`} aria-label="Settings" aria-current={view === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}><Settings2 size={18} /><span>Settings</span></button>
-        <button className="nav-item source-link" aria-label="View on GitHub" onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager')} disabled={!manager}><Github size={17} /><span>View on GitHub</span><ArrowUpRight size={13} /></button>
+        <button className="nav-item source-link" aria-label="View on GitHub" onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager-releases')} disabled={!manager}><Github size={17} /><span>View on GitHub</span><ArrowUpRight size={13} /></button>
         <div className="app-version">OpenVST Manager{state?.appVersion ? ` ${state.appVersion}` : ''}</div>
       </div>
     </aside>
@@ -372,7 +372,7 @@ export function App() {
         </div>
       </header>
 
-      {!manager ? <div className="state-screen"><span className="state-symbol"><Monitor size={31} strokeWidth={1.5} /></span><h2>Made for your desktop</h2><p>OpenVST Manager installs audio plugins on your computer. Open the desktop app to browse releases and manage your collection.</p><span className="state-footnote">Available for macOS and Windows. Build from source on Linux.</span></div>
+      {!manager ? <div className="state-screen"><span className="state-symbol"><Monitor size={31} strokeWidth={1.5} /></span><h2>Made for your desktop</h2><p>OpenVST Manager installs audio plugins on your computer. Open the desktop app to browse releases and manage your collection.</p><span className="state-footnote">Available for macOS and Windows.</span></div>
         : loading ? <div className="loading-layout" role="status" aria-label="Loading plugin library"><div className="loading-toolbar" /><div className="loading-rows">{Array.from({ length: 7 }, (_, index) => <div className="loading-row" key={index}><i /><span /><b /></div>)}</div><p><LoaderCircle className="spin" size={15} />Loading your collection</p></div>
           : loadError || !state ? <div className="state-screen"><span className="state-symbol"><CircleAlert size={31} strokeWidth={1.5} /></span><h2>Couldn’t open your library</h2><p>{loadError || 'The desktop app did not return a library.'}</p><button className="button button-primary" onClick={() => void load()}>Try again</button></div>
             : <>
@@ -488,7 +488,7 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [showScreenshotModal, setShowScreenshotModal] = useState(false);
-  const bundledScreenshot = bundledScreenshotSrc(plugin.repo);
+  const bundledScreenshot = bundledScreenshotSrc(plugin.id);
   const [shotSrc, setShotSrc] = useState(plugin.screenshotUrl || bundledScreenshot);
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => {
@@ -644,14 +644,14 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
     ) : (
       <div className="source-availability">
         <p>{release ? `No ${platformName(state.platform)} download for this release.` : 'A packaged release is not available yet.'}</p>
-        <button className="button button-secondary" onClick={() => void openExternal(`${plugin.url}#readme`)}>Build from source<ArrowUpRight size={14} /></button>
+        <button className="button button-secondary" onClick={() => void openExternal(`${plugin.url}/releases`)}>View releases<ArrowUpRight size={14} /></button>
       </div>
     )}
     {working && <div className="install-progress" role="status"><div className={`progress-track ${percent === undefined ? 'indeterminate' : ''}`} role="progressbar" aria-label="Installation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={percent === undefined ? undefined : { width: `${percent}%` }} /></div><p>{(progress?.id === plugin.id && progress?.message) ? progress.message : busy?.action ? `${busy.action}…` : 'Preparing…'}</p></div>}
     {hasOldLocation && <p className="unmanaged-note"><CircleAlert size={14} /><span>Installed in a previous folder. Click "{action}" to move it to your current folder.</span></p>}
     {unmanaged.length > 0 && <p className="unmanaged-note"><CircleAlert size={14} /><span>{unmanaged.map(item => item.format).join(', ')} found outside this manager. You can replace it with a managed copy or remove it.</span></p>}
     {plugin.installed.length > 0 && <div className="installed-details"><div className="installed-details-heading"><Check size={13} /><span>On this computer</span>{onOpenFolder && <button className="icon-button open-folder-button" onClick={() => void onOpenFolder(plugin.installed[0].path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} folder`} title="Open plugin folder"><FolderOpen size={14} /></button>}<button className="icon-button remove-button" onClick={() => setConfirmRemove(true)} disabled={Boolean(busy)} aria-label={`Remove ${plugin.name}`} title="Remove plugin"><Trash2 size={14} /></button></div>{plugin.installed.map(item => <div className="installed-version" key={item.path} title={item.path}><span>{item.format}{!item.managed ? ' (outside manager)' : item.locationMismatch ? ' (previous folder)' : ''}</span><span className="installed-version-meta"><span>{item.version ? formatVersion(item.version) : 'installed'}</span><button type="button" className="icon-button inline-copy-button" onClick={() => { void (async () => { try { await navigator.clipboard.writeText(item.path); onNotice?.({ kind: 'success', message: 'Copied path to clipboard.' }); } catch { onNotice?.({ kind: 'error', message: 'Could not copy path to clipboard.' }); } })(); }} aria-label={`Copy ${plugin.name} ${item.format} path`} title={`Copy ${item.path}`}><Copy size={12} /></button>{onOpenFolder && plugin.installed.length > 1 && <button type="button" className="icon-button inline-folder-button" onClick={() => void onOpenFolder(item.path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} ${item.format} folder`} title={`Open ${item.path}`}><FolderOpen size={12} /></button>}</span></div>)}</div>}
-    <div className="detail-links"><button onClick={() => void openExternal(plugin.url)}><Github size={14} /><span>View project</span><ArrowUpRight size={13} /></button>{release && <button onClick={() => void openExternal(release.url)}><ExternalLink size={14} /><span>Release notes</span><ArrowUpRight size={13} /></button>}</div>
+    <div className="detail-links"><button onClick={() => void openExternal(plugin.url)}><Github size={14} /><span>Release page</span><ArrowUpRight size={13} /></button>{release && <button onClick={() => void openExternal(release.url)}><ExternalLink size={14} /><span>Release notes</span><ArrowUpRight size={13} /></button>}</div>
     {confirmRemove && <ConfirmDialog title={`Remove ${plugin.name}?`} description={`This removes ${plugin.name} (${plugin.installed.map(item => item.format).join(' and ')}) from your computer.`} cancelLabel="Keep plugin" actionLabel="Remove plugin" danger={true} busy={Boolean(busy)} onCancel={() => setConfirmRemove(false)} onConfirm={async () => { if (await uninstall(plugin.installed.map(item => item.format), { unmanaged: true })) setConfirmRemove(false); }} />}
     {confirmReplace && <ConfirmDialog title={`Replace existing ${plugin.name}?`} description={`An unmanaged ${formats.join(', ')} plugin already exists in your installation folder. OpenVST Manager will replace it with version ${formatVersion(release?.tag ?? '')} and manage it.`} cancelLabel="Keep existing" actionLabel="Replace and install" danger={false} busy={Boolean(busy)} onCancel={() => setConfirmReplace(false)} onConfirm={async () => { if (release && await install(release.tag, formats, { overwrite: true })) setConfirmReplace(false); }} />}
     {showScreenshotModal && shotSrc && !imageFailed && <ScreenshotDialog name={plugin.name} src={shotSrc} onClose={() => setShowScreenshotModal(false)} />}
@@ -1439,7 +1439,7 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
         </div>
         <button
           className="button button-quiet"
-          onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest')}
+          onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest')}
         >
           Manager releases<ArrowUpRight size={13} />
         </button>

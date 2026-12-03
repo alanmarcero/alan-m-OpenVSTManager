@@ -78,13 +78,8 @@ jobs:
         env:
           APP_UPDATE_SIGNING_KEY: ${{ secrets.APP_UPDATE_SIGNING_KEY }}
         run: node scripts/sign-update-manifest.mjs artifacts/SHA256SUMS.txt
-      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          files: artifacts/*
-          fail_on_unmatched_files: true
-          generate_release_notes: true
-          body: |
-            Install, update and manage Alan Marcero's audio plugins directly from GitHub Releases.
-
-            Windows: download the x64 setup EXE. This build is unsigned, so Windows may show a publisher warning.
-            macOS and Linux prebuilt packages are disabled for now; build from source using the README.
+          name: manager-release-bundle
+          path: artifacts/*
+          if-no-files-found: error

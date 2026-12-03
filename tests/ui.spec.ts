@@ -313,7 +313,7 @@ test('supports sorting, alias search, keyboard focus, detail release notes, form
       currentVersion: '1.3.1',
       latestVersion: '1.4.0',
       notes: '## Highlights\n\n- **Faster** refresh with [details](https://example.com).',
-      url: 'https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/tag/v1.4.0',
+      url: 'https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/tag/v1.4.0',
     };
   });
   await page.getByRole('button', { name: 'Check for updates', exact: true }).click();

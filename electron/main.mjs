@@ -195,7 +195,7 @@ else {
     {label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
     {label:'View',submenu:[{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{type:'separator'},{role:'togglefullscreen'}]},
     {label:'Window',submenu:[{role:'minimize'},{role:'close'}]},
-    {label:'Help',submenu:[{label:'Project & support',click:()=>shell.openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager')},{label:'Download manager updates',click:()=>shell.openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest')}]}
+    {label:'Help',submenu:[{label:'Project & support',click:()=>shell.openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager-releases')},{label:'Download manager updates',click:()=>shell.openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest')}]}
   ]));
   createWindow();
   app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});
