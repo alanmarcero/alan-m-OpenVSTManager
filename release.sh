@@ -42,7 +42,7 @@ fi
 STAGE_DIR="$(mktemp -d)"
 trap 'rm -rf "$STAGE_DIR"' EXIT
 
-echo "==> Downloading manager-release-bundle from run $RUN_ID…"
+echo "==> Downloading manager-release-bundle from run ${RUN_ID}..."
 gh run download "$RUN_ID" -R "$SOURCE_REPO" -n manager-release-bundle -D "$STAGE_DIR"
 
 if [ ! -f "$STAGE_DIR/SHA256SUMS.txt" ] || [ ! -f "$STAGE_DIR/SHA256SUMS.txt.sig" ]; then
