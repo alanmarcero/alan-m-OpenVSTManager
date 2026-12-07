@@ -3,10 +3,10 @@
 # release.sh — publish OpenVST Manager builds, catalog.json, and screenshots to the PUBLIC releases repo.
 #
 # Daily development lives in this private source repo (alan-m-OpenVSTManager).
-# CI builds and signs the Windows installer + SHA256SUMS.txt + SHA256SUMS.txt.sig as the
-# `manager-release-bundle` workflow artifact. This script downloads that artifact from a successful
-# workflow run for the target tag, syncs catalog.json + docs/screenshots to the public releases repo
-# (alan-m-OpenVSTManager-releases), and creates/updates the GitHub Release there.
+# CI builds and signs the Windows installer + SHA256SUMS.txt + SHA256SUMS.txt.sig onto the source
+# repo's GitHub Release for the target tag. This script downloads those assets from that release,
+# syncs catalog.json + docs/screenshots to the public releases repo (alan-m-OpenVSTManager-releases),
+# and creates/updates the public GitHub Release there.
 #
 # Usage: ./release.sh [vX.Y.Z]
 
@@ -27,14 +27,9 @@ fi
 
 echo "==> Publishing OpenVST Manager $TAG to $RELEASE_REPO"
 
-# --- Locate a successful CI run for this tag (falling back to HEAD SHA) ---
-TAG_SHA="$(git rev-parse --verify "refs/tags/${TAG}^{commit}" 2>/dev/null || true)"
-RUN_ID="$(gh run list -R "$SOURCE_REPO" --workflow build.yml --branch "$TAG" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
-if [ -z "$RUN_ID" ] && [ -n "$TAG_SHA" ]; then
-  RUN_ID="$(gh run list -R "$SOURCE_REPO" --workflow build.yml --commit "$TAG_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
-fi
-if [ -z "$RUN_ID" ]; then
-  echo "ERROR: No successful build.yml run found on $SOURCE_REPO for tag $TAG${TAG_SHA:+ ($TAG_SHA)}." >&2
+# --- Ensure the source GitHub Release for this tag exists ---
+if ! gh release view "$TAG" -R "$SOURCE_REPO" >/dev/null 2>&1; then
+  echo "ERROR: No GitHub Release $TAG found on $SOURCE_REPO." >&2
   echo "Push tag $TAG to $SOURCE_REPO and wait for build.yml to succeed before running release.sh." >&2
   exit 1
 fi
@@ -42,8 +37,8 @@ fi
 STAGE_DIR="$(mktemp -d)"
 trap 'rm -rf "$STAGE_DIR"' EXIT
 
-echo "==> Downloading manager-release-bundle from run ${RUN_ID}..."
-gh run download "$RUN_ID" -R "$SOURCE_REPO" -n manager-release-bundle -D "$STAGE_DIR"
+echo "==> Downloading release assets from ${SOURCE_REPO} ${TAG}..."
+gh release download "$TAG" -R "$SOURCE_REPO" -D "$STAGE_DIR"
 
 if [ ! -f "$STAGE_DIR/SHA256SUMS.txt" ] || [ ! -f "$STAGE_DIR/SHA256SUMS.txt.sig" ]; then
   echo "ERROR: manager-release-bundle is missing SHA256SUMS.txt or SHA256SUMS.txt.sig" >&2

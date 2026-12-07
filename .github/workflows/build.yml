@@ -36,6 +36,8 @@ jobs:
           - os: windows-latest
             target: win
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -48,38 +50,28 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - run: npm run test:package
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: manager-${{ matrix.target }}
-          path: release/*.exe
-          if-no-files-found: error
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [check, package]
-    runs-on: windows-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          path: artifacts
-          merge-multiple: true
-      - name: Checksums
-        working-directory: artifacts
+      - name: Stage release bundle
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: sha256sum --binary -- * > SHA256SUMS.txt
+        run: |
+          mkdir -p artifacts
+          cp release/*.exe artifacts/
+          cd artifacts
+          sha256sum --binary -- * > SHA256SUMS.txt
       - name: Sign and verify checksums
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           APP_UPDATE_SIGNING_KEY: ${{ secrets.APP_UPDATE_SIGNING_KEY }}
         run: node scripts/sign-update-manifest.mjs artifacts/SHA256SUMS.txt
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: manager-release-bundle
-          path: artifacts/*
-          if-no-files-found: error
+      - name: Upload release bundle to source release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            gh release create "$TAG" artifacts/* --title "$TAG" --notes "CI release bundle"
+          fi
