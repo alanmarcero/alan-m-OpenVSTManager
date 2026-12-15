@@ -47,13 +47,13 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
-    "id": "openEDMKick",
-    "repo": "openEDMKick-releases",
+    "id": "openKicker",
+    "repo": "openKicker-releases",
     "name": "openKicker",
     "description": "12-note tuned kick drum synth with Simple and Advanced modes, Locked-In WAV caching, Beat-4 synced reverse, bitcrush FX, and auto build patterns.",
     "category": "Instrument",
     "aliases": [
-      "openKicker"
+      "openEDMKick"
     ],
     "bundleNames": {
       "VST3": [
@@ -174,13 +174,13 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
-    "id": "OpenAM01",
-    "repo": "OpenAM01-releases",
+    "id": "OpenAM-01",
+    "repo": "OpenAM-01-releases",
     "name": "OpenAM-01",
     "description": "SH-01A-inspired polysynth pre-loaded with Alan Marcero's 64-patch SH-01A bank, with 24 voices, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
     "category": "Instrument",
     "aliases": [
-      "OpenAM-01"
+      "OpenAM01"
     ],
     "bundleNames": {
       "VST3": "OpenAM-01.vst3"
@@ -188,13 +188,13 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
-    "id": "OpenAM08",
-    "repo": "OpenAM08-releases",
+    "id": "OpenAM-08",
+    "repo": "OpenAM-08-releases",
     "name": "OpenAM-08",
     "description": "JP-08-inspired dual-part polysynth pre-loaded with Alan Marcero's JP-08 patch bank, with 24 voices, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
     "category": "Instrument",
     "aliases": [
-      "OpenAM-08"
+      "OpenAM08"
     ],
     "bundleNames": {
       "VST3": "OpenAM-08.vst3"
@@ -230,6 +230,258 @@
       "AU": "OpenAM-R2.component"
     },
     "screenshotPath": "docs/screenshots/preview.png"
+  },
+  {
+    "id": "OpenAM-NL3",
+    "repo": "OpenAM-NL3-releases",
+    "name": "OpenAM-NL3",
+    "description": "Clean-room Nord Lead 3-inspired virtual-analog, deep-FM, and morphing synthesizer pre-loaded with 256 patches from Alan Marcero's banks, Dual Unison, four Morph groups, and arpeggiator.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMNL3"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-NL3.vst3",
+      "AU": "OpenAM-NL3.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "bundledFallback": true
+  },
+  {
+    "id": "OpenAM-NL3-HW",
+    "repo": "OpenAM-NL3-HW",
+    "name": "OpenAM-NL3-HW",
+    "description": "Hardware-level Clavia Nord Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated Motorola MC68331 and 6x DSP56362 silicon.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenNL3"
+    ],
+    "bundleNames": {
+      "VST3": [
+        "OpenAM-NL3-HW.vst3",
+        "OpenNL3.vst3"
+      ],
+      "AU": [
+        "OpenAM-NL3-HW.component",
+        "OpenNL3.component"
+      ]
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-NL1",
+    "repo": "OpenAM-NL1",
+    "name": "OpenAM-NL1",
+    "description": "Hardware-level 1995 Clavia Nord Lead 1 virtual analog synthesizer emulator running genuine v2.70 EPROM firmware on emulated Motorola MC68331 and up to 3x DSP56002 silicon.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMNL1"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-NL1.vst3",
+      "AU": "OpenAM-NL1.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-ProphetVS",
+    "repo": "OpenAM-ProphetVS",
+    "name": "OpenAM-ProphetVS",
+    "description": "Hardware-level 1986 Sequential Circuits Prophet VS 8-voice hybrid vector synthesizer emulator executing original MC68000 OS r1.2 firmware with I-625 oscillators, CEM3379 analog voices, and BBD chorus.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMProphetVS"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-ProphetVS.vst3",
+      "AU": "OpenAM-ProphetVS.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-PSS480",
+    "repo": "OpenAM-PSS480",
+    "name": "OpenAM-PSS480",
+    "description": "Hardware-level 1988 Yamaha PortaSound PSS-480 / PSS-580 emulator running genuine 65C02 firmware and PCM drum wave ROMs on emulated YM3420 2-operator FM and YM3419 silicon.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenPSS480"
+    ],
+    "bundleNames": {
+      "VST3": [
+        "OpenAM-PSS480.vst3",
+        "OpenPSS480.vst3"
+      ],
+      "AU": [
+        "OpenAM-PSS480.component",
+        "OpenPSS480.component"
+      ]
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-PSS680",
+    "repo": "OpenAM-PSS680",
+    "name": "OpenAM-PSS680",
+    "description": "Hardware-level 1988 Yamaha PortaSound PSS-680 Music Station emulator running genuine XE416D00 65C02 firmware and XE405B00 PCM drum wave ROMs across emulated YM3420BF and YM3419B silicon.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMPSS680"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-PSS680.vst3",
+      "AU": "OpenAM-PSS680.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-Pulse",
+    "repo": "OpenAM-Pulse",
+    "name": "OpenAM-Pulse",
+    "description": "Hardware-level 1995 Waldorf Pulse / Pulse+ 3-oscillator analog monosynth emulator executing dual MC68HC11E1 firmware in lockstep with a circuit-level 24 dB/oct ladder filter.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMPulse"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-Pulse.vst3",
+      "AU": "OpenAM-Pulse.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-SX240",
+    "repo": "OpenAM-SX240",
+    "name": "OpenAM-SX240",
+    "description": "Hardware-level 1984 Kawai SX-240 8-voice analog polysynth emulator executing dual Intel 8031 Master and Slave firmware ROMs with SYN-54 voices and triple-phase BBD ensemble.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMSX240"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-SX240.vst3",
+      "AU": "OpenAM-SX240.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-TX802",
+    "repo": "OpenAM-TX802",
+    "name": "OpenAM-TX802",
+    "description": "C++20 hardware-level Yamaha TX802 8-part, 16-voice 6-operator FM Tone Generator emulator executing genuine XB224 HD63B03Y firmware with live FM algorithm scope, per-TG telemetry, and PCM54HP 16-bit DAC.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAM_TX802",
+      "OpenAMTX802"
+    ],
+    "bundleNames": {
+      "VST3": [
+        "OpenAM-TX802.vst3",
+        "OpenAM TX802.vst3"
+      ],
+      "AU": [
+        "OpenAM-TX802.component",
+        "OpenAM TX802.component"
+      ]
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-TX802-Classic",
+    "repo": "OpenAM-TX802-Classic",
+    "name": "OpenAM-TX802-Classic",
+    "description": "C++17 multi-format hardware-level Yamaha TX802 FM Tone Generator emulator in a classic 2U rack faceplate, executing genuine XB224 HD63B03Y firmware with YM3609/YM2604 FM and PCM54HP DAC.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenTX802"
+    ],
+    "bundleNames": {
+      "VST3": [
+        "OpenAM-TX802-Classic.vst3",
+        "OpenTX802.vst3"
+      ],
+      "AU": [
+        "OpenAM-TX802-Classic.component",
+        "OpenTX802.component"
+      ]
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-AN1x",
+    "repo": "OpenAM-AN1x",
+    "name": "OpenAM-AN1x",
+    "description": "Hardware-level 1997 Yamaha AN1x 10-voice virtual analog synthesizer emulator executing genuine v1.04 H8/3002 firmware with dual YSS236-F VOP3 synthesis DSPs and YSS233-F multi-effects.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAN1x"
+    ],
+    "bundleNames": {
+      "VST3": [
+        "OpenAM-AN1x.vst3",
+        "OpenAN1x.vst3"
+      ],
+      "AU": [
+        "OpenAM-AN1x.component",
+        "OpenAN1x.component"
+      ]
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-JX8P",
+    "repo": "OpenAM-JX8P",
+    "name": "OpenAM-JX8P",
+    "description": "Hardware-level 1985 Roland JX-8P 6-voice analog polysynth emulator executing dual HD6303R and Intel 8031 v2.1 firmware ROMs in lockstep with a dockable 35-slider PG-800 programmer and BBD chorus.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenJX8P"
+    ],
+    "bundleNames": {
+      "VST3": [
+        "OpenAM-JX8P.vst3",
+        "OpenJX8P.vst3"
+      ],
+      "AU": [
+        "OpenAM-JX8P.component",
+        "OpenJX8P.component"
+      ]
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
+  },
+  {
+    "id": "OpenAM-QS61",
+    "repo": "OpenAM-QS61",
+    "name": "OpenAM-QS61",
+    "description": "Hardware-level Alesis QS6.1 64-voice synthesizer emulator executing genuine Hitachi H8/510 firmware alongside emulated SG ASIC, FX ASIC, Keyscan ASIC, and HD44780 segmented LCD hardware.",
+    "category": "Instrument",
+    "aliases": [
+      "alesis-qs61-emulator",
+      "Alesis-QS6.1"
+    ],
+    "bundleNames": {
+      "VST3": [
+        "OpenAM-QS61.vst3",
+        "Alesis QS6.1.vst3"
+      ],
+      "AU": [
+        "OpenAM-QS61.component",
+        "Alesis QS6.1.component"
+      ]
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
   },
   {
     "id": "winamp-classic-equalizer-vst",

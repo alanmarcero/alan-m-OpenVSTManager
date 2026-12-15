@@ -11,7 +11,7 @@ const expected = {
   openSmacker: 'v2.7.0',
   openGlitchFX: 'v1.8.0',
   openTunerEQ: 'v1.8.0',
-  openEDMKick: 'v3.9.0',
+  openKicker: 'v3.9.0',
   openFruit: 'v1.9.0',
   openEDMFilter: 'v1.13.0',
   openEDMDelay: 'v1.7.0',

@@ -54,7 +54,7 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
-  openedmkick: {
+  openkicker: {
     variant: 4,
     render: () => (
       <>
@@ -184,7 +184,7 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
-  openam01: {
+  'openam-01': {
     variant: 4,
     render: () => (
       <>
@@ -199,7 +199,7 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
-  openam08: {
+  'openam-08': {
     variant: 6,
     render: () => (
       <>
@@ -244,15 +244,215 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  'openam-nl3': {
+    variant: 1,
+    render: () => (
+      <>
+        <rect x="7" y="10" width="38" height="32" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <path d="M12 24a6 6 0 1 1 11 3" opacity=".55" />
+        <circle cx="17.5" cy="23" r="2.6" />
+        <path d="M29 24a6 6 0 1 1 11 3" opacity=".55" />
+        <circle cx="34.5" cy="23" r="2.6" />
+        <rect x="13" y="33" width="26" height="4.5" rx="1.5" fill="currentColor" fillOpacity=".24" />
+        <circle cx="22" cy="35.25" r="1.4" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  'openam-nl3-hw': {
+    variant: 0,
+    render: () => (
+      <>
+        <rect x="16" y="16" width="20" height="20" rx="2.5" fill="currentColor" fillOpacity=".16" />
+        <path d="M21 10v6M26 10v6M31 10v6M21 36v6M26 36v6M31 36v6" opacity=".6" />
+        <path d="M10 21h6M10 26h6M10 31h6M36 21h6M36 26h6M36 31h6" opacity=".6" />
+        <circle cx="26" cy="26" r="5" />
+        <circle cx="26" cy="26" r="1.8" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  'openam-nl1': {
+    variant: 2,
+    render: () => (
+      <>
+        <rect x="8" y="11" width="36" height="30" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <rect x="12" y="15" width="9" height="6" rx="1" fill="currentColor" fillOpacity=".28" />
+        <path d="M16.5 26v10M13 31h7" />
+        <circle cx="28" cy="18" r="2.3" />
+        <circle cx="37" cy="18" r="2.3" />
+        <rect x="25" y="25" width="5" height="11" rx="1" fill="currentColor" fillOpacity=".18" />
+        <rect x="33" y="25" width="5" height="11" rx="1" fill="currentColor" fillOpacity=".18" />
+      </>
+    ),
+  },
+  'openam-prophetvs': {
+    variant: 3,
+    render: () => (
+      <>
+        <path d="M26 9 42 26 26 43 10 26Z" fill="currentColor" fillOpacity=".14" />
+        <path d="M10 26h32M26 9v34" opacity=".45" />
+        <circle cx="30" cy="22" r="3.2" fill="currentColor" fillOpacity=".32" />
+        <circle cx="26" cy="9" r="1.8" fill="currentColor" stroke="none" />
+        <circle cx="42" cy="26" r="1.8" fill="currentColor" stroke="none" />
+        <circle cx="26" cy="43" r="1.8" fill="currentColor" stroke="none" />
+        <circle cx="10" cy="26" r="1.8" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  'openam-pss480': {
+    variant: 5,
+    render: () => (
+      <>
+        <rect x="7" y="12" width="38" height="28" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <rect x="11" y="16" width="11" height="5.5" rx="1" fill="currentColor" fillOpacity=".28" />
+        <path d="M27 18.75h13" opacity=".55" />
+        <path d="M11 26v10M16 26v10M21 26v10M26 26v10M31 26v10M36 26v10M41 26v10" />
+        <rect x="14.5" y="26" width="3" height="5.5" rx=".5" fill="currentColor" stroke="none" />
+        <rect x="24.5" y="26" width="3" height="5.5" rx=".5" fill="currentColor" stroke="none" />
+        <rect x="34.5" y="26" width="3" height="5.5" rx=".5" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  'openam-pss680': {
+    variant: 7,
+    render: () => (
+      <>
+        <rect x="6" y="12" width="40" height="28" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <rect x="10" y="16" width="5" height="8" rx="1.5" fill="currentColor" fillOpacity=".24" />
+        <rect x="19" y="16" width="8" height="4" rx=".8" fill="currentColor" fillOpacity=".28" />
+        <rect x="30" y="16" width="4" height="4" rx=".8" />
+        <rect x="37" y="16" width="4" height="4" rx=".8" />
+        <path d="M10 28h32M15 28v8M20 28v8M25 28v8M30 28v8M35 28v8" />
+        <rect x="18.5" y="28" width="3" height="4.5" rx=".5" fill="currentColor" stroke="none" />
+        <rect x="28.5" y="28" width="3" height="4.5" rx=".5" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  'openam-pulse': {
+    variant: 8,
+    render: () => (
+      <>
+        <rect x="7" y="14" width="38" height="24" rx="2.5" fill="currentColor" fillOpacity=".12" />
+        <rect x="11" y="18" width="11" height="7" rx="1" fill="currentColor" fillOpacity=".3" />
+        <circle cx="28" cy="21.5" r="2.8" />
+        <circle cx="37" cy="21.5" r="2.8" />
+        <path d="M11 32h9l4-4 4 4h11" />
+      </>
+    ),
+  },
+  'openam-sx240': {
+    variant: 10,
+    render: () => (
+      <>
+        <rect x="7" y="11" width="38" height="30" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <path d="M11 17h14M11 22h14" opacity=".6" />
+        <rect x="29" y="15" width="12" height="9" rx="1" fill="currentColor" fillOpacity=".22" />
+        <path d="M12 29v7M18 29v7M24 29v7M30 29v7M36 29v7M41 29v7" opacity=".55" />
+        <circle cx="18" cy="31.5" r="1.6" fill="currentColor" stroke="none" />
+        <circle cx="30" cy="34" r="1.6" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  'openam-tx802': {
+    variant: 11,
+    render: () => (
+      <>
+        <rect x="9" y="11" width="8" height="7" rx="1.4" fill="currentColor" fillOpacity=".24" />
+        <rect x="22" y="11" width="8" height="7" rx="1.4" fill="currentColor" fillOpacity=".24" />
+        <rect x="35" y="11" width="8" height="7" rx="1.4" fill="currentColor" fillOpacity=".24" />
+        <path d="M13 18v12M26 18v12M39 18v12M26 24h13" />
+        <rect x="9" y="30" width="8" height="8" rx="1.4" />
+        <rect x="22" y="30" width="8" height="8" rx="1.4" />
+        <rect x="35" y="30" width="8" height="8" rx="1.4" />
+        <path d="M13 42h26" opacity=".55" />
+      </>
+    ),
+  },
+  'openam-tx802-classic': {
+    variant: 12,
+    render: () => (
+      <>
+        <rect x="6" y="15" width="40" height="22" rx="2" fill="currentColor" fillOpacity=".1" />
+        <circle cx="9.5" cy="20" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="9.5" cy="32" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="42.5" cy="20" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="42.5" cy="32" r="1.2" fill="currentColor" stroke="none" />
+        <rect x="14" y="19" width="24" height="6.5" rx="1" fill="currentColor" fillOpacity=".28" />
+        <path d="M14 31h4M20.5 31h4M27 31h4M33.5 31h4.5" strokeWidth="2.1" />
+      </>
+    ),
+  },
+  'openam-an1x': {
+    variant: 13,
+    render: () => (
+      <>
+        <rect x="7" y="10" width="38" height="32" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <circle cx="14" cy="17" r="2.2" />
+        <circle cx="22" cy="17" r="2.2" />
+        <circle cx="30" cy="17" r="2.2" />
+        <circle cx="38" cy="17" r="2.2" />
+        <circle cx="14" cy="25" r="2.2" />
+        <circle cx="22" cy="25" r="2.2" />
+        <circle cx="30" cy="25" r="2.2" />
+        <circle cx="38" cy="25" r="2.2" />
+        <rect x="11" y="33" width="30" height="4.5" rx="2" fill="currentColor" fillOpacity=".26" />
+        <path d="M21 33v4.5" />
+      </>
+    ),
+  },
+  'openam-jx8p': {
+    variant: 14,
+    render: () => (
+      <>
+        <rect x="7" y="10" width="38" height="13" rx="2" fill="currentColor" fillOpacity=".12" />
+        <rect x="11" y="13.5" width="15" height="5.5" rx="1" fill="currentColor" fillOpacity=".28" />
+        <path d="M30 16.25h11" opacity=".6" />
+        <rect x="7" y="27" width="38" height="15" rx="2" fill="currentColor" fillOpacity=".1" />
+        <path d="M13 30v9M20 30v9M27 30v9M34 30v9M40 30v9" opacity=".5" />
+        <rect x="11.5" y="32" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="18.5" y="35" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="25.5" y="31" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="32.5" y="34" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  'openam-qs61': {
+    variant: 4,
+    render: () => (
+      <>
+        <rect x="7" y="11" width="38" height="30" rx="2.5" fill="currentColor" fillOpacity=".1" />
+        <rect x="24" y="15" width="17" height="8" rx="1.2" fill="currentColor" fillOpacity=".28" />
+        <rect x="11" y="27" width="3.5" height="9" rx=".8" fill="currentColor" fillOpacity=".3" />
+        <rect x="16.5" y="22" width="3.5" height="14" rx=".8" fill="currentColor" fillOpacity=".3" />
+        <rect x="22" y="29" width="3.5" height="7" rx=".8" fill="currentColor" fillOpacity=".3" />
+        <rect x="27.5" y="26" width="3.5" height="10" rx=".8" fill="currentColor" fillOpacity=".3" />
+        <path d="M35 28h6M35 33h6" opacity=".65" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
-  openkicker: 'openedmkick',
+  openedmkick: 'openkicker',
   openmaster: 'openbassspace',
-  'openam-01': 'openam01',
-  'openam-08': 'openam08',
+  openam01: 'openam-01',
+  openam08: 'openam-08',
   openamsp: 'openam-sp',
   openamr2: 'openam-r2',
+  openamnl3: 'openam-nl3',
+  opennl3: 'openam-nl3-hw',
+  openamnl1: 'openam-nl1',
+  openamprophetvs: 'openam-prophetvs',
+  openpss480: 'openam-pss480',
+  openampss680: 'openam-pss680',
+  openampulse: 'openam-pulse',
+  openamsx240: 'openam-sx240',
+  openam_tx802: 'openam-tx802',
+  openamtx802: 'openam-tx802',
+  opentx802: 'openam-tx802-classic',
+  openan1x: 'openam-an1x',
+  openjx8p: 'openam-jx8p',
+  'alesis-qs61-emulator': 'openam-qs61',
+  'alesis-qs6.1': 'openam-qs61',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {

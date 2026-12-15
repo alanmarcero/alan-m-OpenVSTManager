@@ -13,10 +13,14 @@ const outDir = path.join(root, 'public', 'bundled-screenshots');
 await mkdir(outDir, { recursive: true });
 
 const cacheDir = await mkdtemp(path.join(tmpdir(), 'openvst-sync-shots-'));
-const client = new GitHubClient({ cacheDir, token: process.env.GITHUB_TOKEN || null });
+const client = new GitHubClient({ cacheDir, token: process.env.GITHUB_TOKEN || null, bundledScreenshotsDir: outDir });
 try {
   for (const plugin of catalog) {
     const shot = await client.screenshot(plugin.repo, plugin.screenshotPath, { force: true, includeData: true });
+    if (shot.stale && plugin.bundledFallback && shot.bundled && shot.data?.length) {
+      console.log(`kept ${plugin.id}.png (${shot.data.length} bytes, bundled fallback)`);
+      continue;
+    }
     if (shot.stale || !shot.data?.length) {
       throw new Error(`Failed to fetch ${plugin.repo}: ${shot.error || 'empty response'}`);
     }

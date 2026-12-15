@@ -24,10 +24,10 @@
     "excerpt": "envelope can follow the sidechain",
     "notes": "The window resizes below 800 px and remembers its size. Each band's envelope can follow the sidechain. Undo/redo, A/B compare, and user presets are included.\n\n![openEDMFilter native editor](https://raw.githubusercontent.com/alanmarcero/openEDMFilter/d5fbcd4a218e4ae5815e635a1504fd09c6e60cc9/docs/screenshots/preview.png)\n\n**Full Changelog**: https://github.com/alanmarcero/openEDMFilter/compare/v1.12.0...v1.13.0\n"
   },
-  "openEDMKick": {
+  "openKicker": {
     "tag": "v3.9.0",
     "excerpt": "Drag the last played hit",
-    "notes": "Drag the last played hit out as a WAV, with the kick, drum layers, and the effect tail. An optional sample click layer stays off until you turn it on (Tick, Beater, Wood, Snap, or your own sample, stored in the session). Undo and redo, A/B compare, and user presets are on the editor.\n\n![Native editor](https://raw.githubusercontent.com/alanmarcero/openEDMKick/ccd56353fa66794d8d1c4e05fe9322ecb7e8ef09/docs/screenshots/preview.png)\n\n**Full Changelog**: https://github.com/alanmarcero/openEDMKick/compare/v3.8.0...v3.9.0\n"
+    "notes": "Drag the last played hit out as a WAV, with the kick, drum layers, and the effect tail. An optional sample click layer stays off until you turn it on (Tick, Beater, Wood, Snap, or your own sample, stored in the session). Undo and redo, A/B compare, and user presets are on the editor.\n\n![Native editor](https://raw.githubusercontent.com/alanmarcero/openKicker/ccd56353fa66794d8d1c4e05fe9322ecb7e8ef09/docs/screenshots/preview.png)\n\n**Full Changelog**: https://github.com/alanmarcero/openKicker/compare/v3.8.0...v3.9.0\n"
   },
   "openFruit": {
     "tag": "v1.9.0",

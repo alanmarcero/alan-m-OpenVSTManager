@@ -52,7 +52,7 @@ test('bundled catalog.json is valid', async () => {
  const raw = await readFile(new URL('../catalog.json', import.meta.url), 'utf8');
  const catalog = JSON.parse(raw);
  const validated = validateCatalog(catalog);
- assert.ok(validated.length >= 10);
+ assert.equal(validated.length, 32);
 });
 test('catalog supports explicit historical bundle aliases but still rejects unsafe names',()=>{
  const plugin={id:'openMaster',repo:'openMaster',name:'Master',description:'Master',category:'Mastering',bundleNames:{VST3:['openMaster.vst3','Analog Master Strip.vst3']}};
@@ -84,15 +84,22 @@ test('catalog validates screenshotPath and defaults to canonical preview screens
  assert.throws(() => validateCatalog([{ ...plugin, screenshotPath: '../secret.png' }]), /screenshot path/);
  assert.throws(() => validateCatalog([{ ...plugin, screenshotPath: '/abs/preview.png' }]), /screenshot path/);
  assert.throws(() => validateCatalog([{ ...plugin, screenshotPath: 'docs/readme.md' }]), /screenshot path/);
+ assert.equal(validateCatalog([{ ...plugin, bundledFallback: true }])[0].bundledFallback, true);
+ assert.equal(validateCatalog([plugin])[0].bundledFallback, undefined);
+ assert.throws(() => validateCatalog([{ ...plugin, bundledFallback: 'yes' }]), /bundledFallback/);
 });
 test('findPlugin resolves by id, name, or alias case-insensitively', () => {
  const catalog = validateCatalog([
   { id: 'openBassSpace', repo: 'openBassSpace', name: 'openBassSpace', description: 'Width', category: 'Mastering', aliases: ['openMaster'], bundleNames: { VST3: 'openBassSpace.vst3' } },
-  { id: 'openEDMKick', repo: 'openEDMKick', name: 'openKicker', description: 'Kick', category: 'Instrument', aliases: ['openKicker'], bundleNames: { VST3: 'openKicker.vst3' } },
+  { id: 'openKicker', repo: 'openKicker-releases', name: 'openKicker', description: 'Kick', category: 'Instrument', aliases: ['openEDMKick'], bundleNames: { VST3: 'openKicker.vst3' } },
+  { id: 'OpenAM-01', repo: 'OpenAM-01-releases', name: 'OpenAM-01', description: 'Synth', category: 'Instrument', aliases: ['OpenAM01'], bundleNames: { VST3: 'OpenAM-01.vst3' } },
+  { id: 'OpenAM-QS61', repo: 'OpenAM-QS61', name: 'OpenAM-QS61', description: 'Synth', category: 'Instrument', aliases: ['alesis-qs61-emulator', 'Alesis-QS6.1'], bundleNames: { VST3: ['OpenAM-QS61.vst3', 'Alesis QS6.1.vst3'] } },
  ]);
  assert.equal(findPlugin(catalog, 'openBassSpace')?.id, 'openBassSpace');
  assert.equal(findPlugin(catalog, 'openmaster')?.id, 'openBassSpace');
- assert.equal(findPlugin(catalog, 'openkicker')?.id, 'openEDMKick');
+ assert.equal(findPlugin(catalog, 'openedmkick')?.id, 'openKicker');
+ assert.equal(findPlugin(catalog, 'openam01')?.id, 'OpenAM-01');
+ assert.equal(findPlugin(catalog, 'alesis-qs61-emulator')?.id, 'OpenAM-QS61');
  assert.equal(findPlugin(catalog, 'missing'), null);
  assert.equal(findPlugin(catalog, ''), null);
 });

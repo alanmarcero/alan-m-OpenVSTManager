@@ -43,6 +43,7 @@ export interface Plugin {
   notice?: string;
   screenshotPath?: string;
   screenshotUrl?: string;
+  bundledFallback?: boolean;
 }
 
 export interface PathOption {

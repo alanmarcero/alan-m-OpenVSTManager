@@ -87,9 +87,13 @@ export function validateCatalog(value) {
       }
       aliases = [...p.aliases];
     }
+    if (p.bundledFallback !== undefined && typeof p.bundledFallback !== 'boolean') {
+      throw new Error('Invalid catalog bundledFallback.');
+    }
     const screenshotPath = normalizeScreenshotPath(p.screenshotPath);
     return { id:p.id,repo:p.repo,name:p.name,description:p.description,category:p.category,bundleNames,screenshotPath,
       ...(aliases ? { aliases } : {}),
+      ...(p.bundledFallback ? { bundledFallback: true } : {}),
       url:`https://github.com/alanmarcero/${p.repo}`, ...(typeof p.notice === 'string' ? {notice:p.notice.slice(0,1000)} : {}) };
   });
 }
