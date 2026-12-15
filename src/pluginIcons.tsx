@@ -429,6 +429,23 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  'openam-dm12': {
+    variant: 11,
+    render: () => (
+      <>
+        <rect x="7" y="9" width="38" height="17" rx="2" fill="currentColor" fillOpacity=".12" />
+        <path d="M12 12v11M17 12v11M35 12v11M40 12v11" opacity=".55" />
+        <rect x="10.5" y="15" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="15.5" y="18" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="21" y="12" width="10" height="8" rx="1.2" fill="currentColor" fillOpacity=".3" />
+        <rect x="33.5" y="14" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="38.5" y="17" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="7" y="29" width="38" height="14" rx="1.8" fill="currentColor" fillOpacity=".1" />
+        <path d="M13 29v14M19 29v14M25 29v14M31 29v14M37 29v14" opacity=".45" />
+        <path d="M11.5 29v8M17.5 29v8M29.5 29v8M35.5 29v8" strokeWidth="2.4" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
@@ -453,6 +470,7 @@ const ALIAS_KEYS: Record<string, string> = {
   openjx8p: 'openam-jx8p',
   'alesis-qs61-emulator': 'openam-qs61',
   'alesis-qs6.1': 'openam-qs61',
+  openamdm12: 'openam-dm12',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {
