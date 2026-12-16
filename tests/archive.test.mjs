@@ -46,7 +46,17 @@ test('extracts nested bundles and preserves executable permissions', async (t) =
   if (process.platform !== 'win32') assert.equal((await stat(binary)).mode & 0o777, 0o755);
 });
 
-for (const name of ['../escape', '/absolute', 'C:/escape', 'dir\\escape', 'dir/../escape', 'dir/./escape', 'file:stream', 'dir/bad*name']) {
+test('extracts nested bundles with Windows backslash separators safely', async (t) => {
+  const f = await fixture(t, [
+    { name: 'Test.vst3\\Contents\\', content: '', mode: 0 },
+    { name: 'Test.vst3\\Contents\\x86_64-win\\Test.vst3', content: 'dll', mode: 0 },
+  ]);
+  await extractArchive(f.archive, f.destination);
+  const binary = path.join(f.destination, 'Test.vst3', 'Contents', 'x86_64-win', 'Test.vst3');
+  assert.equal(await readFile(binary, 'utf8'), 'dll');
+});
+
+for (const name of ['../escape', '..\\escape', '/absolute', '\\absolute', 'C:/escape', 'C:\\escape', 'dir/../escape', 'dir\\..\\escape', 'dir/./escape', 'dir\\.\\escape', 'file:stream', 'dir/bad*name']) {
   test(`rejects unsafe archive path ${JSON.stringify(name)}`, async (t) => {
     const f = await fixture(t, [{ name, content: 'unsafe' }]);
     await assert.rejects(extractArchive(f.archive, f.destination), /path|filename|absolute|traversal|backslash/i);

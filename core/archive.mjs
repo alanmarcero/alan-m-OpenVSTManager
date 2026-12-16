@@ -40,7 +40,7 @@ export async function extractArchive(archivePath, destination, { limits = {} } =
   if ((await fs.lstat(destination)).isSymbolicLink()) throw new Error('Unsafe extraction destination symlink');
   const root = await fs.realpath(destination);
   const zip = await new Promise((resolve, reject) => yauzl.open(archivePath, {
-    lazyEntries: true, autoClose: false, validateEntrySizes: true, strictFileNames: true,
+    lazyEntries: true, autoClose: false, validateEntrySizes: true, strictFileNames: false,
   }, (error, value) => error ? reject(error) : resolve(value)));
   let totalBytes = 0, entryCount = 0;
   const seen = new Map();

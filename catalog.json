@@ -244,8 +244,7 @@
       "VST3": "OpenAM-NL3.vst3",
       "AU": "OpenAM-NL3.component"
     },
-    "screenshotPath": "docs/screenshots/preview.png",
-    "bundledFallback": true
+    "screenshotPath": "docs/screenshots/preview.png"
   },
   {
     "id": "OpenAM-NL3-HW",
