@@ -427,14 +427,18 @@ export class Installer {
           const found = this.#findRecord(receipts, plugin, format);
           const previous = found?.record;
           const oldAliasKey = found && found.key !== key ? found.key : null;
+          let previousOwned = false;
           if (previous) {
             validateRecord(previous, plugin, format);
-            if (await exists(previous.path) && !await ownsRecord(previous)) throw new Error(`Installation ownership changed externally: ${previous.path}`);
+            if (await exists(previous.path)) {
+              previousOwned = await ownsRecord(previous);
+              if (!previousOwned && !overwrite) throw new Error(`Installation ownership changed externally: ${previous.path}`);
+            }
           }
-          let changePrevious = previous;
+          let changePrevious = previousOwned ? previous : null;
           const targetInfo = await exists(target);
           if (targetInfo) {
-            const isOwnedPrevious = previous && sameFsPath(previous.path, target, this.platform) && await ownsRecord(previous);
+            const isOwnedPrevious = previousOwned && sameFsPath(previous.path, target, this.platform);
             if (!isOwnedPrevious) {
               if (!overwrite) throw new Error(`An unmanaged plugin already exists at ${target}. Move it before installing with OpenVST Manager.`);
               changePrevious = {
@@ -446,7 +450,7 @@ export class Installer {
                 version: 'existing',
                 identity: identity(targetInfo),
               };
-              if (previous && !sameFsPath(previous.path, target, this.platform) && await exists(previous.path)) {
+              if (previousOwned && !sameFsPath(previous.path, target, this.platform) && await exists(previous.path)) {
                 extraCleanups.push(previous.path);
               }
             }

@@ -395,6 +395,22 @@ test('can overwrite an existing unmanaged plugin when overwrite option is true',
   assert.equal(await readFile(path.join(f.paths.VST3, 'Test.vst3/Contents/MacOS/Test'), 'utf8'), 'v1');
 });
 
+test('can overwrite a previously managed plugin whose bundle was replaced externally when overwrite is true', async (t) => {
+  const f = await fixture(t);
+  await f.installer.install({ plugin, tag: 'v1', formats: ['VST3'], ...await f.archive('v1') });
+  const bundle = path.join(f.paths.VST3, 'Test.vst3');
+  await rm(bundle, { recursive: true, force: true });
+  await mkdir(bundle, { recursive: true });
+  await writeFile(path.join(bundle, 'external'), 'rebuilt-locally');
+  assert.equal((await f.installer.detect(plugin))[0].managed, false);
+  await assert.rejects(f.installer.install({ plugin, tag: 'v2', formats: ['VST3'], ...await f.archive('v2') }), /ownership|changed/i);
+  const result = await f.installer.install({ plugin, tag: 'v2', formats: ['VST3'], overwrite: true, ...await f.archive('v2') });
+  assert.equal(result.length, 1);
+  assert.equal(result[0].managed, true);
+  assert.equal(result[0].version, 'v2');
+  assert.equal(await readFile(path.join(bundle, 'Contents/MacOS/Test'), 'utf8'), 'v2');
+});
+
 test('can move an installed plugin to a new directory', async (t) => {
   const f = await fixture(t);
   await f.installer.install({ plugin, tag: 'v1', formats: ['VST3'], ...await f.archive() });
