@@ -1,6 +1,6 @@
 # OpenVST Manager
 
-Desktop manager for Alan Marcero's 35 audio plugins. Browse releases, install VST3 and Audio Unit builds, read release notes, and keep managed plugins up to date from public GitHub Releases.
+Desktop manager for Alan Marcero's 34 audio plugins. Browse releases, install VST3 and Audio Unit builds, read release notes, and keep managed plugins up to date from public GitHub Releases.
 
 [Download the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest) | [All plugins at alanmarcero.com/plugins](https://alanmarcero.com/plugins)
 
@@ -27,7 +27,7 @@ OpenVST Manager and the plugins in its catalog are in beta. Windows x64 VST3 bui
 [Generated cyberpunk studio artwork](public/artwork/cyberpunk-studio.png)
 </details>
 
-## Plugin catalog (35 plugins)
+## Plugin catalog (34 plugins)
 
 Download availability depends on each repository's published releases and your platform. Most hardware ROM emulators require user-supplied firmware dumps (see each repository's README for setup); `OpenAM-VirusClassic` bundles OS 4.90 Build 061 and `OpenAM-VirusA` bundles OS 2.80 (`v280g`) out of the box.
 
@@ -62,7 +62,7 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 | `OpenAM-NL3` | Clavia Nord Lead 3 (256-patch banks) | VST3, AU | [alanmarcero.com/plugins](https://alanmarcero.com/plugins) (bundled preview; public releases pending) |
 | `OpenAM-DM12` | Behringer DeepMind 12 (128-patch bank) | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 
-### Hardware-level ROM emulators (14)
+### Hardware-level ROM emulators (13)
 
 Public open-source emulators executing unmodified hardware firmware on emulated CPUs and DSPs. Supply your own legally dumped firmware ROMs per each repository's README, except `OpenAM-VirusClassic` (OS 4.90 Build 061) and `OpenAM-VirusA` (OS 2.80 `v280g`), which bundle their firmware directly.
 
@@ -75,8 +75,7 @@ Public open-source emulators executing unmodified hardware firmware on emulated 
 | `OpenAM-PSS680` | Yamaha PortaSound PSS-680 (65C02 + YM3420BF + YM3419B) | VST3, AU | [OpenAM-PSS680](https://github.com/alanmarcero/OpenAM-PSS680) |
 | `OpenAM-Pulse` | Waldorf Pulse / Pulse+ (dual MC68HC11E1 + ladder filter) | VST3, AU | [OpenAM-Pulse](https://github.com/alanmarcero/OpenAM-Pulse) |
 | `OpenAM-SX240` | Kawai SX-240 (dual Intel 8031 + SYN-54 + BBD ensemble) | VST3, AU | [OpenAM-SX240](https://github.com/alanmarcero/OpenAM-SX240) |
-| `OpenAM-TX802` | Yamaha TX802 (C++20 workstation UI, HD63B03Y + YM3609/YM2604) | VST3, AU | [OpenAM-TX802](https://github.com/alanmarcero/OpenAM-TX802) |
-| `OpenAM-TX802-Classic` | Yamaha TX802 (C++17 2U rack UI, HD63B03Y + YM3609/YM2604) | VST3, AU | [OpenAM-TX802-Classic](https://github.com/alanmarcero/OpenAM-TX802-Classic) |
+| `OpenAM-TX802` | Yamaha TX802 (HD63B03Y + YM3609/YM2604) | VST3, AU | [OpenAM-TX802](https://github.com/alanmarcero/OpenAM-TX802) |
 | `OpenAM-AN1x` | Yamaha AN1x (H8/3002 + dual YSS236-F VOP3 + YSS233-F) | VST3, AU | [OpenAM-AN1x](https://github.com/alanmarcero/OpenAM-AN1x) |
 | `OpenAM-JX8P` | Roland JX-8P + PG-800 (HD6303R + Intel 8031 + IR3R05) | VST3, AU | [OpenAM-JX8P](https://github.com/alanmarcero/OpenAM-JX8P) |
 | `OpenAM-QS61` | Alesis QS6.1 (Hitachi H8/510 + SG/FX/Keyscan ASICs) | VST3, AU | [OpenAM-QS61](https://github.com/alanmarcero/OpenAM-QS61) |
