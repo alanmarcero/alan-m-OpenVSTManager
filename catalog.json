@@ -464,7 +464,7 @@
     "id": "OpenAM-VirusClassic",
     "repo": "OpenAM-VirusClassic",
     "name": "OpenAM-VirusClassic",
-    "description": "Hardware-level Access Virus Classic Keyboard synthesizer emulator executing genuine OS 4.90 Build 061 firmware on emulated SAB 80C535-N and DSP56362 silicon, pre-loaded with all 1,024 factory Single and 128 Multi presets, 24 voices, 16-part multitimbral engine, Reverb, 18 pattern delays, 6-stage phaser, and 32-band vocoder.",
+    "description": "Hardware-level Access Virus Classic Keyboard synthesizer emulator executing genuine OS 4.90 Build 061 firmware on emulated SAB 80C535-N and DSP56362 silicon, pre-loaded with all 1,024 factory Single and 128 Multi presets, 24 voices, 16-part multitimbral engine, Reverb, 17 pattern delays, 6-stage phaser, and 32-band vocoder.",
     "category": "Instrument",
     "aliases": [
       "OpenAMVirusClassic"
@@ -479,7 +479,7 @@
     "id": "OpenAM-VirusA",
     "repo": "OpenAM-VirusA",
     "name": "OpenAM-VirusA",
-    "description": "Hardware-level Access Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on emulated SAB 80C535-N and DSP56303 silicon, pre-loaded with all 512 factory Single and 128 Multi presets plus the built-in Demo Song, 12 voices, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, Delay Color, and 3-tier LED bloom.",
+    "description": "Hardware-level Access Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on emulated SAB 80C535-N and DSP56303 silicon, pre-loaded with all 512 Single (256 ROM presets plus 256 writable RAM slots initialized from ROM) and 128 Multi presets plus the built-in Demo Song, 12 voices, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, Delay Color, and 3-tier LED bloom.",
     "category": "Instrument",
     "aliases": [
       "OpenAMVirusA"
