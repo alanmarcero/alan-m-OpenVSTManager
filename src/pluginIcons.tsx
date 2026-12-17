@@ -446,6 +446,28 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  'openam-virusclassic': {
+    variant: 9,
+    render: () => (
+      <>
+        <rect x="6" y="8" width="3.5" height="36" rx="1" fill="currentColor" fillOpacity=".35" />
+        <rect x="42.5" y="8" width="3.5" height="36" rx="1" fill="currentColor" fillOpacity=".35" />
+        <rect x="9.5" y="9" width="33" height="17" rx="1.2" fill="currentColor" fillOpacity=".14" />
+        <path d="M12 13h5l2 2h7v8H12z" fill="currentColor" fillOpacity=".24" />
+        <rect x="28" y="13" width="12" height="5.5" rx="1" fill="currentColor" fillOpacity=".36" />
+        <circle cx="15" cy="19" r="1.8" fill="currentColor" stroke="none" />
+        <circle cx="20.5" cy="19" r="1.8" fill="currentColor" stroke="none" />
+        <circle cx="31" cy="22" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="36.5" cy="22" r="1.5" fill="currentColor" stroke="none" />
+        <path d="M9.5 28h33" strokeWidth="2.2" />
+        <rect x="9.5" y="30" width="8" height="12.5" rx="1" fill="currentColor" fillOpacity=".22" />
+        <path d="M12.2 33v6.5M14.8 33v6.5" strokeWidth="1.5" />
+        <rect x="18.5" y="30" width="24" height="12.5" rx="1" fill="currentColor" fillOpacity=".09" />
+        <path d="M23.3 30v12.5M28.1 30v12.5M32.9 30v12.5M37.7 30v12.5" opacity=".45" />
+        <path d="M22.1 30v7.2M26.9 30v7.2M36.5 30v7.2" strokeWidth="2.1" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
@@ -471,6 +493,7 @@ const ALIAS_KEYS: Record<string, string> = {
   'alesis-qs61-emulator': 'openam-qs61',
   'alesis-qs6.1': 'openam-qs61',
   openamdm12: 'openam-dm12',
+  openamvirusclassic: 'openam-virusclassic',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {
