@@ -1,6 +1,6 @@
 # OpenVST Manager
 
-Desktop manager for Alan Marcero's 34 audio plugins. Browse releases, install VST3 and Audio Unit builds, read release notes, and keep managed plugins up to date from public GitHub Releases.
+Desktop manager for Alan Marcero's 35 audio plugins. Browse releases, install VST3 and Audio Unit builds, read release notes, and keep managed plugins up to date from public GitHub Releases.
 
 [Download the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest) | [All plugins at alanmarcero.com/plugins](https://alanmarcero.com/plugins)
 
@@ -27,9 +27,9 @@ OpenVST Manager and the plugins in its catalog are in beta. Windows x64 VST3 bui
 [Generated cyberpunk studio artwork](public/artwork/cyberpunk-studio.png)
 </details>
 
-## Plugin catalog (34 plugins)
+## Plugin catalog (35 plugins)
 
-Download availability depends on each repository's published releases and your platform. Most hardware ROM emulators require user-supplied firmware dumps (see each repository's README for setup); `OpenAM-VirusClassic` bundles OS 4.90 Build 061 out of the box.
+Download availability depends on each repository's published releases and your platform. Most hardware ROM emulators require user-supplied firmware dumps (see each repository's README for setup); `OpenAM-VirusClassic` bundles OS 4.90 Build 061 and `OpenAM-VirusA` bundles OS 2.80 (`v280g`) out of the box.
 
 ### Drums and effects (13)
 
@@ -62,9 +62,9 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 | `OpenAM-NL3` | Clavia Nord Lead 3 (256-patch banks) | VST3, AU | [alanmarcero.com/plugins](https://alanmarcero.com/plugins) (bundled preview; public releases pending) |
 | `OpenAM-DM12` | Behringer DeepMind 12 (128-patch bank) | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 
-### Hardware-level ROM emulators (13)
+### Hardware-level ROM emulators (14)
 
-Public open-source emulators executing unmodified hardware firmware on emulated CPUs and DSPs. Supply your own legally dumped firmware ROMs per each repository's README, except `OpenAM-VirusClassic` which bundles OS 4.90 Build 061 directly.
+Public open-source emulators executing unmodified hardware firmware on emulated CPUs and DSPs. Supply your own legally dumped firmware ROMs per each repository's README, except `OpenAM-VirusClassic` (OS 4.90 Build 061) and `OpenAM-VirusA` (OS 2.80 `v280g`), which bundle their firmware directly.
 
 | Plugin | Hardware emulated | Formats | Repository |
 | --- | --- | --- | --- |
@@ -81,6 +81,7 @@ Public open-source emulators executing unmodified hardware firmware on emulated 
 | `OpenAM-JX8P` | Roland JX-8P + PG-800 (HD6303R + Intel 8031 + IR3R05) | VST3, AU | [OpenAM-JX8P](https://github.com/alanmarcero/OpenAM-JX8P) |
 | `OpenAM-QS61` | Alesis QS6.1 (Hitachi H8/510 + SG/FX/Keyscan ASICs) | VST3, AU | [OpenAM-QS61](https://github.com/alanmarcero/OpenAM-QS61) |
 | `OpenAM-VirusClassic` | Access Virus Classic Keyboard (SAB 80C535-N + DSP56362; ROM bundled (OS 4.90 Build 061)) | VST3, AU | [OpenAM-VirusClassic](https://github.com/alanmarcero/OpenAM-VirusClassic) |
+| `OpenAM-VirusA` | Access Virus A Keyboard (SAB 80C535-N + DSP56303; ROM bundled (OS 2.80 v280g)) | VST3, AU | [OpenAM-VirusA](https://github.com/alanmarcero/OpenAM-VirusA) |
 
 ### Winamp Classic ports (2)
 

@@ -468,6 +468,30 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  'openam-virusa': {
+    variant: 9,
+    render: () => (
+      <>
+        <rect x="6" y="8" width="3.5" height="36" rx="1" fill="currentColor" fillOpacity=".35" />
+        <rect x="42.5" y="8" width="3.5" height="36" rx="1" fill="currentColor" fillOpacity=".35" />
+        <rect x="9.5" y="9" width="33" height="17" rx="1.2" fill="currentColor" fillOpacity=".14" />
+        <rect x="12" y="12.5" width="7" height="10.5" rx="1" fill="currentColor" fillOpacity=".26" />
+        <rect x="20.5" y="12.5" width="6.5" height="5.5" rx="1" fill="currentColor" fillOpacity=".24" />
+        <rect x="20.5" y="19" width="6.5" height="4" rx="0.8" fill="currentColor" fillOpacity=".38" />
+        <rect x="28.5" y="12.5" width="11.5" height="10.5" rx="1" fill="currentColor" fillOpacity=".26" />
+        <circle cx="15.5" cy="16" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="31.5" cy="16" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="36.8" cy="16" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="34.2" cy="20.4" r="1.4" fill="currentColor" stroke="none" />
+        <path d="M9.5 28h33" strokeWidth="2.2" />
+        <rect x="9.5" y="30" width="8" height="12.5" rx="1" fill="currentColor" fillOpacity=".22" />
+        <path d="M12.2 33v6.5M14.8 33v6.5" strokeWidth="1.5" />
+        <rect x="18.5" y="30" width="24" height="12.5" rx="1" fill="currentColor" fillOpacity=".09" />
+        <path d="M23.3 30v12.5M28.1 30v12.5M32.9 30v12.5M37.7 30v12.5" opacity=".45" />
+        <path d="M22.1 30v7.2M26.9 30v7.2M36.5 30v7.2" strokeWidth="2.1" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
@@ -494,6 +518,7 @@ const ALIAS_KEYS: Record<string, string> = {
   'alesis-qs6.1': 'openam-qs61',
   openamdm12: 'openam-dm12',
   openamvirusclassic: 'openam-virusclassic',
+  openamvirusa: 'openam-virusa',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {

@@ -498,6 +498,21 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
+    "id": "OpenAM-VirusA",
+    "repo": "OpenAM-VirusA",
+    "name": "OpenAM-VirusA",
+    "description": "Hardware-level Access Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on emulated SAB 80C535-N and DSP56303 silicon, pre-loaded with all 512 factory Single and 128 Multi presets plus the built-in Demo Song, 12 voices, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, Delay Color, and 3-tier LED bloom.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMVirusA"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-VirusA.vst3",
+      "AU": "OpenAM-VirusA.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png"
+  },
+  {
     "id": "OpenAM-DM12",
     "repo": "OpenAM-DM12",
     "name": "OpenAM-DM12",
