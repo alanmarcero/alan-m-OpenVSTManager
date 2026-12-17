@@ -374,7 +374,7 @@
     "id": "OpenAM-TX802",
     "repo": "OpenAM-TX802",
     "name": "OpenAM-TX802",
-    "description": "C++20 hardware-level Yamaha TX802 8-part, 16-voice 6-operator FM Tone Generator emulator executing genuine XB224 HD63B03Y firmware with live FM algorithm scope, per-TG telemetry, and PCM54HP 16-bit DAC.",
+    "description": "Hardware-level Yamaha TX802 8-part, 16-voice 6-operator FM Tone Generator emulator executing genuine XB224 HD63B03Y firmware with live FM algorithm scope, per-TG telemetry, and PCM54HP 16-bit DAC.",
     "category": "Instrument",
     "aliases": [
       "OpenAM_TX802",
@@ -388,28 +388,6 @@
       "AU": [
         "OpenAM-TX802.component",
         "OpenAM TX802.component"
-      ]
-    },
-    "screenshotPath": "docs/screenshots/preview.png",
-    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
-  },
-  {
-    "id": "OpenAM-TX802-Classic",
-    "repo": "OpenAM-TX802-Classic",
-    "name": "OpenAM-TX802-Classic",
-    "description": "C++17 multi-format hardware-level Yamaha TX802 FM Tone Generator emulator in a classic 2U rack faceplate, executing genuine XB224 HD63B03Y firmware with YM3609/YM2604 FM and PCM54HP DAC.",
-    "category": "Instrument",
-    "aliases": [
-      "OpenTX802"
-    ],
-    "bundleNames": {
-      "VST3": [
-        "OpenAM-TX802-Classic.vst3",
-        "OpenTX802.vst3"
-      ],
-      "AU": [
-        "OpenAM-TX802-Classic.component",
-        "OpenTX802.component"
       ]
     },
     "screenshotPath": "docs/screenshots/preview.png",

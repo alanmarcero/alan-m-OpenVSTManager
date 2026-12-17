@@ -367,20 +367,6 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
-  'openam-tx802-classic': {
-    variant: 12,
-    render: () => (
-      <>
-        <rect x="6" y="15" width="40" height="22" rx="2" fill="currentColor" fillOpacity=".1" />
-        <circle cx="9.5" cy="20" r="1.2" fill="currentColor" stroke="none" />
-        <circle cx="9.5" cy="32" r="1.2" fill="currentColor" stroke="none" />
-        <circle cx="42.5" cy="20" r="1.2" fill="currentColor" stroke="none" />
-        <circle cx="42.5" cy="32" r="1.2" fill="currentColor" stroke="none" />
-        <rect x="14" y="19" width="24" height="6.5" rx="1" fill="currentColor" fillOpacity=".28" />
-        <path d="M14 31h4M20.5 31h4M27 31h4M33.5 31h4.5" strokeWidth="2.1" />
-      </>
-    ),
-  },
   'openam-an1x': {
     variant: 13,
     render: () => (
@@ -511,7 +497,6 @@ const ALIAS_KEYS: Record<string, string> = {
   openamsx240: 'openam-sx240',
   openam_tx802: 'openam-tx802',
   openamtx802: 'openam-tx802',
-  opentx802: 'openam-tx802-classic',
   openan1x: 'openam-an1x',
   openjx8p: 'openam-jx8p',
   'alesis-qs61-emulator': 'openam-qs61',
