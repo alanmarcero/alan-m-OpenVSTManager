@@ -483,6 +483,21 @@
     "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
   },
   {
+    "id": "OpenAM-VirusClassic",
+    "repo": "OpenAM-VirusClassic",
+    "name": "OpenAM-VirusClassic",
+    "description": "Hardware-level Access Virus Classic Keyboard synthesizer emulator executing genuine OS 4.90 Build 061 firmware on emulated SAB 80C535-N and DSP56362 silicon, pre-loaded with all 1,024 factory Single and 128 Multi presets, 24 voices, 16-part multitimbral engine, Reverb, 18 pattern delays, 6-stage phaser, and 32-band vocoder.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMVirusClassic"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-VirusClassic.vst3",
+      "AU": "OpenAM-VirusClassic.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png"
+  },
+  {
     "id": "OpenAM-DM12",
     "repo": "OpenAM-DM12",
     "name": "OpenAM-DM12",
