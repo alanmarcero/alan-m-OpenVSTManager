@@ -478,6 +478,29 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  'openam-tx81z': {
+    variant: 12,
+    render: () => (
+      <>
+        <rect x="7" y="9" width="38" height="10.5" rx="1.8" fill="currentColor" fillOpacity=".14" />
+        <rect x="10.5" y="12.2" width="3.4" height="4.2" rx=".7" fill="currentColor" fillOpacity=".32" />
+        <rect x="16" y="11.8" width="11.5" height="5" rx=".9" fill="currentColor" fillOpacity=".3" />
+        <path d="M30.5 14.3h11" strokeWidth="2.1" opacity=".7" />
+        <rect x="7" y="23" width="38" height="20" rx="2" fill="currentColor" fillOpacity=".1" />
+        <circle cx="13" cy="28.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="19" cy="28.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="25" cy="28.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="31" cy="28.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="13" cy="36.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="19" cy="36.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="25" cy="36.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="31" cy="36.5" r="1.5" fill="currentColor" stroke="none" />
+        <rect x="36.2" y="26.5" width="5.2" height="2.4" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="36.2" y="31.2" width="5.2" height="2.4" rx=".6" fill="currentColor" stroke="none" opacity=".6" />
+        <rect x="36.2" y="35.9" width="5.2" height="2.4" rx=".6" fill="currentColor" stroke="none" opacity=".6" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
@@ -504,6 +527,8 @@ const ALIAS_KEYS: Record<string, string> = {
   openamdm12: 'openam-dm12',
   openamvirusclassic: 'openam-virusclassic',
   openamvirusa: 'openam-virusa',
+  openamtx81z: 'openam-tx81z',
+  openam_tx81z: 'openam-tx81z',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {
