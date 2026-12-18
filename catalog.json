@@ -394,6 +394,23 @@
     "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
   },
   {
+    "id": "OpenAM-TX81Z",
+    "repo": "OpenAM-TX81Z",
+    "name": "OpenAM-TX81Z",
+    "description": "Hardware-level 1987 Yamaha TX81Z 8-voice, 8-part, 4-operator, 8-waveform FM synthesizer emulator executing genuine v1.6 HD63B03XP firmware with YM2414 OPZ, instant zero-ROM standalone engine, 128 converted 4-op DX7 voices, DX11-inspired keybed deck, and integrated DTronics DT-81Z programmer.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMTX81Z",
+      "OpenAM_TX81Z"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-TX81Z.vst3",
+      "AU": "OpenAM-TX81Z.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Plays out of the box via the standalone YM2414 engine and bundled .syx banks; supply your own 64 KB TX81Z firmware ROM for full HD63B03XP firmware emulation."
+  },
+  {
     "id": "OpenAM-AN1x",
     "repo": "OpenAM-AN1x",
     "name": "OpenAM-AN1x",
