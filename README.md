@@ -53,7 +53,7 @@ Download availability depends on each repository's published releases and your p
 
 These instruments come pre-loaded with Alan Marcero's patch banks and need no external ROMs.
 
-| Plugin | Inspired by | Formats | Releases |
+| Plugin | Hardware reference | Formats | Releases |
 | --- | --- | --- | --- |
 | `OpenAM-01` | Roland SH-01A (64-patch bank) | VST3 | [OpenAM-01-releases](https://github.com/alanmarcero/OpenAM-01-releases) |
 | `OpenAM-08` | Roland JP-08 (64-patch bank) | VST3 | [OpenAM-08-releases](https://github.com/alanmarcero/OpenAM-08-releases) |
@@ -176,8 +176,8 @@ Settings, receipts, cache, and the rotated activity log live in Electron's user-
 
 GitHub Actions runs tests, screenshot checks, UI regressions, and Windows packaging on every push and `v*` tag. Run `./release.sh vX.Y.Z` after the tagged workflow finishes to publish the installer, `SHA256SUMS.txt`, `SHA256SUMS.txt.sig`, updated `catalog.json`, and screenshots to `alan-m-OpenVSTManager-releases`. Native plugin release workflows are documented in [the plugin release audit](docs/plugin-release-audit.md).
 
-`catalog.json` is bundled with the app and refreshed at runtime from `alan-m-OpenVSTManager-releases`. Each catalog entry points either to a public `<plugin>-releases` repository (for private-source plugins) or directly to a public open-source emulator repository under `github.com/alanmarcero/`. Entries whose public `-releases` repository is not live yet set `bundledFallback: true` so offline bundled screenshots remain verified without breaking CI. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture tokens use `arm64`, `aarch64`, `x64`, or `x86_64`. The newest 100 releases are fetched per plugin.
+`catalog.json` is bundled with the app and refreshed at runtime from `alan-m-OpenVSTManager-releases`. Each catalog entry points either to a public `<plugin>-releases` repository or directly to a public plugin repository under `github.com/alanmarcero/`. Entries whose public `-releases` repository is not live yet set `bundledFallback: true` so offline bundled screenshots remain verified without breaking CI. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture tokens use `arm64`, `aarch64`, `x64`, or `x86_64`. The newest 100 releases are fetched per plugin.
 
 ## Credits
 
-Inspired by [The Usual Suspects Plugin Manager](https://theusualsuspects.io/downloads/plugin-manager) and its [Gearmulator source](https://github.com/dsp56300/gearmulator/tree/main/source/framework/tools/installer). This is an independent implementation with original UI and graphics. See [third-party credits](THIRD_PARTY.md) and [artwork prompts](assets/ARTWORK.md). OpenVST Manager is MIT licensed; individual plugins keep their own licenses and terms.
+Built with a similar workflow to [The Usual Suspects Plugin Manager](https://theusualsuspects.io/downloads/plugin-manager) and its [Gearmulator source](https://github.com/dsp56300/gearmulator/tree/main/source/framework/tools/installer). This is an independent implementation with original UI and graphics. See [third-party credits](THIRD_PARTY.md) and [artwork prompts](assets/ARTWORK.md). OpenVST Manager is MIT licensed; individual plugins keep their own licenses and terms.
