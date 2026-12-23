@@ -60,7 +60,7 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 | `OpenAM-SP` | Slim Phatty (100-patch bank, Analog Unison) | VST3, AU | [OpenAM-SP-releases](https://github.com/alanmarcero/OpenAM-SP-releases) |
 | `OpenAM-R2` | Prophet Rev2 / '08 (128-patch bank, Analog Unison) | VST3, AU | [OpenAM-R2-releases](https://github.com/alanmarcero/OpenAM-R2-releases) |
 | `OpenAM-NL3` | Lead 3 (256-patch banks, Dual & Analog Unison) | VST3, AU | [OpenAM-NL3-releases](https://github.com/alanmarcero/OpenAM-NL3-releases) |
-| `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, 640 preset slots, Analog Unison) | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
+| `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, `AA1 Classic Analog`, 640 preset slots, Analog Unison, LCD scope) | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 | `OpenAM-ATC1` | ATC-1 (4 filter cartridges, Analog Unison, `Alan M Bank A` + 512 factory patches) | VST3, AU | [OpenAM-ATC1](https://github.com/alanmarcero/OpenAM-ATC1) |
 
 ### Hardware-level ROM emulators (16)

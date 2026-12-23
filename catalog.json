@@ -250,7 +250,7 @@
     "id": "OpenAM-ATC1",
     "repo": "OpenAM-ATC1",
     "name": "OpenAM-ATC1",
-    "description": "Clean-room analog synthesizer modeling the Black Classic ATC-1 with all 4 switchable filter cartridges (MINI, S.E.M., 303, 2600), multi-voice Analog Unison, 640 bundled patches (128 Alan M Bank A + 512 factory), 49-key deck, and 71-parameter editor.",
+    "description": "Clean-room 16-voice analog synthesizer modeling the Black Classic ATC-1 with all 4 switchable filter cartridges (MINI, S.E.M., 303, 2600), Mono/Poly Analog Unison, 640 bundled patches (128 Alan M Bank A + 512 factory), 49-key deck, and collapsible 77-parameter editor.",
     "category": "Instrument",
     "aliases": [
       "OpenAMATC1"
@@ -265,7 +265,7 @@
     "id": "OpenAM-DM12",
     "repo": "OpenAM-DM12",
     "name": "OpenAM-DM12",
-    "description": "Clean-room 36-voice DeepMind 12-inspired analog-modeled polyphonic synthesizer pre-loaded with 5 banks (640 preset slots including Alan M Bank A, Factory, Synth Wizards, Retro Electro, and AA1 Classic Analog), front-panel Analog Unison, dual DCOs, 12/24 dB ZDF VCF, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
+    "description": "Clean-room 36-voice DeepMind 12-inspired analog-modeled polyphonic synthesizer pre-loaded with 5 banks (640 preset slots including Alan M Bank A, Factory, Synth Wizards, Retro Electro, and AA1 Classic Analog), front-panel Analog Unison, dual AC-coupled DCOs, 12/24 dB ZDF VCF, smooth exponential envelopes, phase-locked LCD scope, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
     "category": "Instrument",
     "aliases": [
       "OpenAMDM12"
