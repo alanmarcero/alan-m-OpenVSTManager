@@ -250,7 +250,7 @@
     "id": "OpenAM-ATC1",
     "repo": "OpenAM-ATC1",
     "name": "OpenAM-ATC1",
-    "description": "Clean-room monophonic analog synthesizer modeling the Black Classic Studio Electronics ATC-1 with all 4 switchable filter cartridges (MINI, S.E.M., 303, 2600), 640 bundled patches (128 Alan M Bank A + 512 factory), 49-key deck, and 71-parameter editor.",
+    "description": "Clean-room analog synthesizer modeling the Black Classic ATC-1 with all 4 switchable filter cartridges (MINI, S.E.M., 303, 2600), multi-voice Analog Unison, 640 bundled patches (128 Alan M Bank A + 512 factory), 49-key deck, and 71-parameter editor.",
     "category": "Instrument",
     "aliases": [
       "OpenAMATC1"
@@ -265,7 +265,7 @@
     "id": "OpenAM-DM12",
     "repo": "OpenAM-DM12",
     "name": "OpenAM-DM12",
-    "description": "Clean-room 36-voice analog-modeled polyphonic synthesizer pre-loaded with 128 Alan M Bank A startup patches plus 128 factory patches, Analog Unison Models, dual DCOs, 12/24 dB ZDF VCF, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
+    "description": "Clean-room 36-voice DeepMind 12-inspired analog-modeled polyphonic synthesizer pre-loaded with 5 banks (640 preset slots including Alan M Bank A, Factory, Synth Wizards, Retro Electro, and AA1 Classic Analog), front-panel Analog Unison, dual DCOs, 12/24 dB ZDF VCF, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
     "category": "Instrument",
     "aliases": [
       "OpenAMDM12"
@@ -280,7 +280,7 @@
     "id": "OpenAM-NL3-HW",
     "repo": "OpenAM-NL3-HW",
     "name": "OpenAM-NL3-HW",
-    "description": "Hardware-level Clavia Nord Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated Motorola MC68331 and 6x DSP56362 silicon, bundled with 256 Alan M Nord Lead 3 programs.",
+    "description": "Hardware-level Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated MC68331 and 6x DSP56362 silicon, with Analog Unison and 256 bundled Alan M Lead 3 programs.",
     "category": "Instrument",
     "aliases": [
       "OpenNL3"
@@ -302,7 +302,7 @@
     "id": "OpenAM-NL1",
     "repo": "OpenAM-NL1",
     "name": "OpenAM-NL1",
-    "description": "Hardware-level 1995 Clavia Nord Lead 1 virtual-analog synthesizer emulator running genuine v2.70 EPROM firmware on emulated Motorola MC68331 and up to 3x DSP56002 silicon, bundled with 40 Alan M Bank A startup programs.",
+    "description": "Hardware-level 1995 Lead 1 virtual-analog synthesizer emulator running genuine v2.70 EPROM firmware on emulated MC68331 and up to 3x DSP56002 silicon, with Analog Unison and 40 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
     "aliases": [
       "OpenAMNL1"
@@ -318,7 +318,7 @@
     "id": "OpenAM-ProphetVS",
     "repo": "OpenAM-ProphetVS",
     "name": "OpenAM-ProphetVS",
-    "description": "Hardware-level 1986 Sequential Circuits Prophet VS 8-voice hybrid vector synthesizer emulator executing original MC68000 OS r1.2 firmware with I-625 oscillators, CEM3379 analog voices, BBD chorus, and bundled 100-program Alan M Bank A + 32 custom user waves.",
+    "description": "Hardware-level 1986 Prophet VS 8-voice hybrid vector synthesizer emulator executing original MC68000 OS r1.2 firmware with I-625 oscillators, CEM3379 analog voices, Analog Unison, BBD chorus, and bundled 100-program Alan M Bank A + 32 custom user waves.",
     "category": "Instrument",
     "aliases": [
       "OpenAMProphetVS"
@@ -334,7 +334,7 @@
     "id": "OpenAM-PSS480",
     "repo": "OpenAM-PSS480",
     "name": "OpenAM-PSS480",
-    "description": "Hardware-level 1988 Yamaha PortaSound PSS-480 / PSS-580 emulator running genuine 65C02 firmware and PCM drum wave ROMs on emulated YM3420 2-operator FM and YM3419 silicon, bundled with 100 Alan M Bank A FM voices.",
+    "description": "Hardware-level 1988 PSS-480 / PSS-580 emulator running genuine 65C02 firmware and PCM drum wave ROMs on emulated YM3420 2-operator FM and YM3419 silicon, bundled with 100 Alan M Bank A FM voices.",
     "category": "Instrument",
     "aliases": [
       "OpenPSS480"
@@ -356,7 +356,7 @@
     "id": "OpenAM-PSS680",
     "repo": "OpenAM-PSS680",
     "name": "OpenAM-PSS680",
-    "description": "Hardware-level 1988 Yamaha PortaSound PSS-680 Music Station emulator with standalone YM3420BF FM playback across 359 bundled voices (including 100 Alan M Bank A startup voices) plus genuine XE416D00 65C02 and XE405B00 PCM drum ROM emulation.",
+    "description": "Hardware-level 1988 PSS-680 Music Station emulator with standalone YM3420BF FM playback across 359 bundled voices (including 100 Alan M Bank A startup voices) plus genuine XE416D00 65C02 and XE405B00 PCM drum ROM emulation.",
     "category": "Instrument",
     "aliases": [
       "OpenAMPSS680"
@@ -372,7 +372,7 @@
     "id": "OpenAM-Pulse",
     "repo": "OpenAM-Pulse",
     "name": "OpenAM-Pulse",
-    "description": "Hardware-level 1995 Waldorf Pulse / Pulse+ 3-oscillator analog monosynth emulator executing dual MC68HC11E1 firmware in lockstep with a circuit-level 24 dB/oct ladder filter and 40 bundled Alan M Bank A startup programs.",
+    "description": "Hardware-level 1995 Pulse / Pulse+ 3-oscillator analog monosynth emulator executing dual MC68HC11E1 firmware in lockstep with a circuit-level 24 dB/oct ladder filter, Analog Unison, and 40 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
     "aliases": [
       "OpenAMPulse"
@@ -388,7 +388,7 @@
     "id": "OpenAM-SX240",
     "repo": "OpenAM-SX240",
     "name": "OpenAM-SX240",
-    "description": "Hardware-level 1984 Kawai SX-240 8-voice analog polysynth emulator executing dual Intel 8031 Master and Slave firmware ROMs with SYN-54 voices, triple-phase BBD ensemble, and bundled Alan M Bank A startup patches.",
+    "description": "Hardware-level 1984 SX-240 8-voice analog polysynth emulator executing dual Intel 8031 Master and Slave firmware ROMs with SYN-54 voices, Analog Unison, triple-phase BBD ensemble, and bundled Alan M Bank A startup patches.",
     "category": "Instrument",
     "aliases": [
       "OpenAMSX240"
@@ -404,7 +404,7 @@
     "id": "OpenAM-TX802",
     "repo": "OpenAM-TX802",
     "name": "OpenAM-TX802",
-    "description": "Hardware-level Yamaha TX802 8-part, 16-voice 6-operator FM Tone Generator emulator executing genuine XB224 HD63B03Y firmware with 64 bundled Alan M Bank A voices, live FM algorithm scope, per-TG telemetry, and PCM54HP 16-bit DAC.",
+    "description": "Hardware-level TX802 8-part, 16-voice 6-operator FM Tone Generator emulator executing genuine XB224 HD63B03Y firmware with 64 bundled Alan M Bank A voices, live FM algorithm scope, per-TG telemetry, and PCM54HP 16-bit DAC.",
     "category": "Instrument",
     "aliases": [
       "OpenAM_TX802",
@@ -427,7 +427,7 @@
     "id": "OpenAM-TX81Z",
     "repo": "OpenAM-TX81Z",
     "name": "OpenAM-TX81Z",
-    "description": "Hardware-level 1987 Yamaha TX81Z 8-voice, 8-part, 4-operator, 8-waveform FM synthesizer emulator with instant zero-ROM standalone YM2414 engine, 32-voice Alan M Bank A startup bank, 128 converted 4-op DX7 voices, DX11-style keybed deck, and integrated DTronics DT-81Z programmer.",
+    "description": "Hardware-level 1987 TX81Z 8-voice, 8-part, 4-operator, 8-waveform FM synthesizer emulator with instant zero-ROM standalone YM2414 engine, 32-voice Alan M Bank A startup bank, 128 converted 4-op DX7 voices, DX11-style keybed deck, and integrated DT-81Z programmer.",
     "category": "Instrument",
     "aliases": [
       "OpenAMTX81Z",
@@ -444,7 +444,7 @@
     "id": "OpenAM-AN1x",
     "repo": "OpenAM-AN1x",
     "name": "OpenAM-AN1x",
-    "description": "Hardware-level 1997 Yamaha AN1x 10-voice virtual-analog synthesizer emulator executing genuine v1.04 H8/3002 firmware with dual YSS236-F VOP3 synthesis DSPs, YSS233-F multi-effects, and 128 bundled Alan M Bank A scenes.",
+    "description": "Hardware-level 1997 AN1x 10-voice virtual-analog synthesizer emulator executing genuine v1.04 H8/3002 firmware with dual YSS236-F VOP3 synthesis DSPs, YSS233-F multi-effects, Analog Unison, and 128 bundled Alan M Bank A scenes.",
     "category": "Instrument",
     "aliases": [
       "OpenAN1x"
@@ -466,7 +466,7 @@
     "id": "OpenAM-JX8P",
     "repo": "OpenAM-JX8P",
     "name": "OpenAM-JX8P",
-    "description": "Hardware-level 1985 Roland JX-8P 6-voice analog polysynth emulator with standalone DCO/IR3R05/BBD chorus playback across bundled Alan M Bank A and factory patches, dockable 35-slider PG-800 programmer, and dual HD6303R / Intel 8031 v2.1 firmware ROM emulation.",
+    "description": "Hardware-level 1985 JX-8P 6-voice analog polysynth emulator with standalone DCO/IR3R05/BBD chorus playback across bundled Alan M Bank A and factory patches, Analog Unison, dockable 35-slider PG-800 programmer, and dual HD6303R / Intel 8031 v2.1 firmware ROM emulation.",
     "category": "Instrument",
     "aliases": [
       "OpenJX8P"
@@ -488,7 +488,7 @@
     "id": "OpenAM-AlphaJuno2",
     "repo": "OpenAM-AlphaJuno2",
     "name": "OpenAM-AlphaJuno2",
-    "description": "Hardware-level 1985 Roland Alpha Juno-2 (JU-2) 6-voice hybrid polyphonic emulator with integrated PG-300 programmer, MB87123 DCO, IR3R05 filters, dual MN3009 BBD chorus, virtual M-64C cartridge, and 1,284 bundled tones led by the 64-tone Alan M Bank A startup bank.",
+    "description": "Hardware-level 1985 Alpha Juno-2 (JU-2) 6-voice hybrid polyphonic emulator with integrated PG-300 programmer, MB87123 DCO, IR3R05 filters, Analog Unison, dual MN3009 BBD chorus, virtual M-64C cartridge, and 1,284 bundled tones led by the 64-tone Alan M Bank A startup bank.",
     "category": "Instrument",
     "aliases": [
       "OpenAlphaJuno2",
@@ -505,7 +505,7 @@
     "id": "OpenAM-SQ80",
     "repo": "OpenAM-SQ80",
     "name": "OpenAM-SQ80",
-    "description": "Hardware-level 1987 Ensoniq SQ-80 8-voice, 8-track Cross-Wave hybrid synthesizer emulator with MC68B09E CPU, ES5503 DOC, 8x CEM3379 analog voices, collapsible voice programmer deck, and 40-patch Alan M Bank A plus factory v1.80 banks.",
+    "description": "Hardware-level 1987 SQ-80 8-voice, 8-track Cross-Wave hybrid synthesizer emulator with MC68B09E CPU, ES5503 DOC, 8x CEM3379 analog voices, Analog Unison, collapsible voice programmer deck, and 40-patch Alan M Bank A plus factory v1.80 banks.",
     "category": "Instrument",
     "aliases": [
       "OpenAMSQ80",
@@ -522,7 +522,7 @@
     "id": "OpenAM-QS61",
     "repo": "OpenAM-QS61",
     "name": "OpenAM-QS61",
-    "description": "Hardware-level Alesis QS6.1 64-voice synthesizer emulator executing genuine Hitachi H8/510 firmware alongside emulated SG ASIC, FX ASIC, Keyscan ASIC, HD44780 segmented LCD, and 128 bundled Alan M Bank A startup programs.",
+    "description": "Hardware-level QS6.1 64-voice synthesizer emulator executing genuine Hitachi H8/510 firmware alongside emulated SG ASIC, FX ASIC, Keyscan ASIC, HD44780 segmented LCD, and 128 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
     "aliases": [
       "alesis-qs61-emulator",
@@ -545,7 +545,7 @@
     "id": "OpenAM-VirusClassic",
     "repo": "OpenAM-VirusClassic",
     "name": "OpenAM-VirusClassic",
-    "description": "Hardware-level Access Virus Classic Keyboard synthesizer emulator executing genuine OS 4.90 Build 061 firmware on emulated SAB 80C535-N and DSP56362 silicon, pre-loaded with Alan M Bank A plus all 1,024 factory Single and 128 Multi presets, 24 voices, 16-part multitimbral engine, Reverb, 17 pattern delays, 6-stage phaser, and 32-band vocoder.",
+    "description": "Hardware-level Virus Classic Keyboard synthesizer emulator executing genuine OS 4.90 Build 061 firmware on emulated SAB 80C535-N and DSP56362 silicon, pre-loaded with Alan M Bank A plus all 1,024 factory Single and 128 Multi presets, 24 voices, Analog Unison, 16-part multitimbral engine, Reverb, 17 pattern delays, 6-stage phaser, and 32-band vocoder.",
     "category": "Instrument",
     "aliases": [
       "OpenAMVirusClassic"
@@ -560,7 +560,7 @@
     "id": "OpenAM-VirusA",
     "repo": "OpenAM-VirusA",
     "name": "OpenAM-VirusA",
-    "description": "Hardware-level Access Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on emulated SAB 80C535-N and DSP56303 silicon, pre-loaded with Alan M Bank A plus all 512 Single and 128 Multi presets and the built-in Demo Song, 12 voices, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, and Delay Color.",
+    "description": "Hardware-level Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on emulated SAB 80C535-N and DSP56303 silicon, pre-loaded with Alan M Bank A plus all 512 Single and 128 Multi presets and the built-in Demo Song, 12 voices, Analog Unison, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, and Delay Color.",
     "category": "Instrument",
     "aliases": [
       "OpenAMVirusA"
