@@ -501,6 +501,49 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  'openam-atc1': {
+    variant: 8,
+    render: () => (
+      <>
+        <rect x="7" y="10" width="38" height="16" rx="2" fill="currentColor" fillOpacity=".14" />
+        <rect x="21" y="14" width="10" height="6" rx="1" fill="currentColor" fillOpacity=".32" />
+        <circle cx="37" cy="18" r="3" />
+        <rect x="11" y="14" width="3" height="3" rx=".6" fill="currentColor" stroke="none" />
+        <rect x="16" y="14" width="3" height="3" rx=".6" fill="currentColor" stroke="none" opacity=".65" />
+        <rect x="7" y="29" width="38" height="13" rx="2" fill="currentColor" fillOpacity=".1" />
+        <rect x="10.5" y="32.5" width="6.5" height="6" rx="1" fill="currentColor" fillOpacity=".32" />
+        <rect x="19" y="32.5" width="6.5" height="6" rx="1" opacity=".7" />
+        <rect x="27.5" y="32.5" width="6.5" height="6" rx="1" opacity=".7" />
+        <rect x="36" y="32.5" width="5.5" height="6" rx="1" opacity=".7" />
+      </>
+    ),
+  },
+  'openam-alphajuno2': {
+    variant: 2,
+    render: () => (
+      <>
+        <rect x="7" y="10" width="38" height="15" rx="2" fill="currentColor" fillOpacity=".12" />
+        <rect x="11" y="13.5" width="13" height="5.5" rx="1" fill="currentColor" fillOpacity=".3" />
+        <circle cx="36" cy="17.5" r="4.2" fill="currentColor" fillOpacity=".22" />
+        <circle cx="36" cy="17.5" r="1.4" fill="currentColor" stroke="none" />
+        <rect x="7" y="28" width="38" height="14" rx="1.8" fill="currentColor" fillOpacity=".1" />
+        <path d="M13 28v14M19 28v14M25 28v14M31 28v14M37 28v14" opacity=".45" />
+        <path d="M11.5 28v7.5M17.5 28v7.5M29.5 28v7.5M35.5 28v7.5" strokeWidth="2.2" />
+      </>
+    ),
+  },
+  'openam-sq80': {
+    variant: 3,
+    render: () => (
+      <>
+        <rect x="7" y="10" width="38" height="16" rx="2" fill="currentColor" fillOpacity=".13" />
+        <rect x="14" y="13.5" width="24" height="5.5" rx="1" fill="currentColor" fillOpacity=".32" />
+        <path d="M11 22.5h5M20 22.5h5M29 22.5h5M38 22.5h3" strokeWidth="2" opacity=".75" />
+        <rect x="7" y="29" width="38" height="13" rx="1.8" fill="currentColor" fillOpacity=".1" />
+        <path d="M11 38c3-6 6-6 9 0s6 6 9 0 6-6 12-2" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
@@ -529,6 +572,11 @@ const ALIAS_KEYS: Record<string, string> = {
   openamvirusa: 'openam-virusa',
   openamtx81z: 'openam-tx81z',
   openam_tx81z: 'openam-tx81z',
+  openamatc1: 'openam-atc1',
+  openalphajuno2: 'openam-alphajuno2',
+  openamalphajuno2: 'openam-alphajuno2',
+  openamsq80: 'openam-sq80',
+  openam_sq80: 'openam-sq80',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {
