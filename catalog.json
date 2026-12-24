@@ -50,7 +50,7 @@
     "id": "openKicker",
     "repo": "openKicker-releases",
     "name": "openKicker",
-    "description": "12-model tuned kick drum synth across Kick and Effects pages with note-snapped 3-band EQ, velocity HP/LP filters, Locked-In WAV export, Beat-4 reverse, and bitcrush FX.",
+    "description": "12-model tuned kick drum synth across Kick and Effects pages with note-snapped 3-band EQ, velocity HP/LP filters, drag-out WAV export, and Beat-4 reverse.",
     "category": "Instrument",
     "aliases": [
       "openEDMKick"
