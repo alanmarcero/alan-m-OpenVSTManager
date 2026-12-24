@@ -560,7 +560,7 @@
     "id": "OpenAM-VirusA",
     "repo": "OpenAM-VirusA",
     "name": "OpenAM-VirusA",
-    "description": "Hardware-level Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on emulated SAB 80C535-N and DSP56303 silicon, pre-loaded with Alan M Bank A plus all 512 Single and 128 Multi presets and the built-in Demo Song, 12 voices, Analog Unison, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, and Delay Color.",
+    "description": "Hardware-level Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on emulated SAB 80C535-N and DSP56303 silicon, pre-loaded with two Alan M banks in RAM A/B plus the 256 factory Single and 128 Multi presets and the built-in Demo Song, 12 voices, Analog Unison, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, and Delay Color.",
     "category": "Instrument",
     "aliases": [
       "OpenAMVirusA"
