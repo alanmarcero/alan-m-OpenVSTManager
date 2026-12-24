@@ -119,7 +119,7 @@
     "id": "openSausage",
     "repo": "openSausage-releases",
     "name": "openSausage",
-    "description": "Four-knob saturation, reverb, pitch rise, and stereo width processor with selectable saturation algorithms.",
+    "description": "Saturation, reverb, pitch rise, and stereo width processor with selectable algorithm sets.",
     "category": "Creative",
     "bundleNames": {
       "VST3": "openSausage.vst3",
