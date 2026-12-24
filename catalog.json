@@ -95,7 +95,7 @@
     "id": "openSmacker",
     "repo": "openSmacker-releases",
     "name": "openSmacker",
-    "description": "Tunable percussion synthesizer (v3) with four dedicated synthesis engines (Snare, Clap, Tom, Bell), 56 factory presets, 5-stage master chain, and WAV lock-in.",
+    "description": "Tunable percussion synthesizer (v3) with four dedicated synthesis engines (Snare, Tom, Bell, Rim), 56 factory presets, 5-stage master chain, and WAV lock-in.",
     "category": "Instrument",
     "bundleNames": {
       "VST3": "openSmacker.vst3",
