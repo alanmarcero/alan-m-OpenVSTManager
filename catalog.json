@@ -466,7 +466,7 @@
     "id": "OpenAM-JX8P",
     "repo": "OpenAM-JX8P",
     "name": "OpenAM-JX8P",
-    "description": "Hardware-level 1985 JX-8P 6-voice analog polysynth emulator with standalone DCO/IR3R05/BBD chorus playback across bundled Alan M Bank A and factory patches, Analog Unison, dockable 35-slider PG-800 programmer, and dual HD6303R / Intel 8031 v2.1 firmware ROM emulation.",
+    "description": "Hardware-level 1985 JX-8P 6-voice analog polysynth emulator with standalone DCO/IR3R05/BBD chorus playback across bundled Alan M Bank A and factory patches, Analog Unison, dockable 46-control PG-800 programmer, and dual HD6303R / Intel 8031 v2.1 firmware ROM emulation.",
     "category": "Instrument",
     "aliases": [
       "OpenJX8P"
