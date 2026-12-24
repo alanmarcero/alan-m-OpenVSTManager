@@ -444,7 +444,7 @@
     "id": "OpenAM-AN1x",
     "repo": "OpenAM-AN1x",
     "name": "OpenAM-AN1x",
-    "description": "Hardware-level 1997 AN1x 10-voice virtual-analog synthesizer emulator executing genuine v1.04 H8/3002 firmware with dual YSS236-F VOP3 synthesis DSPs, YSS233-F multi-effects, Analog Unison, and 128 bundled Alan M Bank A scenes.",
+    "description": "Hardware-level 1997 AN1x 10-voice virtual-analog synthesizer emulator executing genuine v1.04 H8/3002 firmware with dual YSS236-F VOP3 synthesis DSPs, YSS233-F multi-effects, Analog Unison, and 128 bundled Alan M Bank A voices.",
     "category": "Instrument",
     "aliases": [
       "OpenAN1x"
