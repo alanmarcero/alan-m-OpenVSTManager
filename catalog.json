@@ -83,7 +83,7 @@
     "id": "openClapper",
     "repo": "openClapper-releases",
     "name": "openClapper",
-    "description": "Pitched EDM and trance clap synth with multi-burst up-to-5-hand flam, 12-note chromatic tuning, impact distortion, gated reverb, Patch Library, and zero-latency brickwall limiter.",
+    "description": "Pitched EDM and trance clap synth with multi-burst up-to-5-hand flam, impact distortion, gated reverb, Patch Library, and lookahead brickwall limiter.",
     "category": "Instrument",
     "bundleNames": {
       "VST3": "openClapper.vst3",
