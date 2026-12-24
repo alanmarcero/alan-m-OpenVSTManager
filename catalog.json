@@ -131,7 +131,7 @@
     "id": "openDucker",
     "repo": "openDucker-releases",
     "name": "openDucker",
-    "description": "Host-synced and free-running rhythmic ducking with four recovery curves, six beat rates, and audition trigger.",
+    "description": "Host-synced, MIDI, and audio-triggered rhythmic ducking with 16 editable curves, optional low-band ducking, lookahead, and an effects rack.",
     "category": "Dynamics",
     "bundleNames": {
       "VST3": "openDucker.vst3",
