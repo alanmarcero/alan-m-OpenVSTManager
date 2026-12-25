@@ -107,7 +107,7 @@
     "id": "openHatter",
     "repo": "openHatter-releases",
     "name": "openHatter",
-    "description": "Tunable off-beat open hi-hat synth for EDM and trance with 6-oscillator metallic matrix, air sizzle, reverse swell, gated reverb, Patch Library, and Extended Setup drawer.",
+    "description": "Tunable spun-bronze and air hi-hat synth for electronic and trance drums with a 10-model air engine, modal bronze shell resonators, pitch-tracking multi-bounce stick strikes, Hold notes ADSR, gated shimmer reverb, dotted-sixteenth echo, reverse swell, Patch Library, and Extended Setup.",
     "category": "Instrument",
     "bundleNames": {
       "VST3": "openHatter.vst3",
@@ -265,7 +265,7 @@
     "id": "OpenAM-DM12",
     "repo": "OpenAM-DM12",
     "name": "OpenAM-DM12",
-    "description": "Clean-room 36-voice DeepMind 12-inspired analog-modeled polyphonic synthesizer pre-loaded with 5 banks (640 preset slots including Alan M Bank A, Factory, Synth Wizards, Retro Electro, and AA1 Classic Analog), front-panel Analog Unison, dual AC-coupled DCOs, 12/24 dB ZDF VCF, smooth exponential envelopes, phase-locked LCD scope, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
+    "description": "Clean-room 36-voice DeepMind 12 analog-modeled polyphonic synthesizer pre-loaded with 5 banks (640 preset slots including Alan M Bank A, Factory, Synth Wizards, Retro Electro, and AA1 Classic Analog), front-panel Analog Unison, dual AC-coupled DCOs, 12/24 dB ZDF VCF, smooth exponential envelopes, phase-locked LCD scope, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
     "category": "Instrument",
     "aliases": [
       "OpenAMDM12"
