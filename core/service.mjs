@@ -2,7 +2,7 @@ import {mkdtemp,mkdir,readdir,readFile,rm,appendFile,stat,writeFile} from 'node:
 import path from 'node:path';
 import semver from 'semver';
 import {readJSON,writeJSON} from './storage.mjs';
-import {validateCatalog,normalizeReleases,selectAsset} from './releases.mjs';
+import {validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
 import {downloadAsset} from './download.mjs';
 import {standardPathOptions,defaultPaths} from './installer.mjs';
 import {findAppUpdate,downloadAppUpdate,applyAppUpdate} from './updater.mjs';
@@ -516,6 +516,58 @@ export class ManagerService {
       if (failures.length) {
         const updatedOk = candidates.length - failures.length;
         throw new Error(`Updated ${updatedOk} of ${candidates.length} plugins; ${failures.length} failed (${failures.slice(0, 2).join('; ')}).`);
+      }
+    });
+  }
+  async manageAll(){
+    await this.getState();
+    return this.operate('all', async () => {
+      const detected = await Promise.all(this.catalog.map(async plugin => {
+        const installed = await this.installer.detect(plugin);
+        const supported = Object.keys(plugin.bundleNames).filter(f => f === 'VST3' || this.platform === 'darwin');
+        const releases = normalizeReleases(this.releases.get(plugin.id)?.data || [], {
+          platform: this.platform, arch: this.arch, repo: plugin.repo, includePrereleases: this.settings.includePrereleases,
+        });
+        const release = releases.find(r => r.assets.some(a => a.compatible));
+        const formats = release
+          ? [...new Set(installed
+              .filter(item => !item.managed && supported.includes(item.format) && hasCompatibleAssetForFormat(release, item.format))
+              .map(item => item.format))]
+          : [];
+        return formats.length && release ? { plugin, release, formats } : null;
+      }));
+      const candidates = detected.filter(Boolean);
+      this.progress('all', 'managing', 'Managing all unmanaged plugins', 0);
+      const failures = [];
+      await candidates.reduce(async (previous, { plugin, release, formats }, index) => {
+        await previous;
+        const basePercent = Math.round((index / candidates.length) * 100);
+        const spanPercent = 100 / candidates.length;
+        try {
+          const groups = this.#groupReleaseAssets(release, formats);
+          await this.#installReleaseGroups({
+            plugin,
+            release,
+            groups,
+            overwrite: true,
+            progressId: plugin.id,
+            phase: 'managing',
+            statusText: {
+              downloading: `Downloading ${plugin.name} (${index + 1} of ${candidates.length})`,
+              installing: `Managing ${plugin.name} (${index + 1} of ${candidates.length})`,
+            },
+            basePercent,
+            spanPercent,
+          });
+          this.progress(plugin.id, 'managing', `Managed ${plugin.name} (${index + 1} of ${candidates.length})`, Math.round(((index + 1) / candidates.length) * 100));
+        } catch (error) {
+          failures.push(`${plugin.name}: ${error.message}`);
+          await this.log(`manageAll (${plugin.id}): ${error.message}`).catch(() => {});
+        }
+      }, Promise.resolve());
+      if (failures.length) {
+        const managedOk = candidates.length - failures.length;
+        throw new Error(`Managed ${managedOk} of ${candidates.length} plugins; ${failures.length} failed (${failures.slice(0, 2).join('; ')}).`);
       }
     });
   }

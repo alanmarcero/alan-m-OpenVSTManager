@@ -27,6 +27,20 @@ const formatBytes = (bytes: number) => {
 const isAvailable = (release?: PluginRelease) => Boolean(release?.assets.some(asset => asset.compatible));
 const latestAvailableRelease = (plugin: Plugin) => plugin.releases.find(isAvailable);
 const canInstallPlugin = (plugin: Plugin) => plugin.installed.length === 0 && Boolean(latestAvailableRelease(plugin));
+const assetFormat = (name: string) => name.match(/(?:^|[-_])(VST3|AU|LV2|CLAP|Standalone)(?:[-_.]|$)/i)?.[1]?.toUpperCase();
+const releaseSupportsFormat = (release: PluginRelease | undefined, format: PluginFormat) =>
+  Boolean(release?.assets.some(asset => asset.compatible && (assetFormat(asset.name) === format || !assetFormat(asset.name))));
+
+function manageableFormats(plugin: Plugin): PluginFormat[] {
+  const release = latestAvailableRelease(plugin);
+  if (!release) return [];
+  const unmanaged = plugin.installed
+    .filter(item => !item.managed && plugin.formats.includes(item.format) && releaseSupportsFormat(release, item.format))
+    .map(item => item.format);
+  return [...new Set(unmanaged)];
+}
+
+const canManagePlugin = (plugin: Plugin) => manageableFormats(plugin).length > 0;
 
 function Github({ size = 16 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7m12 5v-3.9c0-1.1-.4-1.9-.9-2.4 3-.3 6.1-1.5 6.1-6.9 0-1.5-.5-2.7-1.4-3.7.1-.4.6-1.8-.1-3.6 0 0-1.2-.4-3.8 1.4a13 13 0 0 0-6.8 0C5.5.4 4.3.8 4.3.8c-.7 1.8-.2 3.2-.1 3.6a5.4 5.4 0 0 0-1.4 3.7c0 5.4 3.1 6.6 6.1 6.9-.4.4-.8 1.1-.9 2.1v4.2" transform="translate(1 1) scale(.9)" /></svg>;
@@ -174,7 +188,9 @@ export function App() {
   const updateCount = plugins.filter(hasUpdate).length;
   const installedCount = plugins.filter(plugin => plugin.installed.length > 0).length;
   const uninstalledCount = plugins.filter(canInstallPlugin).length;
+  const manageableCount = plugins.filter(canManagePlugin).length;
   const isInstallingAll = busy?.id === 'all' && (busy?.action?.toLowerCase().includes('install') || progress?.phase === 'installing');
+  const isManagingAll = busy?.id === 'all' && (busy?.action?.toLowerCase().includes('manag') || progress?.phase === 'managing');
   const isUpdatingAll = busy?.id === 'all' && (busy?.action?.toLowerCase().includes('updat') || progress?.phase === 'updating');
   const isSingleBusy = busy !== null && busy.id !== 'all' && busy.id !== 'refresh' && busy.id !== 'settings';
   const activePercent = typeof progress?.percent === 'number' ? Math.min(100, Math.max(0, progress.percent)) : undefined;
@@ -251,6 +267,36 @@ export function App() {
       }
       return next;
     }, 'All plugins installed.');
+  };
+  const manageAll = async () => {
+    if (!manager) return;
+    const candidates = plugins.filter(canManagePlugin);
+    if (candidates.length === 0) return;
+    await operate('all', 'Managing unmanaged plugins', async () => {
+      if (manager.manageAll) {
+        return await manager.manageAll();
+      }
+      return await candidates.reduce<Promise<ManagerState>>(async (previous, plugin, index) => {
+        const current = await previous;
+        const release = latestAvailableRelease(plugin);
+        const formats = manageableFormats(plugin);
+        if (!release || formats.length === 0) return current;
+        setProgress({
+          id: plugin.id,
+          phase: 'managing',
+          message: `Managing ${plugin.name} (${index + 1} of ${candidates.length})`,
+          percent: Math.round((index / candidates.length) * 100),
+        });
+        const next = await manager.install({ id: plugin.id, tag: release.tag, formats, overwrite: true });
+        setProgress({
+          id: plugin.id,
+          phase: 'managing',
+          message: `Managed ${plugin.name} (${index + 1} of ${candidates.length})`,
+          percent: Math.round(((index + 1) / candidates.length) * 100),
+        });
+        return next;
+      }, Promise.resolve(state!));
+    }, 'All unmanaged plugins are now managed.');
   };
   const updateAll = async () => {
     if (!manager) return;
@@ -379,7 +425,7 @@ export function App() {
               {(state.offline || state.error) && <div className="connection-notice" role="status">{state.offline ? <WifiOff size={17} /> : <CircleAlert size={17} />}<span>{state.error || 'You’re offline. Showing your saved releases; reconnect to check for updates.'}</span>{!state.offline && view !== 'settings' && /Settings/i.test(state.error || '') && <button type="button" className="button button-secondary button-small notice-action" onClick={() => navigate('settings')}>Open Settings</button>}</div>}
               {view === 'settings' ? <SettingsPanel key={JSON.stringify(state.settings)} state={state} manager={manager} busy={busy} save={settings => operate('settings', 'Saving settings', () => manager.saveSettings(settings), 'Settings saved.')} onError={message => setNotice({ kind: 'error', message })} onNotice={setNotice} openExternal={openExternal} onOpenFolder={manager.openFolder ? openFolder : undefined} onInstallManagerUpdate={installManagerUpdate} operate={operate} />
                 : <>
-                  {showToolbar && <section className="library-toolbar" aria-label="Filter plugins"><div className="toolbar-filters"><div className="search-field"><Search size={17} /><input ref={searchInputRef} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Escape' && query) { event.stopPropagation(); setQuery(''); } }} placeholder="Search plugins" aria-label="Search plugins" />{query && <button className="icon-button clear-search" aria-label="Clear search" onClick={() => setQuery('')}><X size={14} /></button>}</div><div className="category-select"><SlidersHorizontal size={15} /><select aria-label="Category" value={category} onChange={event => setCategory(event.target.value)}><option value="All categories">All categories</option>{categories.map(item => <option key={item} value={item}>{item} ({categoryCounts.get(item) ?? 0})</option>)}</select><ChevronDown size={13} /></div><div className="category-select sort-select"><ArrowUpDown size={14} /><select aria-label="Sort" value={sortBy} onChange={event => setSortBy(event.target.value as SortMode)}><option value="catalog">Default order</option><option value="name">Name (A–Z)</option><option value="updated">Recently updated</option></select><ChevronDown size={13} /></div></div><div className="toolbar-actions">{uninstalledCount > 0 && view === 'library' && <button className="button button-primary install-all" title={`Install ${uninstalledCount} uninstalled plugins`} disabled={Boolean(busy)} onClick={() => void installAll()}>{isInstallingAll ? <LoaderCircle size={15} className="spin" /> : <Download size={15} />}{isInstallingAll ? 'Installing all…' : 'Install all'}</button>}{updateCount > 0 && (view === 'updates' || view === 'installed' || view === 'library') && <button className={`button ${uninstalledCount > 0 && view === 'library' ? 'button-secondary' : 'button-primary'} update-all`} title={`Update ${updateCount} plugins`} disabled={Boolean(busy)} onClick={() => void updateAll()}>{isUpdatingAll ? <LoaderCircle size={15} className="spin" /> : (uninstalledCount > 0 && view === 'library' ? <RefreshCw size={14} /> : <Download size={15} />)}{isUpdatingAll ? 'Updating all…' : 'Update all'}</button>}{installedCount > 0 && (view === 'installed' || view === 'updates') && <button className="button button-danger uninstall-all" disabled={Boolean(busy)} onClick={() => setConfirmUninstallAll(true)}><Trash2 size={15} />Uninstall all</button>}<span className="result-count">{sortedVisible.length}{sortedVisible.length !== tabPlugins.length ? ` of ${tabPlugins.length}` : ''} {sortedVisible.length === 1 && sortedVisible.length === tabPlugins.length ? 'plugin' : 'plugins'}</span></div></section>}
+                  {showToolbar && <section className="library-toolbar" aria-label="Filter plugins"><div className="toolbar-filters"><div className="search-field"><Search size={17} /><input ref={searchInputRef} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Escape' && query) { event.stopPropagation(); setQuery(''); } }} placeholder="Search plugins" aria-label="Search plugins" />{query && <button className="icon-button clear-search" aria-label="Clear search" onClick={() => setQuery('')}><X size={14} /></button>}</div><div className="category-select"><SlidersHorizontal size={15} /><select aria-label="Category" value={category} onChange={event => setCategory(event.target.value)}><option value="All categories">All categories</option>{categories.map(item => <option key={item} value={item}>{item} ({categoryCounts.get(item) ?? 0})</option>)}</select><ChevronDown size={13} /></div><div className="category-select sort-select"><ArrowUpDown size={14} /><select aria-label="Sort" value={sortBy} onChange={event => setSortBy(event.target.value as SortMode)}><option value="catalog">Default order</option><option value="name">Name (A–Z)</option><option value="updated">Recently updated</option></select><ChevronDown size={13} /></div></div><div className="toolbar-actions">{uninstalledCount > 0 && view === 'library' && <button className="button button-primary install-all" title={`Install ${uninstalledCount} uninstalled plugins`} disabled={Boolean(busy)} onClick={() => void installAll()}>{isInstallingAll ? <LoaderCircle size={15} className="spin" /> : <Download size={15} />}{isInstallingAll ? 'Installing all…' : 'Install all'}</button>}{manageableCount > 0 && (view === 'library' || view === 'installed') && <button className={`button ${(uninstalledCount > 0 && view === 'library') || updateCount > 0 ? 'button-secondary' : 'button-primary'} manage-all`} title={`Manage ${manageableCount} unmanaged plugin${manageableCount === 1 ? '' : 's'}`} disabled={Boolean(busy)} onClick={() => void manageAll()}>{isManagingAll ? <LoaderCircle size={15} className="spin" /> : <CheckCheck size={15} />}{isManagingAll ? 'Managing all…' : 'Manage all plugins'}</button>}{updateCount > 0 && (view === 'updates' || view === 'installed' || view === 'library') && <button className={`button ${uninstalledCount > 0 && view === 'library' ? 'button-secondary' : 'button-primary'} update-all`} title={`Update ${updateCount} plugins`} disabled={Boolean(busy)} onClick={() => void updateAll()}>{isUpdatingAll ? <LoaderCircle size={15} className="spin" /> : (uninstalledCount > 0 && view === 'library' ? <RefreshCw size={14} /> : <Download size={15} />)}{isUpdatingAll ? 'Updating all…' : 'Update all'}</button>}{installedCount > 0 && (view === 'installed' || view === 'updates') && <button className="button button-danger uninstall-all" disabled={Boolean(busy)} onClick={() => setConfirmUninstallAll(true)}><Trash2 size={15} />Uninstall all</button>}<span className="result-count">{sortedVisible.length}{sortedVisible.length !== tabPlugins.length ? ` of ${tabPlugins.length}` : ''} {sortedVisible.length === 1 && sortedVisible.length === tabPlugins.length ? 'plugin' : 'plugins'}</span></div></section>}
                   {(busy?.id === 'all' || isSingleBusy) && <div className="active-progress-banner" role="status" aria-label="Operation progress"><div className="active-progress-header"><div className="active-progress-label"><LoaderCircle className="spin" size={15} /><span className="active-progress-message">{progress?.message || (busy?.action ? `${busy.action}…` : 'Processing…')}</span></div>{activePercent !== undefined && <span className="active-progress-percent">{activePercent}%</span>}</div><div className={`progress-track ${activePercent === undefined ? 'indeterminate' : ''}`} role="progressbar" aria-label="Operation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={activePercent}><span style={activePercent === undefined ? undefined : { width: `${activePercent}%` }} /></div></div>}
                   {sortedVisible.length === 0 ? <div className="state-screen empty-state"><span className="state-symbol">{view === 'updates' && !query && category === 'All categories' ? <CheckCheck size={31} strokeWidth={1.5} /> : <AudioLines size={31} strokeWidth={1.5} />}</span><h2>{query || category !== 'All categories' ? 'No matching plugins' : view === 'installed' ? 'Your collection starts here' : view === 'updates' ? 'You’re up to date' : 'No plugins to show'}</h2><p>{query || category !== 'All categories' ? 'Try another search or choose a different category.' : view === 'installed' ? 'Choose a plugin from the library to install your first audio tool.' : view === 'updates' ? 'There are no newer releases for your installed plugins.' : 'Check for updates to load available releases.'}</p>{query || category !== 'All categories' ? <button className="button button-secondary" onClick={() => { setQuery(''); setCategory('All categories'); }}>Clear filters</button> : view === 'installed' ? <button className="button button-secondary" onClick={() => navigate('library')}>Browse library</button> : null}</div>
                     : <div className="library-layout"><section className="plugin-list" aria-label="Plugin library"><div className="list-heading"><span>Plugin</span><span className="list-heading-right">{updatesWithNotes.length > 0 && <button type="button" className="notes-toggle list-notes-toggle" onClick={() => { const next = !allNotesExpanded; setExpandedNotes(prev => { const copy = { ...prev }; for (const item of updatesWithNotes) copy[item.id] = next; return copy; }); }}>{allNotesExpanded ? 'Collapse all notes' : 'Expand all notes'}</button>}<span>Version</span></span></div>{sortedVisible.map((plugin, index) => <PluginRow key={plugin.id} plugin={plugin} selected={plugin.id === selected?.id} busy={busy} progress={progress} showUpdateNotes={showRowNotes} notesOpen={Boolean(expandedNotes[plugin.id])} onToggleNotes={() => setExpandedNotes(prev => ({ ...prev, [plugin.id]: !prev[plugin.id] }))} onNavigateList={delta => { const target = sortedVisible[index + delta]; if (target) { setSelectedId(target.id); const rows = document.querySelectorAll<HTMLButtonElement>('.plugin-list .plugin-row'); rows[index + delta]?.focus(); } }} onSelect={() => setSelectedId(plugin.id)} />)}<p className="library-footnote">Rescan plugins in your DAW after installing.</p></section>{selected && <PluginDetail key={selected.id} plugin={selected} state={state} busy={busy} progress={progress} openExternal={openExternal} onOpenFolder={manager.openFolder ? openFolder : undefined} onNotice={setNotice} install={(tag, formats, options) => operate(selected.id, 'Installing', () => manager.install({ id: selected.id, tag, formats, ...options }), `${selected.name} installed.`)} uninstall={(formats, options) => operate(selected.id, 'Removing', () => manager.uninstall({ id: selected.id, formats, ...options }), `${selected.name} removed.`)} move={(formats, options) => operate(selected.id, 'Moving', () => manager.move ? manager.move({ id: selected.id, formats, ...options }) : manager.install({ id: selected.id, tag: selected.releases[0]?.tag ?? '', formats, ...options }), `${selected.name} moved.`)} />}</div>}
@@ -432,7 +478,7 @@ function PluginRow({ plugin, selected, busy, progress, showUpdateNotes = false, 
   const isWorking = busy?.id === plugin.id || (busy?.id === 'all' && progress?.id === plugin.id);
   const workingAction = busy?.id === plugin.id
     ? (busy.action === 'Installing' && update ? 'Updating…' : `${busy.action}…`)
-    : (progress?.phase === 'updating' ? 'Updating…' : 'Installing…');
+    : (progress?.phase === 'updating' ? 'Updating…' : progress?.phase === 'managing' ? 'Managing…' : 'Installing…');
   const notesId = `row-notes-${plugin.id}`;
   return <>
   <button
@@ -570,9 +616,12 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
   const releaseMeta = [release?.prerelease ? 'Pre-release' : '', releaseDateLabel, releaseSizeLabel].filter(Boolean).join(' · ');
 
   return <aside className="plugin-detail" aria-label={`${plugin.name} details`}>
-    <div className="detail-heading"><PluginGlyph id={plugin.id} large /><span className="detail-category">{plugin.category}</span></div>
-    <h2>{plugin.name}</h2>
-    <p className="plugin-description">{plugin.description}</p>
+    <div className="plugin-detail-header">
+      <div className="detail-heading"><PluginGlyph id={plugin.id} large /><span className="detail-category">{plugin.category}</span></div>
+      <h2>{plugin.name}</h2>
+      <p className="plugin-description">{plugin.description}</p>
+    </div>
+    <div className="plugin-detail-body">
     {plugin.notice && <p className="plugin-notice">{plugin.notice}</p>}
     {shotSrc && !imageFailed && (
       <div className="plugin-screenshot-card">
@@ -652,6 +701,7 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
     {unmanaged.length > 0 && <p className="unmanaged-note"><CircleAlert size={14} /><span>{unmanaged.map(item => item.format).join(', ')} found outside this manager. You can replace it with a managed copy or remove it.</span></p>}
     {plugin.installed.length > 0 && <div className="installed-details"><div className="installed-details-heading"><Check size={13} /><span>On this computer</span>{onOpenFolder && <button className="icon-button open-folder-button" onClick={() => void onOpenFolder(plugin.installed[0].path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} folder`} title="Open plugin folder"><FolderOpen size={14} /></button>}<button className="icon-button remove-button" onClick={() => setConfirmRemove(true)} disabled={Boolean(busy)} aria-label={`Remove ${plugin.name}`} title="Remove plugin"><Trash2 size={14} /></button></div>{plugin.installed.map(item => <div className="installed-version" key={item.path} title={item.path}><span>{item.format}{!item.managed ? ' (outside manager)' : item.locationMismatch ? ' (previous folder)' : ''}</span><span className="installed-version-meta"><span>{item.version ? formatVersion(item.version) : 'installed'}</span><button type="button" className="icon-button inline-copy-button" onClick={() => { void (async () => { try { await navigator.clipboard.writeText(item.path); onNotice?.({ kind: 'success', message: 'Copied path to clipboard.' }); } catch { onNotice?.({ kind: 'error', message: 'Could not copy path to clipboard.' }); } })(); }} aria-label={`Copy ${plugin.name} ${item.format} path`} title={`Copy ${item.path}`}><Copy size={12} /></button>{onOpenFolder && plugin.installed.length > 1 && <button type="button" className="icon-button inline-folder-button" onClick={() => void onOpenFolder(item.path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} ${item.format} folder`} title={`Open ${item.path}`}><FolderOpen size={12} /></button>}</span></div>)}</div>}
     <div className="detail-links"><button onClick={() => void openExternal(plugin.url)}><Github size={14} /><span>Release page</span><ArrowUpRight size={13} /></button>{release && <button onClick={() => void openExternal(release.url)}><ExternalLink size={14} /><span>Release notes</span><ArrowUpRight size={13} /></button>}</div>
+    </div>
     {confirmRemove && <ConfirmDialog title={`Remove ${plugin.name}?`} description={`This removes ${plugin.name} (${plugin.installed.map(item => item.format).join(' and ')}) from your computer.`} cancelLabel="Keep plugin" actionLabel="Remove plugin" danger={true} busy={Boolean(busy)} onCancel={() => setConfirmRemove(false)} onConfirm={async () => { if (await uninstall(plugin.installed.map(item => item.format), { unmanaged: true })) setConfirmRemove(false); }} />}
     {confirmReplace && <ConfirmDialog title={`Replace existing ${plugin.name}?`} description={`An unmanaged ${formats.join(', ')} plugin already exists in your installation folder. OpenVST Manager will replace it with version ${formatVersion(release?.tag ?? '')} and manage it.`} cancelLabel="Keep existing" actionLabel="Replace and install" danger={false} busy={Boolean(busy)} onCancel={() => setConfirmReplace(false)} onConfirm={async () => { if (release && await install(release.tag, formats, { overwrite: true })) setConfirmReplace(false); }} />}
     {showScreenshotModal && shotSrc && !imageFailed && <ScreenshotDialog name={plugin.name} src={shotSrc} onClose={() => setShowScreenshotModal(false)} />}

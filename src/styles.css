@@ -88,8 +88,8 @@ svg { flex-shrink: 0; }
 .category-select select { appearance: none; background: transparent; border: 0; padding: 8px 21px 8px 0; color: #66757f; font-size: 12px; cursor: pointer; max-width: 150px; }
 .sort-select select { max-width: 140px; }
 .category-select > svg:last-child { position: absolute; right: 0; pointer-events: none; }
-.toolbar-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.result-count { font-size: 11px; color: #87949c; }
+.toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+.result-count { font-size: 11px; color: #87949c; white-space: nowrap; }
 .update-all { margin-left: auto; }
 .library-layout { display: grid; grid-template-columns: minmax(310px, 1fr) 310px; align-items: start; gap: 31px; padding-top: 26px; }
 .plugin-list { min-width: 0; }
@@ -130,7 +130,9 @@ svg { flex-shrink: 0; }
 .selected .row-chevron { color: #718e93; }
 .library-footnote { display: flex; align-items: center; gap: 8px; padding: 14px 13px 0; margin: 11px 0 0; font-size: 10px; color: #9aa5ac; }
 
-.plugin-detail { background: #ecf0f2; border: 1px solid #e1e7e9; border-radius: 9px; padding: 26px 24px 12px; min-width: 0; }
+.plugin-detail { position: sticky; top: 20px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; background: #ecf0f2; border: 1px solid #e1e7e9; border-radius: 9px; padding: 26px 24px 12px; min-width: 0; }
+.plugin-detail-header { flex-shrink: 0; padding-bottom: 4px; }
+.plugin-detail-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; margin-right: -2px; }
 .detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .glyph-large { width: 58px; height: 58px; border-radius: 12px; }
 .glyph-large svg { width: 47px; height: 47px; }
@@ -519,7 +521,8 @@ svg { flex-shrink: 0; }
   .status-label { font-size: 10px; }
   .plugin-version { font-size: 12px; }
   .row-chevron { display: block; }
-  .plugin-detail { padding: 24px 22px 14px; }
+  .plugin-detail { position: static; max-height: none; display: block; padding: 24px 22px 14px; }
+  .plugin-detail-body { overflow-y: visible; padding-right: 0; margin-right: 0; }
   .plugin-detail h2 { font-size: 23px; }
   .plugin-description { font-size: 12px; }
   .glyph-large { width: 55px; height: 55px; }
@@ -531,6 +534,30 @@ svg { flex-shrink: 0; }
   .settings-actions { flex-wrap: wrap; }
   .settings-actions .button { margin-left: auto; }
   .state-screen { padding-left: 0; padding-right: 0; }
+}
+@media (max-height: 860px) and (min-width: 761px) {
+  .plugin-detail { padding: 20px 22px 12px; }
+  .plugin-detail h2 { margin: 14px 0 8px; }
+  .plugin-screenshot { max-height: 150px; }
+  .detail-divider { margin: 16px 0; }
+  .format-fieldset { margin: 15px 0 16px; }
+  .installed-details { margin-top: 16px; padding-top: 12px; }
+  .detail-links { margin-top: 16px; padding-top: 7px; }
+}
+@media (max-height: 760px) and (min-width: 761px) {
+  .plugin-detail { padding: 16px 17px 10px; }
+  .plugin-detail .glyph-large { width: 44px; height: 44px; }
+  .plugin-detail .glyph-large svg { width: 36px; height: 36px; }
+  .plugin-detail h2 { margin: 12px 0 6px; font-size: 18px; }
+  .plugin-description { line-height: 1.65; }
+  .plugin-screenshot-card { margin-top: 12px; }
+  .plugin-screenshot { max-height: 110px; }
+  .detail-divider { margin: 14px 0; }
+  .plugin-update-notes { max-height: 92px; margin-bottom: 12px; padding: 9px 11px; }
+  .format-fieldset { margin: 13px 0 14px; }
+  .installed-details { margin-top: 14px; padding-top: 11px; }
+  .detail-links { margin-top: 14px; padding-top: 6px; }
+  .detail-links button { padding: 7px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
