@@ -52,7 +52,7 @@ test('bundled catalog.json is valid', async () => {
  const raw = await readFile(new URL('../catalog.json', import.meta.url), 'utf8');
  const catalog = JSON.parse(raw);
  const validated = validateCatalog(catalog);
- assert.equal(validated.length, 38);
+ assert.equal(validated.length, 42);
 });
 test('catalog supports explicit historical bundle aliases but still rejects unsafe names',()=>{
  const plugin={id:'openMaster',repo:'openMaster',name:'Master',description:'Master',category:'Mastering',bundleNames:{VST3:['openMaster.vst3','Analog Master Strip.vst3']}};

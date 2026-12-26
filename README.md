@@ -1,6 +1,6 @@
 # OpenVST Manager
 
-Desktop manager for Alan Marcero's 38 audio plugins. Browse releases, install VST3 and Audio Unit builds, read release notes, and keep managed plugins up to date from public GitHub Releases.
+Desktop manager for Alan Marcero's 42 audio plugins. Browse releases, install VST3 and Audio Unit builds, read release notes, and keep managed plugins up to date from public GitHub Releases.
 
 [Download the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest) | [All plugins at alanmarcero.com/plugins](https://alanmarcero.com/plugins)
 
@@ -27,7 +27,7 @@ OpenVST Manager and the plugins in its catalog are in beta. Windows x64 VST3 bui
 [Generated cyberpunk studio artwork](public/artwork/cyberpunk-studio.png)
 </details>
 
-## Plugin catalog (38 plugins)
+## Plugin catalog (42 plugins)
 
 Download availability depends on each repository's published releases and your platform. Every `OpenAM-*` instrument comes pre-loaded with Alan Marcero's default patch banks; several hardware-level emulators also play out of the box via built-in standalone engines or bundled firmware, while others require user-supplied firmware dumps (see each repository's README for setup).
 
@@ -49,7 +49,7 @@ Download availability depends on each repository's published releases and your p
 | `openTunerEQ` | Equalizer | VST3, AU | [openTunerEQ-releases](https://github.com/alanmarcero/openTunerEQ-releases) |
 | `openBassSpace` | Mastering | VST3, AU | [openBassSpace-releases](https://github.com/alanmarcero/openBassSpace-releases) |
 
-### Clean-room synthesizers (7)
+### Clean-room synthesizers (9)
 
 These instruments come pre-loaded with Alan Marcero's patch banks and need no external ROMs.
 
@@ -62,10 +62,12 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 | `OpenAM-NL3` | Lead 3 (256-patch banks, Dual & Analog Unison) | VST3, AU | [OpenAM-NL3-releases](https://github.com/alanmarcero/OpenAM-NL3-releases) |
 | `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, `AA1 Classic Analog`, 640 preset slots, Analog Unison, LCD scope) | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 | `OpenAM-ATC1` | ATC-1 (4 filter cartridges, Analog Unison, `Alan M Bank A` + 512 factory patches) | VST3, AU | [OpenAM-ATC1](https://github.com/alanmarcero/OpenAM-ATC1) |
+| `openVanguard` | 3-oscillator stereo trancegate synth (42 waves, `Fatness`/`VCS`, 27-mode ZDF filter, `'VGRD'` `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | VST3, AU | [openVanguard](https://github.com/alanmarcero/openVanguard) |
+| `openZeta` | 6-oscillator FFT-bandlimited waveshaping synth (14 shapers, 48-saw `MULTI`, Dual 36 dB `Separation` ZDF filters, `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | VST3, AU | [openZeta](https://github.com/alanmarcero/openZeta) |
 
-### Hardware-level ROM emulators (16)
+### Hardware-level ROM emulators (18)
 
-Public open-source emulators executing hardware firmware on emulated CPUs and DSPs, pre-loaded with Alan Marcero's default patch banks. Supply your own legally dumped firmware ROMs per each repository's README where required; `OpenAM-AlphaJuno2`, `OpenAM-JX8P`, `OpenAM-PSS680`, `OpenAM-SQ80`, and `OpenAM-TX81Z` also play out of the box via built-in standalone engines, and `OpenAM-VirusClassic` (OS 4.90 Build 061) and `OpenAM-VirusA` (OS 2.80 `v280g`) bundle their firmware directly.
+Public open-source emulators executing hardware firmware on emulated CPUs and DSPs, pre-loaded with Alan Marcero's default patch banks. Supply your own legally dumped firmware ROMs per each repository's README where required; `OpenAM-AlphaJuno2`, `OpenAM-CZ1`, `OpenAM-JX8P`, `OpenAM-K3`, `OpenAM-PSS680`, `OpenAM-SQ80`, and `OpenAM-TX81Z` also play out of the box via built-in standalone engines, and `OpenAM-VirusClassic` (OS 4.90 Build 061) and `OpenAM-VirusA` (OS 2.80 `v280g`) bundle their firmware directly.
 
 | Plugin | Hardware emulated | Formats | Repository |
 | --- | --- | --- | --- |
@@ -77,6 +79,8 @@ Public open-source emulators executing hardware firmware on emulated CPUs and DS
 | `OpenAM-Pulse` | Pulse / Pulse+ (dual MC68HC11E1 + ladder filter, Analog Unison) | VST3, AU | [OpenAM-Pulse](https://github.com/alanmarcero/OpenAM-Pulse) |
 | `OpenAM-SX240` | SX-240 (dual Intel 8031 + SYN-54 + BBD ensemble, Analog Unison) | VST3, AU | [OpenAM-SX240](https://github.com/alanmarcero/OpenAM-SX240) |
 | `OpenAM-SQ80` | SQ-80 (MC68B09E + ES5503 DOC + 8x CEM3379, Analog Unison; standalone Cross-Wave engine included) | VST3, AU | [OpenAM-SQ80](https://github.com/alanmarcero/OpenAM-SQ80) |
+| `OpenAM-K3` | K3 / K3m (8031 + 32 digital waves & 128-harmonic additive + 6x SSM2044 + MN3009 BBD chorus, Analog Unison; standalone engine included) | VST3, AU | [OpenAM-K3](https://github.com/alanmarcero/OpenAM-K3) |
+| `OpenAM-CZ1` | CZ-1 (dual uPD7810 + dual uPD933 16-oscillator Phase Distortion + RC-10/RC-30, Analog Unison; standalone PD engine included) | VST3, AU | [OpenAM-CZ1](https://github.com/alanmarcero/OpenAM-CZ1) |
 | `OpenAM-TX802` | TX802 (HD63B03Y + YM3609/YM2604) | VST3, AU | [OpenAM-TX802](https://github.com/alanmarcero/OpenAM-TX802) |
 | `OpenAM-TX81Z` | TX81Z + DT-81Z (HD63B03XP + YM2414 OPZ; standalone zero-ROM engine included) | VST3, AU | [OpenAM-TX81Z](https://github.com/alanmarcero/OpenAM-TX81Z) |
 | `OpenAM-AN1x` | AN1x (H8/3002 + dual YSS236-F VOP3 + YSS233-F, Analog Unison) | VST3, AU | [OpenAM-AN1x](https://github.com/alanmarcero/OpenAM-AN1x) |

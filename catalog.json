@@ -277,6 +277,38 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
+    "id": "openVanguard",
+    "repo": "openVanguard",
+    "name": "openVanguard",
+    "description": "Clean-room 32-voice, 3-oscillator trancegate synthesizer with 42 waveforms, Fatness/VCS stereo sub-oscillators, 27-mode ZDF resonant filter, integrated 16/32-step stereo audio trancegate, 5-mode arpeggiator, Analog Unison, drive/delay/reverb, native 'VGRD' .fxb/.fxp support, and 128-patch Alan M Bank A.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenVanguard"
+    ],
+    "bundleNames": {
+      "VST3": "openVanguard.vst3",
+      "AU": "openVanguard.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "bundledFallback": true
+  },
+  {
+    "id": "openZeta",
+    "repo": "openZeta",
+    "name": "openZeta",
+    "description": "Clean-room 32-voice, 6-oscillator real-time FFT-bandlimited waveshaping synthesizer with 60 factory waves + 6 user WAV slots, 14 waveshapers, 48-saw MULTI stereo stacks, Dual 36 dB/oct Separation ZDF filters, Analog Unison, 8x 6-stage sloped envelopes, 16-row curved mod matrix, 6-stage FX + 7-band EQ/cabinet simulator, native .fxb/.fxp loading, and 128-patch Alan M Bank A.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenZeta"
+    ],
+    "bundleNames": {
+      "VST3": "openZeta.vst3",
+      "AU": "openZeta.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "bundledFallback": true
+  },
+  {
     "id": "OpenAM-NL3-HW",
     "repo": "OpenAM-NL3-HW",
     "name": "OpenAM-NL3-HW",
@@ -517,6 +549,42 @@
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Includes a 75-wave synthesized fallback engine and bundled Alan M Bank A + factory v1.80 banks out of the box; supply your own SQ-80 OS and wave ROMs for authentic ES5503 / 68B09E hardware emulation."
+  },
+  {
+    "id": "OpenAM-K3",
+    "repo": "OpenAM-K3",
+    "name": "OpenAM-K3",
+    "description": "Hardware-level 1986 K3 / K3m 6-voice hybrid digital wave, 128-harmonic user additive, SSM2044 4-pole analog VCF, and MN3009 stereo BBD chorus synthesizer emulator with standalone zero-ROM engine, Analog Unison, 39-knob programmer, interactive 128-harmonic drawbar deck, and 100 bundled Alan M Bank A & B patches.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMK3",
+      "OpenAM_K3"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-K3.vst3",
+      "AU": "OpenAM-K3.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "bundledFallback": true,
+    "notice": "Plays 100 bundled Alan M Bank A & B tones out of the box via the standalone hybrid engine; supply your own K3 / K3m ROMs (6P-16, 6P-09..12) for cycle-accurate 8031 firmware emulation."
+  },
+  {
+    "id": "OpenAM-CZ1",
+    "repo": "OpenAM-CZ1",
+    "name": "OpenAM-CZ1",
+    "description": "Hardware-level 1986 CZ-1 16-oscillator velocity and aftertouch Phase Distortion flagship synthesizer emulator with dual uPD7810 MCUs, dual uPD933 PD ASICs, RC-10/RC-30 cartridge bus, standalone zero-ROM 16-oscillator PD engine, Analog Unison, 3-phase BBD chorus, live d(phi) scope, multi-node 8-stage envelope studio, and 64-patch Alan M Bank A.",
+    "category": "Instrument",
+    "aliases": [
+      "OpenAMCZ1",
+      "OpenAM_CZ1"
+    ],
+    "bundleNames": {
+      "VST3": "OpenAM-CZ1.vst3",
+      "AU": "OpenAM-CZ1.component"
+    },
+    "screenshotPath": "docs/screenshots/preview.png",
+    "bundledFallback": true,
+    "notice": "Plays bundled Alan M Bank A and Studio Classics tones out of the box via the standalone 16-oscillator Phase Distortion engine; supply your own CZ-1 Main/Sub ROMs (and optional RC-10/RC-30 cartridges) for dual-uPD7810 firmware emulation."
   },
   {
     "id": "OpenAM-QS61",

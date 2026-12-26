@@ -544,6 +544,70 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
+  openvanguard: {
+    variant: 0,
+    render: () => (
+      <>
+        <rect x="7" y="9" width="38" height="34" rx="2.5" fill="currentColor" fillOpacity=".11" />
+        <path d="M11 22l7-8v8l7-8v8l7-8v8l9-7" />
+        <rect x="11" y="28" width="4" height="4" rx=".8" fill="currentColor" stroke="none" />
+        <rect x="17" y="28" width="4" height="4" rx=".8" fill="currentColor" stroke="none" opacity=".35" />
+        <rect x="23" y="28" width="4" height="4" rx=".8" fill="currentColor" stroke="none" />
+        <rect x="29" y="28" width="4" height="4" rx=".8" fill="currentColor" stroke="none" />
+        <rect x="35" y="28" width="5" height="4" rx=".8" fill="currentColor" stroke="none" opacity=".35" />
+        <rect x="11" y="34.5" width="4" height="4" rx=".8" fill="currentColor" stroke="none" opacity=".35" />
+        <rect x="17" y="34.5" width="4" height="4" rx=".8" fill="currentColor" stroke="none" />
+        <rect x="23" y="34.5" width="4" height="4" rx=".8" fill="currentColor" stroke="none" />
+        <rect x="29" y="34.5" width="4" height="4" rx=".8" fill="currentColor" stroke="none" opacity=".35" />
+        <rect x="35" y="34.5" width="5" height="4" rx=".8" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  openzeta: {
+    variant: 5,
+    render: () => (
+      <>
+        <rect x="7" y="9" width="22" height="19" rx="2" fill="currentColor" fillOpacity=".14" />
+        <path d="M10 24c2.5-10 4.5-10 6.5-2s3.5-8 6 2c1.5-5 2.5-5 4 0" />
+        <rect x="32" y="9" width="13" height="19" rx="2" fill="currentColor" fillOpacity=".12" />
+        <path d="M38.5 11v15M34 18.5h9" opacity=".45" />
+        <circle cx="40.5" cy="15.5" r="2.1" fill="currentColor" stroke="none" />
+        <path d="M9 39c4 0 6-9 9.5-9s3.5 7 7 7 3.5-8 7.5-8 5 10 10 10" />
+      </>
+    ),
+  },
+  'openam-k3': {
+    variant: 7,
+    render: () => (
+      <>
+        <rect x="7" y="9" width="38" height="14" rx="2" fill="currentColor" fillOpacity=".13" />
+        <rect x="11" y="12.5" width="9" height="6.5" rx="1" fill="currentColor" fillOpacity=".34" />
+        <circle cx="37" cy="16" r="3.6" fill="currentColor" fillOpacity=".22" />
+        <circle cx="37" cy="16" r="1.2" fill="currentColor" stroke="none" />
+        <rect x="11" y="27" width="2.6" height="13" rx=".7" fill="currentColor" stroke="none" />
+        <rect x="16" y="30" width="2.6" height="10" rx=".7" fill="currentColor" stroke="none" opacity=".8" />
+        <rect x="21" y="25.5" width="2.6" height="14.5" rx=".7" fill="currentColor" stroke="none" />
+        <rect x="26" y="32" width="2.6" height="8" rx=".7" fill="currentColor" stroke="none" opacity=".7" />
+        <rect x="31" y="28.5" width="2.6" height="11.5" rx=".7" fill="currentColor" stroke="none" opacity=".85" />
+        <rect x="36" y="34" width="2.6" height="6" rx=".7" fill="currentColor" stroke="none" opacity=".6" />
+        <path d="M9.5 41.5h33" opacity=".55" />
+      </>
+    ),
+  },
+  'openam-cz1': {
+    variant: 10,
+    render: () => (
+      <>
+        <rect x="7" y="9" width="38" height="12" rx="2" fill="currentColor" fillOpacity=".13" />
+        <rect x="15" y="12" width="22" height="6" rx="1" fill="currentColor" fillOpacity=".32" />
+        <rect x="7" y="24" width="17" height="18" rx="2" fill="currentColor" fillOpacity=".1" />
+        <path d="M10 39L14.5 27.5 21 26.5" />
+        <circle cx="14.5" cy="27.5" r="1.7" fill="currentColor" stroke="none" />
+        <rect x="27" y="24" width="18" height="18" rx="2" fill="currentColor" fillOpacity=".1" />
+        <path d="M29.5 39l3-10 3.5 4 3.5-5.5 3.5 11.5" />
+      </>
+    ),
+  },
 };
 
 const ALIAS_KEYS: Record<string, string> = {
@@ -577,6 +641,10 @@ const ALIAS_KEYS: Record<string, string> = {
   openamalphajuno2: 'openam-alphajuno2',
   openamsq80: 'openam-sq80',
   openam_sq80: 'openam-sq80',
+  openamk3: 'openam-k3',
+  openam_k3: 'openam-k3',
+  openamcz1: 'openam-cz1',
+  openam_cz1: 'openam-cz1',
 };
 
 export function BrandMark({ size = 25 }: { size?: number }) {
