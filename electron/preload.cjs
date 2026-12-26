@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('manager',{
   refresh:()=>ipcRenderer.invoke('manager:refresh'),
   install:request=>ipcRenderer.invoke('manager:install',request),
   installAll:options=>ipcRenderer.invoke('manager:installAll',options),
+  manageAll:()=>ipcRenderer.invoke('manager:manageAll'),
   updateAll:options=>ipcRenderer.invoke('manager:updateAll',options),
   uninstall:request=>ipcRenderer.invoke('manager:uninstall',request),
   uninstallAll:options=>ipcRenderer.invoke('manager:uninstallAll',options),

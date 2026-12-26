@@ -37,10 +37,17 @@ export function normalizeReleases(raw, { platform, arch, repo, includePrerelease
     });
 }
 
+const assetFormatOf = asset => asset.name.match(/(?:^|[-_])(VST3|AU|LV2|CLAP|Standalone)(?:[-_.]|$)/i)?.[1].toUpperCase();
+
+export function hasCompatibleAssetForFormat(release, format) {
+  if (!release || !Array.isArray(release.assets)) return false;
+  const assets = release.assets.filter(a => a.compatible);
+  return assets.some(a => assetFormatOf(a) === format || !assetFormatOf(a));
+}
+
 export function selectAsset(release, format) {
   const assets = release.assets.filter(a => a.compatible);
-  const formatOf = a => a.name.match(/(?:^|[-_])(VST3|AU|LV2|CLAP|Standalone)(?:[-_.]|$)/i)?.[1].toUpperCase();
-  const asset = assets.find(a => formatOf(a) === format) || assets.find(a => !formatOf(a));
+  const asset = assets.find(a => assetFormatOf(a) === format) || assets.find(a => !assetFormatOf(a));
   if (!asset) throw new Error(`No compatible ${format} download is available for this system.`);
   return asset;
 }

@@ -8,6 +8,7 @@ interface RecordedOperation {
   id: string;
   formats: PluginFormat[];
   tag?: string;
+  overwrite?: boolean;
 }
 
 declare global {
@@ -102,9 +103,26 @@ const test = base.extend({
 async function expectSeparatedControls(page: Page) {
   const layout = await page.evaluate(() => {
     const scope = document.querySelector('dialog[open]') ?? document;
+    const ancestorsOf = (node: Element | null): Element[] =>
+      !node || node === document.documentElement ? [] : [node, ...ancestorsOf(node.parentElement)];
+    const clippedRect = (element: Element) => {
+      const raw = element.getBoundingClientRect();
+      const bounds = ancestorsOf(element.parentElement).reduce((box, parent) => {
+        const style = getComputedStyle(parent);
+        if (!/(auto|scroll|hidden|clip)/.test(`${style.overflowX} ${style.overflowY}`)) return box;
+        const clip = parent.getBoundingClientRect();
+        return {
+          left: Math.max(box.left, clip.left),
+          top: Math.max(box.top, clip.top),
+          right: Math.min(box.right, clip.right),
+          bottom: Math.min(box.bottom, clip.bottom),
+        };
+      }, { left: raw.left, top: raw.top, right: raw.right, bottom: raw.bottom });
+      return { ...bounds, width: Math.max(0, bounds.right - bounds.left), height: Math.max(0, bounds.bottom - bounds.top) };
+    };
     const controls = [...scope.querySelectorAll('button,input,select')].map(element => ({
       name: element.getAttribute('aria-label') || element.textContent?.trim() || element.tagName,
-      rect: element.getBoundingClientRect(), visible: getComputedStyle(element).visibility !== 'hidden',
+      rect: clippedRect(element), visible: getComputedStyle(element).visibility !== 'hidden',
     })).filter(control => control.visible && control.rect.width > 0 && control.rect.height > 0);
     const overlaps: string[] = [];
     for (let a = 0; a < controls.length; a++) {
@@ -456,4 +474,84 @@ test('shows today’s release notes for every plugin, installed notes beside the
   const preview = page.getByRole('button', { name: 'Enlarge openDucker screenshot' }).locator('img');
   await expect(preview).toHaveAttribute('src', './bundled-screenshots/openDucker.png');
   await expect(preview).toBeVisible();
+});
+
+test('manage all plugins adopts unmanaged supported plugins where a release is available', async ({ page }) => {
+  await expect(page.getByRole('button', { name: 'Manage all plugins', exact: true })).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const plugins = window.__managerTest.state.plugins;
+    const vanguard = plugins.find(item => item.id === 'openVanguard')!;
+    vanguard.installed = [{ format: 'VST3', version: '1.0.0', path: '/tmp/openvst-test/openVanguard.vst3', managed: false }];
+    const zeta = plugins.find(item => item.id === 'openZeta')!;
+    zeta.installed = [{ format: 'VST3', version: null, path: '/tmp/openvst-test/openZeta.vst3', managed: false }];
+    const nl1 = plugins.find(item => item.id === 'OpenAM-NL1')!;
+    nl1.installed = [{ format: 'VST3', version: null, path: '/tmp/openvst-test/OpenAM-NL1.vst3', managed: false }];
+    nl1.releases = [];
+  });
+  await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+
+  const manageAllButton = page.getByRole('button', { name: 'Manage all plugins', exact: true });
+  await expect(manageAllButton).toBeVisible();
+  await expect(manageAllButton).toHaveAttribute('title', 'Manage 2 unmanaged plugins');
+
+  await page.setViewportSize({ width: 860, height: 620 });
+  await expectSeparatedControls(page);
+  await page.setViewportSize({ width: 1220, height: 820 });
+  await expectSeparatedControls(page);
+
+  await page.getByRole('button', { name: 'Installed plugins', exact: true }).click();
+  await expect(manageAllButton).toBeVisible();
+  await expectSeparatedControls(page);
+
+  await manageAllButton.click();
+  await expect(page.getByText('All unmanaged plugins are now managed.')).toBeVisible();
+  await expect(manageAllButton).toHaveCount(0);
+
+  const calls = await page.evaluate(() => window.__managerTest.calls.filter(call => call.kind === 'install'));
+  expect(calls).toEqual([
+    { kind: 'install', id: 'openVanguard', tag: 'v1.0.0', formats: ['VST3'], overwrite: true },
+    { kind: 'install', id: 'openZeta', tag: 'v1.0.0', formats: ['VST3'], overwrite: true },
+  ]);
+
+  const nl1Managed = await page.evaluate(() =>
+    window.__managerTest.state.plugins.find(item => item.id === 'OpenAM-NL1')!.installed[0].managed
+  );
+  expect(nl1Managed).toBe(false);
+});
+
+test('keeps the right-side plugin description visible while scrolling through the plugin list', async ({ page }) => {
+  const expectDescriptionInViewport = async () => {
+    const metrics = await page.evaluate(() => {
+      const heading = document.querySelector('.plugin-detail h2')!.getBoundingClientRect();
+      const description = document.querySelector('.plugin-detail .plugin-description')!.getBoundingClientRect();
+      return {
+        viewportHeight: window.innerHeight,
+        headingTop: heading.top,
+        descriptionTop: description.top,
+        descriptionBottom: description.bottom,
+      };
+    });
+    expect(metrics.headingTop).toBeGreaterThanOrEqual(0);
+    expect(metrics.descriptionTop).toBeGreaterThanOrEqual(0);
+    expect(metrics.descriptionBottom).toBeLessThanOrEqual(metrics.viewportHeight);
+  };
+
+  await page.setViewportSize({ width: 1220, height: 820 });
+  await expectDescriptionInViewport();
+  await page.evaluate(() => window.scrollTo(0, 1400));
+  await expectDescriptionInViewport();
+  await page.getByRole('button', { name: /^OpenAM-CZ1\s+Instrument/ }).scrollIntoViewIfNeeded();
+  await expectDescriptionInViewport();
+  await page.getByRole('button', { name: /^OpenAM-CZ1\s+Instrument/ }).click();
+  await expect(page.locator('.plugin-detail h2')).toHaveText('OpenAM-CZ1');
+  await page.evaluate(() => window.scrollTo(0, 1400));
+  await expectDescriptionInViewport();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expectDescriptionInViewport();
+
+  await page.setViewportSize({ width: 860, height: 620 });
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  await expectDescriptionInViewport();
+  await expectSeparatedControls(page);
 });

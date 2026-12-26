@@ -513,3 +513,64 @@ test('service keeps a screenshot url from the bundled image when GitHub is unrea
   assert.equal(state.plugins[0].releases.length, 0);
   assert.equal(state.plugins[0].error, undefined);
 });
+
+test('manageAll adopts unmanaged installed plugins with compatible releases and skips ineligible ones', async t => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'openvst-service-manage-all-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  t.mock.method(globalThis, 'fetch', async () => new Response('zipdata'));
+
+  const catalog = [
+    { id: 'openUnmanaged', repo: 'openUnmanaged', name: 'Unmanaged Synth', description: 'Synth', category: 'Instrument', bundleNames: { VST3: 'openUnmanaged.vst3', AU: 'openUnmanaged.component' } },
+    { id: 'openManaged', repo: 'openManaged', name: 'Managed Synth', description: 'Synth', category: 'Instrument', bundleNames: { VST3: 'openManaged.vst3' } },
+    { id: 'openNoRelease', repo: 'openNoRelease', name: 'No Release Synth', description: 'Synth', category: 'Instrument', bundleNames: { VST3: 'openNoRelease.vst3' } },
+    { id: 'openUninstalled', repo: 'openUninstalled', name: 'Uninstalled Synth', description: 'Synth', category: 'Instrument', bundleNames: { VST3: 'openUninstalled.vst3' } },
+  ];
+
+  const client = {
+    catalog: async () => ({ data: catalog, stale: false }),
+    releases: async repo => ({
+      data: repo === 'openNoRelease' ? [] : [{
+        tag_name: 'v1.2.0',
+        published_at: '2026-12-20T00:00:00Z',
+        assets: [{
+          name: `${repo}-VST3-macOS.zip`,
+          browser_download_url: `https://github.com/alanmarcero/${repo}/releases/download/v1.2.0/${repo}-VST3-macOS.zip`,
+          size: 7,
+        }],
+      }],
+      stale: false,
+      fetchedAt: 12345,
+    }),
+  };
+
+  const detectedByPlugin = {
+    openUnmanaged: [
+      { format: 'VST3', version: '1.0.0', path: '/tmp/vst3/openUnmanaged.vst3', managed: false },
+      { format: 'AU', version: '1.0.0', path: '/tmp/au/openUnmanaged.component', managed: false },
+    ],
+    openManaged: [{ format: 'VST3', version: 'v1.0.0', path: '/tmp/vst3/openManaged.vst3', managed: true }],
+    openNoRelease: [{ format: 'VST3', version: null, path: '/tmp/vst3/openNoRelease.vst3', managed: false }],
+    openUninstalled: [],
+  };
+
+  const adopted = [];
+  const installer = {
+    paths: { VST3: '/tmp/vst3', AU: '/tmp/au' },
+    setPaths() {},
+    detect: async item => detectedByPlugin[item.id] ?? [],
+    install: async opts => {
+      adopted.push({ id: opts.plugin.id, tag: opts.tag, formats: opts.formats, overwrite: opts.overwrite });
+      return [];
+    },
+  };
+
+  const service = new ManagerService({
+    dataDir, client, installer, platform: 'darwin', arch: 'arm64',
+    appVersion: '1.4.45', bundledCatalog: catalog,
+  });
+
+  await service.manageAll();
+  assert.deepEqual(adopted, [
+    { id: 'openUnmanaged', tag: 'v1.2.0', formats: ['VST3'], overwrite: true },
+  ]);
+});

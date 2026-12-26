@@ -15,7 +15,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {values,positionals}=parseArgs({allowPositionals:true,options:{format:{type:'string',default:'VST3'},version:{type:'string'},'data-dir':{type:'string'},overwrite:{type:'boolean'},json:{type:'boolean'},help:{type:'boolean'}}});
 const [command='list',id,folder]=positionals;
 if(values.help){
-  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU] [--overwrite]\ninstall-all [--overwrite]\nupdate-all [--overwrite]\nmove <plugin> [--format VST3|AU] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU]\nuninstall-all\npaths [VST3|AU <folder>] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
+  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU] [--overwrite]\ninstall-all [--overwrite]\nmanage-all\nupdate-all [--overwrite]\nmove <plugin> [--format VST3|AU] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU]\nuninstall-all\npaths [VST3|AU <folder>] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
   process.exit(0);
 }
 const config=process.platform==='darwin'?path.join(homedir(),'Library','Application Support'):process.platform==='win32'?(process.env.APPDATA||path.join(homedir(),'AppData','Roaming')):(process.env.XDG_CONFIG_HOME||path.join(homedir(),'.config'));
@@ -29,6 +29,10 @@ const manager=new ManagerService({dataDir,client:new GitHubClient({cacheDir:path
   bundledCatalog,
   onProgress:({message,percent})=>console.error(message+(percent===undefined?'':` ${percent}%`))});
 try{
+  if(command==='manage-all'){
+    await manager.manageAll();
+    process.exit(0);
+  }
   if(command==='log'){
     const lines=await manager.getActivityLog();
     if(values.json)console.log(JSON.stringify(lines,null,2));

@@ -114,6 +114,7 @@ export interface ManagerAPI {
   refresh(): Promise<ManagerState>;
   install(options: { id: string; tag: string; formats: PluginFormat[]; overwrite?: boolean }): Promise<ManagerState>;
   installAll?(options?: { overwrite?: boolean }): Promise<ManagerState>;
+  manageAll?(): Promise<ManagerState>;
   uninstall(options: { id: string; formats: PluginFormat[]; unmanaged?: boolean }): Promise<ManagerState>;
   uninstallAll?(options?: { unmanaged?: boolean }): Promise<ManagerState>;
   updateAll?(options?: { overwrite?: boolean }): Promise<ManagerState>;

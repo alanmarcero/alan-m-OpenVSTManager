@@ -11,7 +11,7 @@ OpenVST Manager and the plugins in its catalog are in beta. Windows x64 VST3 bui
 ![OpenVST Manager library in Light theme](docs/screenshots/library.png)
 
 - Install VST3 plugins and available Audio Units directly from public GitHub Releases.
-- Install all available plugins, update all installed plugins, or roll back to an older release.
+- Install all available plugins, adopt unmanaged installs with Manage all plugins, update all installed plugins, or roll back to an older release.
 - Search by plugin name, category, description, or legacy alias (such as `openMaster`, `openEDMKick`, `OpenAM01`, or `OpenNL3`).
 - Choose standard or custom plugin folders and remove managed installations safely with receipts and file ownership checks.
 - Switch between Light, Dark, and Cyberpunk themes from the main header.
@@ -169,6 +169,7 @@ npm run cli -- list
 npm run cli -- install openKicker --format VST3
 npm run cli -- install openBassSpace --version v2.6.1 --format VST3
 npm run cli -- install-all
+npm run cli -- manage-all
 npm run cli -- update-all
 npm run cli -- uninstall openBassSpace --format VST3
 npm run cli -- paths
