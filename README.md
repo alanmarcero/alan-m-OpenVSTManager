@@ -78,9 +78,9 @@ Public open-source emulators executing hardware firmware on emulated CPUs and DS
 | `OpenAM-PSS680` | PSS-680 (65C02 + YM3420BF + YM3419B; standalone FM engine included) | VST3, AU | [OpenAM-PSS680](https://github.com/alanmarcero/OpenAM-PSS680) |
 | `OpenAM-Pulse` | Pulse / Pulse+ (dual MC68HC11E1 + ladder filter, Analog Unison) | VST3, AU | [OpenAM-Pulse](https://github.com/alanmarcero/OpenAM-Pulse) |
 | `OpenAM-SX240` | SX-240 (dual Intel 8031 + SYN-54 + BBD ensemble, Analog Unison) | VST3, AU | [OpenAM-SX240](https://github.com/alanmarcero/OpenAM-SX240) |
-| `OpenAM-SQ80` | SQ-80 (MC68B09E + ES5503 DOC + 8x CEM3379, Analog Unison; standalone Cross-Wave engine included) | VST3, AU | [OpenAM-SQ80](https://github.com/alanmarcero/OpenAM-SQ80) |
-| `OpenAM-K3` | K3 / K3m (8031 + 32 digital waves & 128-harmonic additive + 6x SSM2044 + MN3009 BBD chorus, Analog Unison; standalone engine included) | VST3, AU | [OpenAM-K3](https://github.com/alanmarcero/OpenAM-K3) |
-| `OpenAM-CZ1` | CZ-1 (dual uPD7810 + dual uPD933 16-oscillator Phase Distortion + RC-10/RC-30, Analog Unison; standalone PD engine included) | VST3, AU | [OpenAM-CZ1](https://github.com/alanmarcero/OpenAM-CZ1) |
+| `OpenAM-SQ80` | SQ-80 (MC68B09E + ES5503 DOC + 24x CEM3379 across 3 boards, Analog Unison; 24-voice standalone Cross-Wave engine included) | VST3, AU | [OpenAM-SQ80](https://github.com/alanmarcero/OpenAM-SQ80) |
+| `OpenAM-K3` | K3 / K3m (8031 + 32 digital waves & 128-harmonic additive + 24x SSM2044 across 4 boards + MN3009 BBD chorus, Analog Unison; 24-voice standalone engine included) | VST3, AU | [OpenAM-K3](https://github.com/alanmarcero/OpenAM-K3) |
+| `OpenAM-CZ1` | CZ-1 (3 stacked dual-uPD7810 + uPD933 24-voice / 48-oscillator Phase Distortion boards + RC-10/RC-30, Analog Unison; 24-voice standalone PD engine included) | VST3, AU | [OpenAM-CZ1](https://github.com/alanmarcero/OpenAM-CZ1) |
 | `OpenAM-TX802` | TX802 (HD63B03Y + YM3609/YM2604) | VST3, AU | [OpenAM-TX802](https://github.com/alanmarcero/OpenAM-TX802) |
 | `OpenAM-TX81Z` | TX81Z + DT-81Z (HD63B03XP + YM2414 OPZ; standalone zero-ROM engine included) | VST3, AU | [OpenAM-TX81Z](https://github.com/alanmarcero/OpenAM-TX81Z) |
 | `OpenAM-AN1x` | AN1x (H8/3002 + dual YSS236-F VOP3 + YSS233-F, Analog Unison) | VST3, AU | [OpenAM-AN1x](https://github.com/alanmarcero/OpenAM-AN1x) |
@@ -123,7 +123,7 @@ Settings lets you pick a standard plugin folder or set a custom directory. Add t
 
 External unmanaged plugins are detected with their bundle version (or unknown version) and are not overwritten or deleted unless you confirm replacement or removal. When you change the target folder, previously managed plugins remain tracked and move on the next update or move action.
 
-ZIP downloads are verified against GitHub's SHA-256 digest when provided. Archive extraction blocks path traversal, symlinks, conflicting names, and oversized files. Replacements are staged with rollback, installation receipts record exact paths and file identities, and a transaction journal recovers interrupted installs or removals on next launch.
+ZIP downloads are verified against GitHub's SHA-256 digest when provided. Archive extraction blocks path traversal, symlinks, conflicting names, and oversized files, and installation verifies every VST3 or Audio Unit bundle contains a non-empty compiled binary. Replacements are staged with rollback, installation receipts record exact paths and file identities, and a transaction journal recovers interrupted installs or removals on next launch.
 
 ## Build and run
 

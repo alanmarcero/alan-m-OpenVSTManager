@@ -41,7 +41,7 @@ try{
  await page.getByText(/open(Master|BassSpace) installed\./).waitFor({timeout:180000});
 
  let state=await page.evaluate(()=>window.manager.getState());
- const installed=state.plugins.find(p=>p.id==='openMaster').installed;
+ const installed=state.plugins.find(p=>p.id==='openBassSpace'||p.id==='openMaster').installed;
  assert.equal(installed.length,1);assert.equal(installed[0].managed,true);
  assert.equal(installed[0].version,'v1.0.0');
  await access(installed[0].path);
@@ -50,8 +50,8 @@ try{
  await page.getByRole('button',{name:'Update all',exact:true}).click();
  await page.getByText('Your plugins are up to date.',{exact:true}).waitFor({timeout:180000});
  state=await page.evaluate(()=>window.manager.getState());
- const updated=state.plugins.find(p=>p.id==='openMaster').installed;
- assert.equal(updated[0].version,state.plugins.find(p=>p.id==='openMaster').releases[0].tag);
+ const updated=state.plugins.find(p=>p.id==='openBassSpace'||p.id==='openMaster').installed;
+ assert.equal(updated[0].version,state.plugins.find(p=>p.id==='openBassSpace'||p.id==='openMaster').releases[0].tag);
  assert.notEqual(updated[0].path,oldPath);
  await assert.rejects(()=>access(oldPath));
  await access(updated[0].path);
@@ -62,7 +62,7 @@ try{
  await page.getByRole('dialog').getByRole('button',{name:/Remove/}).click();
  await page.getByText(/open(Master|BassSpace) removed\./).waitFor({timeout:30000});
  await assert.rejects(()=>access(updated[0].path));
- state=await page.evaluate(()=>window.manager.getState());assert.deepEqual(state.plugins.find(p=>p.id==='openMaster').installed,[]);
+ state=await page.evaluate(()=>window.manager.getState());assert.deepEqual(state.plugins.find(p=>p.id==='openBassSpace'||p.id==='openMaster').installed,[]);
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({passed:true,platform:process.platform,version,plugins:initial.plugins.length,flow:'real legacy GitHub download → UI install → update all → renamed bundle migration → UI removal',screenshots:['docs/screenshots/library.png','docs/screenshots/installed.png']},null,2));
 }catch(error){
