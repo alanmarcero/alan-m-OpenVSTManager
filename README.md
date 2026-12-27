@@ -59,7 +59,7 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 | `OpenAM-08` | JP-08 (64-patch bank, Analog Unison) | VST3 | [OpenAM-08-releases](https://github.com/alanmarcero/OpenAM-08-releases) |
 | `OpenAM-SP` | Slim Phatty (100-patch bank, Analog Unison) | VST3, AU | [OpenAM-SP-releases](https://github.com/alanmarcero/OpenAM-SP-releases) |
 | `OpenAM-R2` | Prophet Rev2 / '08 (128-patch bank, Analog Unison) | VST3, AU | [OpenAM-R2-releases](https://github.com/alanmarcero/OpenAM-R2-releases) |
-| `OpenAM-NL3` | Lead 3 (256-patch banks, Dual & Analog Unison) | VST3, AU | [OpenAM-NL3-releases](https://github.com/alanmarcero/OpenAM-NL3-releases) |
+| `OpenAM-NL3` | Lead 3 (hardware-calibrated across 256-patch banks, Dual & Analog Unison) | VST3, AU | [OpenAM-NL3-releases](https://github.com/alanmarcero/OpenAM-NL3-releases) |
 | `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, `AA1 Classic Analog`, 640 preset slots, Analog Unison, LCD scope) | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 | `OpenAM-ATC1` | ATC-1 (4 filter cartridges, Analog Unison, `Alan M Bank A` + 512 factory patches) | VST3, AU | [OpenAM-ATC1](https://github.com/alanmarcero/OpenAM-ATC1) |
 | `openVanguard` | 3-oscillator stereo trancegate synth (42 waves, `Fatness`/`VCS`, 27-mode ZDF filter, `'VGRD'` `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | VST3, AU | [openVanguard](https://github.com/alanmarcero/openVanguard) |
@@ -71,7 +71,7 @@ Public open-source emulators executing hardware firmware on emulated CPUs and DS
 
 | Plugin | Hardware emulated | Formats | Repository |
 | --- | --- | --- | --- |
-| `OpenAM-NL3-HW` | Lead 3 (MC68331 + 6x DSP56362, Analog Unison) | VST3, AU | [OpenAM-NL3-HW](https://github.com/alanmarcero/OpenAM-NL3-HW) |
+| `OpenAM-NL3-HW` | Lead 3 (hardware-calibrated MC68331 + 6x DSP56362, Analog Unison) | VST3, AU | [OpenAM-NL3-HW](https://github.com/alanmarcero/OpenAM-NL3-HW) |
 | `OpenAM-NL1` | Lead 1 (MC68331 + 3x DSP56002, Analog Unison) | VST3, AU | [OpenAM-NL1](https://github.com/alanmarcero/OpenAM-NL1) |
 | `OpenAM-ProphetVS` | Prophet VS (MC68000 + I-625 + CEM3379, Analog Unison) | VST3, AU | [OpenAM-ProphetVS](https://github.com/alanmarcero/OpenAM-ProphetVS) |
 | `OpenAM-PSS480` | PSS-480 / PSS-580 (65C02 + YM3420 + YM3419) | VST3, AU | [OpenAM-PSS480](https://github.com/alanmarcero/OpenAM-PSS480) |

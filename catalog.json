@@ -235,7 +235,7 @@
     "id": "OpenAM-NL3",
     "repo": "OpenAM-NL3-releases",
     "name": "OpenAM-NL3",
-    "description": "Clean-room 24-voice virtual-analog, deep-FM, and morphing polysynth pre-loaded with 256 patches from Alan Marcero's NL3 and NL2-for-NL3 banks, Analog Unison Models, Dual Unison, four Morph groups, and arpeggiator.",
+    "description": "Clean-room 24-voice hardware-calibrated Lead 3 virtual-analog, deep-FM, and morphing polysynth pre-loaded with 256 patches from Alan Marcero's NL3 and NL2-for-NL3 banks, Analog Unison Models, Dual Unison, four Morph groups, and arpeggiator.",
     "category": "Instrument",
     "aliases": [
       "OpenAMNL3"
@@ -312,7 +312,7 @@
     "id": "OpenAM-NL3-HW",
     "repo": "OpenAM-NL3-HW",
     "name": "OpenAM-NL3-HW",
-    "description": "Hardware-level Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated MC68331 and 6x DSP56362 silicon, with Analog Unison and 256 bundled Alan M Lead 3 programs.",
+    "description": "Hardware-calibrated Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated MC68331 and 6x DSP56362 silicon, with Analog Unison and 256 bundled Alan M Lead 3 programs.",
     "category": "Instrument",
     "aliases": [
       "OpenNL3"
