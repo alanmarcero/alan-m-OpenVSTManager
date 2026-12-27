@@ -508,7 +508,7 @@ test('setBackupFolder resets on whitespace and Windows locationMismatch ignores 
   const f = await fixture(t);
   const winInstaller = new Installer({ dataDir: f.dataDir, paths: f.paths, backupFolder: '   ', platform: 'win32', plugins: [plugin] });
   assert.equal(winInstaller.backupFolder, path.join(f.dataDir, 'backups'));
-  await winInstaller.install({ plugin, tag: 'v1.0.0', formats: ['VST3'], ...await f.archive() });
+  await winInstaller.install({ plugin, tag: 'v1.0.0', formats: ['VST3'], ...await f.archive('v1.0.0', [['package/VST3/Test.vst3/Contents/x86_64-win/Test.vst3', 'v1.0.0']]) });
   const oppositeCase = f.paths.VST3.replace(/[a-z]/gi, ch => (ch === ch.toLowerCase() ? ch.toUpperCase() : ch.toLowerCase()));
   winInstaller.setPaths({ VST3: ` ${oppositeCase} ` });
   const detected = await winInstaller.detect(plugin);
@@ -535,4 +535,25 @@ test('external backup preserves symlinks verbatim instead of resolving targets',
   const backedUpLink = path.join(backupFolder, 'test-plugin-unmanaged', 'Test.vst3', 'Contents', 'leak.txt');
   const linkInfo = await fs.lstat(backedUpLink);
   assert.equal(linkInfo.isSymbolicLink(), true);
+});
+
+test('rejects stub or empty VST3 bundles missing a compiled binary', async (t) => {
+  const f = await fixture(t, { platform: 'win32' });
+  await assert.rejects(
+    f.installer.install({ plugin, tag: 'v1.0.0', formats: ['VST3'], ...await f.archive('v1.0.0', [['package/Test.vst3/desktop.ini', '[.ShellClassInfo]\r\n']]) }),
+    /incomplete|missing plugin binary/i,
+  );
+  await assert.rejects(
+    f.installer.install({ plugin, tag: 'v1.0.0', formats: ['VST3'], ...await f.archive('v1.0.0', [['Test.vst3', '']]) }),
+    /empty/i,
+  );
+  assert.deepEqual(await f.installer.detect(plugin), []);
+  const installed = await f.installer.install({
+    plugin,
+    tag: 'v1.0.1',
+    formats: ['VST3'],
+    ...await f.archive('v1.0.1', [['package/Test.vst3/Contents/x86_64-win/Test.vst3', 'binary']]),
+  });
+  assert.equal(installed.length, 1);
+  assert.equal(installed[0].version, 'v1.0.1');
 });

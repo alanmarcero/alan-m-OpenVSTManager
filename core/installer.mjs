@@ -7,6 +7,11 @@ import semver from 'semver';
 import { extractArchive } from './archive.mjs';
 
 const FORMATS = ['VST3', 'AU'];
+const BUNDLE_BINARY_DIRS = {
+  win32: ['x86_64-win', 'arm64-win', 'x86-win'],
+  darwin: ['MacOS'],
+  linux: ['x86_64-linux', 'aarch64-linux', 'i386-linux', 'armv7l-linux'],
+};
 
 export function standardPathOptions({ platform = process.platform, home = homedir(), env = process.env } = {}) {
   if (platform === 'win32') {
@@ -421,6 +426,22 @@ export class Installer {
           const candidates = await findBundles(stage, bundleNames(plugin, format));
           if (candidates.length !== 1) throw new Error(candidates.length ? `Multiple matching ${format} bundles in the archive` : `Archive is missing the expected ${format} bundle`);
           const source = candidates[0], bundleName = path.basename(source);
+          const sourceInfo = await fs.lstat(source);
+          if (sourceInfo.isFile() && sourceInfo.size === 0) {
+            throw new Error(`Archive contains an empty ${format} bundle (${bundleName})`);
+          }
+          if (sourceInfo.isDirectory()) {
+            const binaryDirs = BUNDLE_BINARY_DIRS[this.platform] ?? BUNDLE_BINARY_DIRS.linux;
+            const hasBinary = (await Promise.all(binaryDirs.map(async (archDir) => {
+              const dirPath = path.join(source, 'Contents', archDir);
+              const names = await fs.readdir(dirPath).catch(() => []);
+              const stats = await Promise.all(names.map((name) => fs.lstat(path.join(dirPath, name)).catch(() => null)));
+              return stats.some((entry) => entry && entry.isFile() && entry.size > 0);
+            }))).some(Boolean);
+            if (!hasBinary) {
+              throw new Error(`Archive contains an incomplete ${format} bundle (${bundleName}): missing plugin binary under Contents/`);
+            }
+          }
           await fs.mkdir(this.paths[format], { recursive: true });
           const root = await fs.realpath(this.paths[format]);
           const target = path.join(root, bundleName), key = `${plugin.id}:${format}`;
