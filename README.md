@@ -2,7 +2,7 @@
 
 Desktop manager for Alan Marcero's 42 audio plugins. Browse releases, install VST3 and Audio Unit builds, read release notes, and keep managed plugins up to date from public GitHub Releases.
 
-[Download the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest) | [All plugins at alanmarcero.com/plugins](https://alanmarcero.com/plugins)
+[Download the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest) | [All plugins at alanmarcero.com/plugins](https://alanmarcero.com/plugins)
 
 ## Beta status
 
@@ -101,7 +101,7 @@ See each repository README for provenance and usage terms.
 
 ## Install the manager
 
-Windows: download the x64 setup EXE from [the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest). The build has no commercial publisher certificate, so Windows SmartScreen may show a warning. Check that the download came from `alanmarcero/alan-m-OpenVSTManager-releases` before continuing. Requires Windows 10 or later.
+Windows: download the x64 setup EXE from [the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest). The build has no commercial publisher certificate, so Windows SmartScreen may show a warning. Check that the download came from `alanmarcero/alan-m-OpenVSTManager` before continuing. Requires Windows 10 or later.
 
 macOS: download the `arm64.dmg` (Apple Silicon) or `x64.dmg` (Intel) when published, or build from source. Builds are ad-hoc signed, not Apple-notarized, so macOS may require System Settings -> Privacy & Security -> Open Anyway after the first launch. Requires macOS 13 or later. If macOS marks a downloaded build as damaged, verify its checksum against `SHA256SUMS.txt` before clearing quarantine on the app bundle:
 
@@ -182,9 +182,9 @@ Settings, receipts, cache, and the rotated activity log live in Electron's user-
 
 ## Releases and catalog
 
-GitHub Actions runs tests, screenshot checks, UI regressions, and Windows packaging on every push and `v*` tag. Run `./release.sh vX.Y.Z` after the tagged workflow finishes to publish the installer, `SHA256SUMS.txt`, `SHA256SUMS.txt.sig`, updated `catalog.json`, and screenshots to `alan-m-OpenVSTManager-releases`. Native plugin release workflows are documented in [the plugin release audit](docs/plugin-release-audit.md).
+GitHub Actions runs tests, screenshot checks, UI regressions, and Windows packaging on every push and `v*` tag. A `v*` tag publishes the installer, `SHA256SUMS.txt`, and `SHA256SUMS.txt.sig` to the GitHub Release in this repository. Native plugin release workflows are documented in [the plugin release audit](docs/plugin-release-audit.md).
 
-`catalog.json` is bundled with the app and refreshed at runtime from `alan-m-OpenVSTManager-releases`. Each catalog entry points to a public plugin repository under `github.com/alanmarcero/`, which hosts both the source and the GitHub Releases. Entries whose public repository is not live yet set `bundledFallback: true` so offline bundled screenshots remain verified without breaking CI. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture tokens use `arm64`, `aarch64`, `x64`, or `x86_64`. The newest 100 releases are fetched per plugin.
+`catalog.json` is bundled with the app and refreshed at runtime from `alan-m-OpenVSTManager`. Each catalog entry points to a public plugin repository under `github.com/alanmarcero/`, which hosts both the source and the GitHub Releases. Entries whose public repository is not live yet set `bundledFallback: true` so offline bundled screenshots remain verified without breaking CI. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture tokens use `arm64`, `aarch64`, `x64`, or `x86_64`. The newest 100 releases are fetched per plugin.
 
 ## Credits
 

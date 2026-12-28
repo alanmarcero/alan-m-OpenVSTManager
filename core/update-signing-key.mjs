@@ -1,4 +1,4 @@
 export const UPDATE_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAche7HjnsLgQ9Q0XETj+a/N6oaRIpcFaI+aWvSZhtvgg=
+MCowBQYDK2VwAyEAf/81FjMSKmGJrzkNeTyLzvQmWvzGLy7HYOz9JM86leY=
 -----END PUBLIC KEY-----
 `;

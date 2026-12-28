@@ -389,7 +389,7 @@ export function App() {
       </div>
       <div className="sidebar-footer">
         <button className={`nav-item ${view === 'settings' ? 'active' : ''}`} aria-label="Settings" aria-current={view === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}><Settings2 size={18} /><span>Settings</span></button>
-        <button className="nav-item source-link" aria-label="View on GitHub" onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager-releases')} disabled={!manager}><Github size={17} /><span>View on GitHub</span><ArrowUpRight size={13} /></button>
+        <button className="nav-item source-link" aria-label="View on GitHub" onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager')} disabled={!manager}><Github size={17} /><span>View on GitHub</span><ArrowUpRight size={13} /></button>
         <div className="app-version">OpenVST Manager{state?.appVersion ? ` ${state.appVersion}` : ''}</div>
       </div>
     </aside>
@@ -1489,7 +1489,7 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
         </div>
         <button
           className="button button-quiet"
-          onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest')}
+          onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest')}
         >
           Manager releases<ArrowUpRight size={13} />
         </button>
