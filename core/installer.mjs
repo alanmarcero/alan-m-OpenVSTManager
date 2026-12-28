@@ -52,6 +52,20 @@ async function exists(filename) {
   try { return await fs.lstat(filename, { bigint: true }); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
 }
 
+export async function bundleSizeBytes(targetPath) {
+  if (typeof targetPath !== 'string' || !targetPath) return 0;
+  const info = await exists(targetPath).catch(() => null);
+  if (!info || info.isSymbolicLink()) return 0;
+  if (info.isFile()) return Number(info.size);
+  if (!info.isDirectory()) return 0;
+  const entries = await fs.readdir(targetPath, { withFileTypes: true }).catch(() => []);
+  const sizes = await Promise.all(entries.map((entry) => {
+    if (entry.isSymbolicLink()) return 0;
+    return bundleSizeBytes(path.join(targetPath, entry.name));
+  }));
+  return sizes.reduce((sum, value) => sum + value, 0);
+}
+
 function sameIdentity(info, identity) {
   return info && !info.isSymbolicLink() && String(info.dev) === String(identity.dev) && String(info.ino) === String(identity.ino);
 }

@@ -4,7 +4,7 @@ import semver from 'semver';
 import {readJSON,writeJSON} from './storage.mjs';
 import {validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
 import {downloadAsset} from './download.mjs';
-import {standardPathOptions,defaultPaths} from './installer.mjs';
+import {bundleSizeBytes,standardPathOptions,defaultPaths} from './installer.mjs';
 import {findAppUpdate,downloadAppUpdate,applyAppUpdate} from './updater.mjs';
 
 const FETCH_CONCURRENCY = 6;
@@ -23,7 +23,7 @@ export class ManagerService {
   #githubToken = '';
   constructor({dataDir,client,installer,platform=process.platform,arch=process.arch,appVersion,bundledCatalog,screenshotBaseUrl=null,tokenCipher=null,onProgress=()=>{}}) {
     Object.assign(this,{dataDir,client,installer,platform,arch,appVersion,screenshotBaseUrl,tokenCipher,onProgress});
-    this.catalog=validateCatalog(bundledCatalog);this.releases=new Map();this.screenshots=new Map();this.settings=null;this.loaded=false;this.busy=false;
+    this.catalog=validateCatalog(bundledCatalog);this.bundledById=new Map(this.catalog.map(item=>[item.id,item]));this.releases=new Map();this.screenshots=new Map();this.settings=null;this.loaded=false;this.busy=false;
     this.appUpdate=null;
   }
   async cleanupTempDownloads(){
@@ -96,8 +96,14 @@ export class ManagerService {
       const screenshotUrl=this.screenshotBaseUrl && screenshot?.version
         ? `${this.screenshotBaseUrl}/${encodeURIComponent(plugin.id)}.png?v=${screenshot.version}`
         : undefined;
+      const detected=await this.installer.detect(plugin);
+      const installed=await Promise.all(detected.map(async item=>{
+        if(item.size!==undefined)return item;
+        const size=await bundleSizeBytes(item.path);
+        return size>0?{...item,size}:item;
+      }));
       return {...plugin,formats:Object.keys(plugin.bundleNames).filter(f=>f==='VST3'||this.platform==='darwin'),
-        installed:await this.installer.detect(plugin),
+        installed,
         releases:normalizeReleases(result?.data || [],{platform:this.platform,arch:this.arch,repo:plugin.repo,includePrereleases:this.settings.includePrereleases}),
         ...(screenshotUrl ? {screenshotUrl} : {}),
         ...(result?.error ? {error:result.error} : {})};
@@ -134,7 +140,16 @@ export class ManagerService {
     const force=this.loaded;
     try{
       const result=await this.client.catalog({force});
-      this.catalog=validateCatalog(result.data);
+      this.catalog=validateCatalog(result.data).map(entry=>{
+        const fallback=this.bundledById.get(entry.id);
+        if(!fallback)return entry;
+        return {
+          ...(fallback.type?{type:fallback.type}:{}),
+          ...(fallback.cpuGrade!==undefined?{cpuGrade:fallback.cpuGrade}:{}),
+          ...(fallback.installSize!==undefined?{installSize:fallback.installSize}:{}),
+          ...entry,
+        };
+      });
       this.catalogError=result.stale && result.error && (Number.isInteger(result.httpStatus) || /GitHub/i.test(result.error)) ? result.error : null;
     }catch(error){this.catalogError=`Using the bundled plugin list. ${error.message}`;}
     await Promise.all([

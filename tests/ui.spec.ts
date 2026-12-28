@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import catalog from '../catalog.json' with { type: 'json' };
 import todayNotes from './fixtures/today-release-notes.json' with { type: 'json' };
-import type { ManagerState, PluginFormat } from '../src/types';
+import type { ManagerState, PluginFormat, PluginType } from '../src/types';
 
 interface RecordedOperation {
   kind: 'install' | 'uninstall';
@@ -36,6 +36,7 @@ const initialState: ManagerState = {
   },
   plugins: catalog.map(plugin => ({
     ...plugin,
+    type: plugin.type as PluginType,
     url: `https://github.com/alanmarcero/${plugin.repo}`,
     screenshotUrl: TEST_SCREENSHOT,
     formats: Object.keys(plugin.bundleNames) as PluginFormat[],
@@ -305,11 +306,27 @@ test('shows latest release notes when updates exist, renders auto-updating scree
   await expect(installedNotes).toHaveCount(0);
 });
 
-test('supports sorting, alias search, keyboard focus, detail release notes, formatted update modal, and path validation', async ({ page }) => {
+test('supports grouping by plugin type, Installed/Not Installed subsections, CPU sorting, alias search, keyboard focus, detail release notes, formatted update modal, and path validation', async ({ page }) => {
+  await expect(page.getByRole('region', { name: 'Drum plugins' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Synth plugins' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tool plugins' })).toBeVisible();
+  await expect(page.locator('[data-subgroup="tool-installed"] .plugin-row .plugin-name')).toHaveText(['openEDMFilter']);
+  await expect(page.locator('[data-subgroup="tool-not-installed"] .plugin-row')).toHaveCount(9);
+
   const sortSelect = page.getByRole('combobox', { name: 'Sort' });
   await sortSelect.selectOption('name');
-  const names = await page.locator('.plugin-row .plugin-name').allTextContents();
-  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  const synthNames = await page.locator('[data-subgroup="synth-not-installed"] .plugin-row .plugin-name').allTextContents();
+  expect(synthNames).toEqual([...synthNames].sort((a, b) => a.localeCompare(b)));
+
+  await sortSelect.selectOption('cpu-desc');
+  const topSynth = await page.locator('[data-subgroup="synth-not-installed"] .plugin-row').first().innerText();
+  expect(topSynth).toContain('CPU 10/10');
+
+  const typeSelect = page.getByRole('combobox', { name: 'Plugin type' });
+  await typeSelect.selectOption('drum');
+  await expect(page.locator('.plugin-row')).toHaveCount(5);
+  await typeSelect.selectOption('all');
+  await sortSelect.selectOption('name');
 
   await page.keyboard.press('/');
   const search = page.getByRole('textbox', { name: 'Search plugins' });

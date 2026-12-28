@@ -47,12 +47,22 @@ test('catalog rejects foreign repos, unsafe bundle paths and duplicate ids',()=>
  const renamed={id:'openBassSpace',repo:'openMaster',name:'openBassSpace',description:'Mastering',category:'Mastering',bundleNames:{VST3:'openBassSpace.vst3'}};
  assert.equal(validateCatalog([renamed]).length,1);
 });
-test('bundled catalog.json is valid', async () => {
+test('bundled catalog.json is valid and grades every plugin by type, CPU 1-10, and install size', async () => {
  const { readFile } = await import('node:fs/promises');
  const raw = await readFile(new URL('../catalog.json', import.meta.url), 'utf8');
  const catalog = JSON.parse(raw);
  const validated = validateCatalog(catalog);
  assert.equal(validated.length, 42);
+ assert.equal(validated.every(item => ['drum', 'synth', 'tool'].includes(item.type)), true);
+ assert.equal(validated.every(item => Number.isInteger(item.cpuGrade) && item.cpuGrade >= 1 && item.cpuGrade <= 10), true);
+ assert.equal(validated.every(item => Number.isInteger(item.installSize) && item.installSize > 0), true);
+ assert.equal(Math.min(...validated.map(item => item.cpuGrade)), 1);
+ assert.equal(Math.max(...validated.map(item => item.cpuGrade)), 10);
+ const base = { id: 'openTest', repo: 'openTest', name: 'openTest', description: 'Test', category: 'Filter', bundleNames: { VST3: 'openTest.vst3' } };
+ assert.throws(() => validateCatalog([{ ...base, type: 'effect' }]), /plugin type/);
+ assert.throws(() => validateCatalog([{ ...base, cpuGrade: 0 }]), /cpuGrade/);
+ assert.throws(() => validateCatalog([{ ...base, cpuGrade: 11 }]), /cpuGrade/);
+ assert.throws(() => validateCatalog([{ ...base, installSize: 0 }]), /installSize/);
 });
 test('catalog supports explicit historical bundle aliases but still rejects unsafe names',()=>{
  const plugin={id:'openMaster',repo:'openMaster',name:'Master',description:'Master',category:'Mastering',bundleNames:{VST3:['openMaster.vst3','Analog Master Strip.vst3']}};

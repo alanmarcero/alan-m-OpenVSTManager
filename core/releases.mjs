@@ -53,6 +53,7 @@ export function selectAsset(release, format) {
 }
 
 export const DEFAULT_SCREENSHOT_PATH = 'docs/screenshots/preview.png';
+export const PLUGIN_TYPES = ['drum', 'synth', 'tool'];
 
 export function normalizeScreenshotPath(value) {
   if (value == null) return DEFAULT_SCREENSHOT_PATH;
@@ -97,8 +98,20 @@ export function validateCatalog(value) {
     if (p.bundledFallback !== undefined && typeof p.bundledFallback !== 'boolean') {
       throw new Error('Invalid catalog bundledFallback.');
     }
+    if (p.type !== undefined && !PLUGIN_TYPES.includes(p.type)) {
+      throw new Error('Invalid catalog plugin type.');
+    }
+    if (p.cpuGrade !== undefined && (!Number.isInteger(p.cpuGrade) || p.cpuGrade < 1 || p.cpuGrade > 10)) {
+      throw new Error('Invalid catalog cpuGrade.');
+    }
+    if (p.installSize !== undefined && (!Number.isInteger(p.installSize) || p.installSize <= 0)) {
+      throw new Error('Invalid catalog installSize.');
+    }
     const screenshotPath = normalizeScreenshotPath(p.screenshotPath);
     return { id:p.id,repo:p.repo,name:p.name,description:p.description,category:p.category,bundleNames,screenshotPath,
+      ...(p.type ? { type: p.type } : {}),
+      ...(p.cpuGrade !== undefined ? { cpuGrade: p.cpuGrade } : {}),
+      ...(p.installSize !== undefined ? { installSize: p.installSize } : {}),
       ...(aliases ? { aliases } : {}),
       ...(p.bundledFallback ? { bundledFallback: true } : {}),
       url:`https://github.com/alanmarcero/${p.repo}`, ...(typeof p.notice === 'string' ? {notice:p.notice.slice(0,1000)} : {}) };

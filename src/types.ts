@@ -1,4 +1,5 @@
 export type PluginFormat = 'VST3' | 'AU';
+export type PluginType = 'drum' | 'synth' | 'tool';
 
 export interface ReleaseAsset {
   name: string;
@@ -25,6 +26,7 @@ export interface InstalledPlugin {
   path: string;
   managed: boolean;
   locationMismatch?: boolean;
+  size?: number;
 }
 
 export interface Plugin {
@@ -32,6 +34,9 @@ export interface Plugin {
   name: string;
   description: string;
   category: string;
+  type?: PluginType;
+  cpuGrade?: number;
+  installSize?: number;
   repo: string;
   url: string;
   aliases?: string[];

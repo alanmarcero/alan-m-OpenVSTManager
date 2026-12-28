@@ -5,6 +5,9 @@
     "name": "openEDMDelay",
     "description": "Beat-synced eight-tap delay with ping-pong, digital, tape, BBD and lo-fi modes, selectable high/low-pass slopes, ducking and glitch effects.",
     "category": "Delay",
+    "type": "tool",
+    "cpuGrade": 4,
+    "installSize": 7484329,
     "bundleNames": {
       "VST3": "openEDMDelay.vst3",
       "AU": "openEDMDelay.component"
@@ -17,6 +20,9 @@
     "name": "openWallLimiter",
     "description": "Five limiter characters with selectable high/low-pass filters, true-peak protection and LUFS loudness metering.",
     "category": "Mastering",
+    "type": "tool",
+    "cpuGrade": 6,
+    "installSize": 11245199,
     "bundleNames": {
       "VST3": "openWallLimiter.vst3",
       "AU": "openWallLimiter.component"
@@ -29,6 +35,9 @@
     "name": "openGlitchFX",
     "description": "Beat-synced 32-step glitch sequencer for buffer stutters, reverse slices, tape stops, and pitch shifts.",
     "category": "Creative",
+    "type": "tool",
+    "cpuGrade": 3,
+    "installSize": 10691643,
     "bundleNames": {
       "VST3": "openGlitchFX.vst3"
     },
@@ -40,6 +49,9 @@
     "name": "openEDMFilter",
     "description": "Dual multimode filters with tempo-synced modulation, envelope followers, and analog-style drive.",
     "category": "Filter",
+    "type": "tool",
+    "cpuGrade": 6,
+    "installSize": 11694910,
     "bundleNames": {
       "VST3": "openEDMFilter.vst3",
       "AU": "openEDMFilter.component"
@@ -52,6 +64,9 @@
     "name": "openKicker",
     "description": "24-voice 12-model tuned kick drum synth across Kick and Effects pages with note-snapped 3-band EQ, velocity HP/LP filters, drag-out WAV export, and Beat-4 reverse.",
     "category": "Instrument",
+    "type": "drum",
+    "cpuGrade": 5,
+    "installSize": 8299698,
     "aliases": [
       "openEDMKick"
     ],
@@ -73,6 +88,9 @@
     "name": "openFruit",
     "description": "16-track sample sequencer and Song arranger with pitch detection, per-track key tuning, MIDI root note tracking, root-tone sample browser filtering, and four pattern pages.",
     "category": "Instrument",
+    "type": "drum",
+    "cpuGrade": 7,
+    "installSize": 9472788,
     "bundleNames": {
       "VST3": "openFruit.vst3",
       "AU": "openFruit.component"
@@ -85,6 +103,9 @@
     "name": "openClapper",
     "description": "24-voice pitched EDM and trance clap synth with multi-burst up-to-5-hand flam, impact distortion, gated reverb, Patch Library, and lookahead brickwall limiter.",
     "category": "Instrument",
+    "type": "drum",
+    "cpuGrade": 7,
+    "installSize": 8193028,
     "bundleNames": {
       "VST3": "openClapper.vst3",
       "AU": "openClapper.component"
@@ -97,6 +118,9 @@
     "name": "openSmacker",
     "description": "24-voice tunable percussion synthesizer (v3) with four dedicated synthesis engines (Snare, Tom, Bell, Rim), 56 factory presets, 5-stage master chain, and WAV lock-in.",
     "category": "Instrument",
+    "type": "drum",
+    "cpuGrade": 4,
+    "installSize": 8277591,
     "bundleNames": {
       "VST3": "openSmacker.vst3",
       "AU": "openSmacker.component"
@@ -109,6 +133,9 @@
     "name": "openHatter",
     "description": "24-voice tunable spun-bronze and air hi-hat synth for electronic and trance drums with a 10-model air engine, modal bronze shell resonators, pitch-tracking multi-bounce stick strikes, Hold notes ADSR, gated shimmer reverb, dotted-sixteenth echo, reverse swell, Patch Library, and Extended Setup.",
     "category": "Instrument",
+    "type": "drum",
+    "cpuGrade": 8,
+    "installSize": 8223542,
     "bundleNames": {
       "VST3": "openHatter.vst3",
       "AU": "openHatter.component"
@@ -121,6 +148,9 @@
     "name": "openSausage",
     "description": "Saturation, reverb, pitch rise, and stereo width processor with selectable algorithm sets.",
     "category": "Creative",
+    "type": "tool",
+    "cpuGrade": 5,
+    "installSize": 9628787,
     "bundleNames": {
       "VST3": "openSausage.vst3",
       "AU": "openSausage.component"
@@ -133,6 +163,9 @@
     "name": "openDucker",
     "description": "Host-synced, MIDI, and audio-triggered rhythmic ducking with 16 editable curves, optional low-band ducking, lookahead, and an effects rack.",
     "category": "Dynamics",
+    "type": "tool",
+    "cpuGrade": 4,
+    "installSize": 11453627,
     "bundleNames": {
       "VST3": "openDucker.vst3",
       "AU": "openDucker.component"
@@ -145,6 +178,9 @@
     "name": "openTunerEQ",
     "description": "Five-band musical equalizer with note tuning, chromatic snapping, and interactive spectrum display.",
     "category": "Equalizer",
+    "type": "tool",
+    "cpuGrade": 4,
+    "installSize": 10856506,
     "bundleNames": {
       "VST3": "openTunerEQ.vst3",
       "AU": "openTunerEQ.component"
@@ -157,6 +193,9 @@
     "name": "openBassSpace",
     "description": "Dual-band crossover stereo width shaper with independent low-end mono tightening and high-band stereo expansion.",
     "category": "Mastering",
+    "type": "tool",
+    "cpuGrade": 3,
+    "installSize": 8986545,
     "aliases": [
       "openMaster"
     ],
@@ -179,6 +218,9 @@
     "name": "OpenAM-01",
     "description": "24-voice SH-01A virtual-analog polysynth pre-loaded with Alan Marcero's 64-patch SH-01A bank, Analog Unison Models, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 7,
+    "installSize": 8913105,
     "aliases": [
       "OpenAM01"
     ],
@@ -193,6 +235,9 @@
     "name": "OpenAM-08",
     "description": "24-voice dual-part JP-08 virtual-analog polysynth pre-loaded with Alan Marcero's JP-08 patch bank, Analog Unison Models, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 6,
+    "installSize": 8868630,
     "aliases": [
       "OpenAM08"
     ],
@@ -207,6 +252,9 @@
     "name": "OpenAM-SP",
     "description": "24-voice polyphonic and monophonic Slim Phatty virtual-analog synthesizer pre-loaded with Alan Marcero's 100-patch Slim Phatty bank, Analog Unison Models, dot-matrix LCD, arpeggiator, and hardware SysEx dump loading and saving.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 6,
+    "installSize": 9009693,
     "aliases": [
       "OpenAMSP"
     ],
@@ -222,6 +270,9 @@
     "name": "OpenAM-R2",
     "description": "24-voice bi-timbral Prophet '08 and Rev2 virtual-analog polysynth pre-loaded with Alan Marcero's 128-patch Prophet '08 bank (with '08 mode), Analog Unison Models, and Prophet '08 / Rev2 SysEx patch loading and saving.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 7,
+    "installSize": 9027053,
     "aliases": [
       "OpenAMR2"
     ],
@@ -237,6 +288,9 @@
     "name": "OpenAM-NL3",
     "description": "Clean-room 24-voice hardware-calibrated Lead 3 virtual-analog, deep-FM, and morphing polysynth pre-loaded with 256 patches from Alan Marcero's NL3 and NL2-for-NL3 banks, Analog Unison Models, Dual Unison, four Morph groups, and arpeggiator.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 8,
+    "installSize": 9410452,
     "aliases": [
       "OpenAMNL3"
     ],
@@ -252,6 +306,9 @@
     "name": "OpenAM-ATC1",
     "description": "Clean-room 24-voice analog synthesizer modeling the Black Classic ATC-1 with all 4 switchable filter cartridges (MINI, S.E.M., 303, 2600), Mono/Poly Analog Unison, 640 bundled patches (128 Alan M Bank A + 512 factory), 49-key deck, and collapsible 77-parameter editor.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 8,
+    "installSize": 9137231,
     "aliases": [
       "OpenAMATC1"
     ],
@@ -267,6 +324,9 @@
     "name": "OpenAM-DM12",
     "description": "Clean-room 36-voice DeepMind 12 analog-modeled polyphonic synthesizer pre-loaded with 5 banks (640 preset slots including Alan M Bank A, Factory, Synth Wizards, Retro Electro, and AA1 Classic Analog), front-panel Analog Unison, dual AC-coupled DCOs, 12/24 dB ZDF VCF, smooth exponential envelopes, phase-locked LCD scope, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 9,
+    "installSize": 9406333,
     "aliases": [
       "OpenAMDM12"
     ],
@@ -282,6 +342,9 @@
     "name": "openVanguard",
     "description": "Clean-room 32-voice, 3-oscillator trancegate synthesizer with 42 waveforms, Fatness/VCS stereo sub-oscillators, 27-mode ZDF resonant filter, integrated 16/32-step stereo audio trancegate, 5-mode arpeggiator, Analog Unison, drive/delay/reverb, native 'VGRD' .fxb/.fxp bank manager, and 128-patch Alan M Bank A.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 9,
+    "installSize": 9700294,
     "aliases": [
       "OpenVanguard"
     ],
@@ -298,6 +361,9 @@
     "name": "openZeta",
     "description": "Clean-room 32-voice, 6-oscillator real-time FFT-bandlimited waveshaping synthesizer with 60 factory waves + 6 user WAV slots, 14 waveshapers, 48-saw MULTI stereo stacks, Dual 36 dB/oct Separation ZDF filters, Analog Unison, 8x 6-stage sloped envelopes, 16-row curved mod matrix, 6-stage FX + 7-band EQ/cabinet simulator, native .fxb/.fxp bank manager, and 128-patch Alan M Bank A.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 7,
+    "installSize": 10262596,
     "aliases": [
       "OpenZeta"
     ],
@@ -314,6 +380,9 @@
     "name": "OpenAM-NL3-HW",
     "description": "Hardware-calibrated Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated MC68331 and 6x DSP56362 silicon, with Analog Unison and 256 bundled Alan M Lead 3 programs.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 10,
+    "installSize": 12523969,
     "aliases": [
       "OpenNL3"
     ],
@@ -336,6 +405,9 @@
     "name": "OpenAM-NL1",
     "description": "Hardware-level 1995 Lead 1 24-voice virtual-analog synthesizer emulator running genuine v2.70 EPROM firmware on dual stacked MC68331 + 3x DSP56002 boards, with Analog Unison and 40 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 9,
+    "installSize": 11655356,
     "aliases": [
       "OpenAMNL1"
     ],
@@ -352,6 +424,9 @@
     "name": "OpenAM-ProphetVS",
     "description": "Hardware-level 1986 Prophet VS 24-voice hybrid vector synthesizer emulator executing original MC68000 OS r1.2 firmware across 3 stacked boards with I-625 oscillators, CEM3379 analog voices, Analog Unison, BBD chorus, and bundled 100-program Alan M Bank A + 32 custom user waves.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 5,
+    "installSize": 12399408,
     "aliases": [
       "OpenAMProphetVS"
     ],
@@ -368,6 +443,9 @@
     "name": "OpenAM-PSS480",
     "description": "Hardware-level 1988 PSS-480 / PSS-580 24-voice emulator running genuine 65C02 firmware and PCM drum wave ROMs on dual stacked YM3420 2-operator FM and YM3419 silicon boards, bundled with 100 Alan M Bank A FM voices.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 4,
+    "installSize": 11123370,
     "aliases": [
       "OpenPSS480"
     ],
@@ -390,6 +468,9 @@
     "name": "OpenAM-PSS680",
     "description": "Hardware-level 1988 PSS-680 Music Station 24-voice emulator with standalone 24-voice YM3420BF FM playback across 359 bundled voices (including 100 Alan M Bank A startup voices) plus dual stacked XE416D00 65C02 and XE405B00 PCM drum ROM emulation.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 5,
+    "installSize": 11756151,
     "aliases": [
       "OpenAMPSS680"
     ],
@@ -406,6 +487,9 @@
     "name": "OpenAM-Pulse",
     "description": "Hardware-level 1995 Pulse / Pulse+ 24-voice polyphonic rack and monosynth emulator executing dual MC68HC11E1 firmware in lockstep with circuit-level 24 dB/oct ladder filters, Analog Unison, and 40 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 8,
+    "installSize": 10836521,
     "aliases": [
       "OpenAMPulse"
     ],
@@ -422,6 +506,9 @@
     "name": "OpenAM-SX240",
     "description": "Hardware-level 1984 SX-240 24-voice analog polysynth emulator executing dual Intel 8031 Master and Slave firmware ROMs across 3 stacked boards with SYN-54 voices, Analog Unison, triple-phase BBD ensemble, and bundled Alan M Bank A startup patches.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 5,
+    "installSize": 10758054,
     "aliases": [
       "OpenAMSX240"
     ],
@@ -438,6 +525,9 @@
     "name": "OpenAM-TX802",
     "description": "Hardware-level TX802 8-part, 32-voice 6-operator FM Tone Generator emulator executing genuine XB224 HD63B03Y firmware on dual stacked boards with 64 bundled Alan M Bank A voices, live FM algorithm scope, per-TG telemetry, and PCM54HP 16-bit DAC.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 6,
+    "installSize": 10789215,
     "aliases": [
       "OpenAM_TX802",
       "OpenAMTX802"
@@ -461,6 +551,9 @@
     "name": "OpenAM-TX81Z",
     "description": "Hardware-level 1987 TX81Z 24-voice, 8-part, 4-operator, 8-waveform FM synthesizer emulator with instant zero-ROM standalone 24-voice YM2414 engine, 3 stacked ROM boards, 32-voice Alan M Bank A startup bank, 128 converted 4-op DX7 voices, DX11-style keybed deck, and integrated DT-81Z programmer.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 5,
+    "installSize": 11674814,
     "aliases": [
       "OpenAMTX81Z",
       "OpenAM_TX81Z"
@@ -478,6 +571,9 @@
     "name": "OpenAM-AN1x",
     "description": "Hardware-level 1997 AN1x 30-voice virtual-analog synthesizer emulator executing genuine v1.04 H8/3002 firmware across 3 stacked boards with YSS236-F VOP3 synthesis DSPs, YSS233-F multi-effects, Analog Unison, and 128 bundled Alan M Bank A voices.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 7,
+    "installSize": 11458245,
     "aliases": [
       "OpenAN1x"
     ],
@@ -500,6 +596,9 @@
     "name": "OpenAM-JX8P",
     "description": "Hardware-level 1985 JX-8P 24-voice analog polysynth emulator with standalone 24-voice DCO/IR3R05/BBD chorus playback across bundled Alan M Bank A and factory patches, 4 stacked ROM boards, Analog Unison, dockable 46-control PG-800 programmer, and dual HD6303R / Intel 8031 v2.1 firmware ROM emulation.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 6,
+    "installSize": 11659260,
     "aliases": [
       "OpenJX8P"
     ],
@@ -522,6 +621,9 @@
     "name": "OpenAM-AlphaJuno2",
     "description": "Hardware-level 1985 Alpha Juno-2 (JU-2) 24-voice hybrid polyphonic emulator with integrated PG-300 programmer, MB87123 DCO, IR3R05 filters, 4 stacked ROM boards, Analog Unison, dual MN3009 BBD chorus, virtual M-64C cartridge, and 1,284 bundled tones led by the 64-tone Alan M Bank A startup bank.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 6,
+    "installSize": 11504126,
     "aliases": [
       "OpenAlphaJuno2",
       "OpenAMAlphaJuno2"
@@ -539,6 +641,9 @@
     "name": "OpenAM-SQ80",
     "description": "Hardware-level 1987 SQ-80 24-voice, 8-track Cross-Wave hybrid synthesizer emulator with MC68B09E CPU, ES5503 DOC, 24x CEM3379 analog voices across 3 stacked boards, Analog Unison, collapsible voice programmer deck, and 40-patch Alan M Bank A plus factory v1.80 banks.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 3,
+    "installSize": 12072338,
     "aliases": [
       "OpenAMSQ80",
       "OpenAM_SQ80"
@@ -556,6 +661,9 @@
     "name": "OpenAM-K3",
     "description": "Hardware-level 1986 K3 / K3m 24-voice hybrid digital wave, 128-harmonic user additive, SSM2044 4-pole analog VCF, and MN3009 stereo BBD chorus synthesizer emulator with standalone 24-voice zero-ROM engine, 4 stacked ROM boards, Analog Unison, 39-knob programmer, interactive 128-harmonic drawbar deck, SysEx .syx bank manager, and 100 bundled Alan M Bank A & B patches.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 7,
+    "installSize": 12275006,
     "aliases": [
       "OpenAMK3",
       "OpenAM_K3"
@@ -574,6 +682,9 @@
     "name": "OpenAM-CZ1",
     "description": "Hardware-level 1986 CZ-1 24-voice (48-oscillator) velocity and aftertouch Phase Distortion flagship synthesizer emulator with 3 stacked dual-uPD7810 / uPD933 PD ASIC boards, RC-10/RC-30 cartridge bus, standalone zero-ROM 24-voice PD engine, Analog Unison, 3-phase BBD chorus, live d(phi) scope, multi-node 8-stage envelope studio, SysEx .syx bank manager, and 64-patch Alan M Bank A.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 4,
+    "installSize": 11396874,
     "aliases": [
       "OpenAMCZ1",
       "OpenAM_CZ1"
@@ -592,6 +703,9 @@
     "name": "OpenAM-QS61",
     "description": "Hardware-level QS6.1 64-voice synthesizer emulator executing genuine Hitachi H8/510 firmware alongside emulated SG ASIC, FX ASIC, Keyscan ASIC, HD44780 segmented LCD, and 128 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 5,
+    "installSize": 11105574,
     "aliases": [
       "alesis-qs61-emulator",
       "Alesis-QS6.1"
@@ -615,6 +729,9 @@
     "name": "OpenAM-VirusClassic",
     "description": "Hardware-level Virus Classic Keyboard synthesizer emulator executing genuine OS 4.90 Build 061 firmware on emulated SAB 80C535-N and DSP56362 silicon, pre-loaded with Alan M Bank A plus all 1,024 factory Single and 128 Multi presets, 24 voices, Analog Unison, 16-part multitimbral engine, Reverb, 17 pattern delays, 6-stage phaser, and 32-band vocoder.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 6,
+    "installSize": 13652627,
     "aliases": [
       "OpenAMVirusClassic"
     ],
@@ -630,6 +747,9 @@
     "name": "OpenAM-VirusA",
     "description": "Hardware-level Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on dual stacked SAB 80C535-N and DSP56303 boards, pre-loaded with two Alan M banks in RAM A/B plus the 256 factory Single and 128 Multi presets and the built-in Demo Song, 24 voices, Analog Unison, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, and Delay Color.",
     "category": "Instrument",
+    "type": "synth",
+    "cpuGrade": 6,
+    "installSize": 13439007,
     "aliases": [
       "OpenAMVirusA"
     ],
@@ -645,6 +765,9 @@
     "name": "Winamp Classic Equalizer",
     "description": "Ten-band equalizer plugin with 4Front EQ10 and Constant-Q modes.",
     "category": "Equalizer",
+    "type": "tool",
+    "cpuGrade": 2,
+    "installSize": 6080108,
     "bundleNames": {
       "VST3": "Winamp Classic Equalizer.vst3"
     },
@@ -657,6 +780,9 @@
     "name": "Winamp Classic Visualizer",
     "description": "Classic spectrum analyzer and oscilloscope display plugin.",
     "category": "Analyzer",
+    "type": "tool",
+    "cpuGrade": 1,
+    "installSize": 5932023,
     "bundleNames": {
       "VST3": "Winamp Classic Visualizer.vst3"
     },

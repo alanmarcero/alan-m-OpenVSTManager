@@ -61,9 +61,9 @@ try{
         return true;
       });
       if(values.json){
-        console.log(JSON.stringify(filtered.map(p=>({id:p.id,name:p.name,latest:p.releases[0]?.tag||null,installed:p.installed})),null,2));
+        console.log(JSON.stringify(filtered.map(p=>({id:p.id,name:p.name,type:p.type||null,cpuGrade:p.cpuGrade??null,installSize:p.installSize??null,latest:p.releases[0]?.tag||null,installed:p.installed})),null,2));
       }else{
-        for(const p of filtered)console.log([p.id,p.releases[0]?.tag||'no release',p.installed.map(i=>`${i.format}:${i.version||'unknown'}${i.managed?'':' (external)'}`).join(', ')||'not installed'].join('\t'));
+        filtered.forEach(p=>console.log([p.id,p.type||'plugin',p.cpuGrade?`cpu:${p.cpuGrade}/10`:'cpu:-',p.installSize?`${(p.installSize/1048576).toFixed(1)}MB`:'-',p.releases[0]?.tag||'no release',p.installed.map(i=>`${i.format}:${i.version||'unknown'}${i.managed?'':' (external)'}`).join(', ')||'not installed'].join('\t')));
       }
       if(state.offline)console.error('Some GitHub data is unavailable or cached.');
       else if(state.error)console.error(state.error);

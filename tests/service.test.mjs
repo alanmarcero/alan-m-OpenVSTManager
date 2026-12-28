@@ -574,3 +574,37 @@ test('manageAll adopts unmanaged installed plugins with compatible releases and 
     { id: 'openUnmanaged', tag: 'v1.2.0', formats: ['VST3'], overwrite: true },
   ]);
 });
+
+test('getState computes installed bundle byte size on disk and preserves bundled catalog metrics', async t => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'openvst-service-metrics-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const bundleDir = path.join(dataDir, 'vst3', 'openMaster.vst3', 'Contents', 'x86_64-win');
+  await mkdir(bundleDir, { recursive: true });
+  await writeFile(path.join(bundleDir, 'openMaster.vst3'), Buffer.alloc(4096, 7));
+
+  const bundled = [{
+    ...plugin,
+    type: 'tool',
+    cpuGrade: 3,
+    installSize: 9012345,
+  }];
+  const client = {
+    catalog: async () => ({ data: [plugin], stale: false }),
+    releases: async () => ({ data: [], stale: false, fetchedAt: 12345 }),
+  };
+  const installer = {
+    paths: { VST3: path.join(dataDir, 'vst3') },
+    setPaths() {},
+    detect: async () => [{ format: 'VST3', version: 'v1.0.0', path: path.join(dataDir, 'vst3', 'openMaster.vst3'), managed: true }],
+  };
+  const service = new ManagerService({
+    dataDir, client, installer, platform: 'win32', arch: 'x64',
+    appVersion: '1.5.1', bundledCatalog: bundled,
+  });
+
+  const state = await service.getState();
+  assert.equal(state.plugins[0].type, 'tool');
+  assert.equal(state.plugins[0].cpuGrade, 3);
+  assert.equal(state.plugins[0].installSize, 9012345);
+  assert.equal(state.plugins[0].installed[0].size, 4096);
+});
