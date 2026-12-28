@@ -30,8 +30,8 @@ const canInstallPlugin = (plugin: Plugin) => plugin.installed.length === 0 && Bo
 const assetFormat = (name: string) => name.match(/(?:^|[-_])(VST3|AU|LV2|CLAP|Standalone)(?:[-_.]|$)/i)?.[1]?.toUpperCase();
 const releaseSupportsFormat = (release: PluginRelease | undefined, format: PluginFormat) =>
   Boolean(release?.assets.some(asset => asset.compatible && (assetFormat(asset.name) === format || !assetFormat(asset.name))));
-const PLUGIN_TYPE_ORDER: PluginType[] = ['drum', 'synth', 'tool'];
-const PLUGIN_TYPE_LABELS: Record<PluginType, string> = { drum: 'Drum', synth: 'Synth', tool: 'Tool' };
+const PLUGIN_TYPE_ORDER: PluginType[] = ['drum', 'synth', 'fx'];
+const PLUGIN_TYPE_LABELS: Record<PluginType, string> = { drum: 'Drum', synth: 'Synth', fx: 'FX' };
 const CPU_TIER_BY_GRADE: Record<number, 'low' | 'mid' | 'high'> = {
   1: 'low', 2: 'low', 3: 'low',
   4: 'mid', 5: 'mid', 6: 'mid', 7: 'mid',
@@ -249,7 +249,7 @@ export function App() {
     return true;
   });
   const visible = tabPlugins.filter(plugin => {
-    const pluginType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'tool');
+    const pluginType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
     if (typeFilter !== 'all' && pluginType !== typeFilter) return false;
     if (category !== 'All categories' && plugin.category !== category) return false;
     const searchText = [
@@ -276,7 +276,7 @@ export function App() {
       });
   const hasActiveFilter = Boolean(query.trim()) || category !== 'All categories' || typeFilter !== 'all';
   const pluginGroups = PLUGIN_TYPE_ORDER.flatMap(groupType => {
-    const groupItems = sortedVisible.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'tool')) === groupType);
+    const groupItems = sortedVisible.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
     if (groupItems.length === 0) return [];
     const installed = groupItems.filter(plugin => plugin.installed.length > 0);
     const notInstalled = groupItems.filter(plugin => plugin.installed.length === 0);
@@ -305,10 +305,10 @@ export function App() {
   const allNotesExpanded = updatesWithNotes.length > 0 && updatesWithNotes.every(plugin => Boolean(expandedNotes[plugin.id]));
   const categories = [...new Set(plugins.map(plugin => plugin.category))].sort();
   const categoryCounts = new Map<string, number>();
-  const typeCounts: Record<PluginType, number> = { drum: 0, synth: 0, tool: 0 };
+  const typeCounts: Record<PluginType, number> = { drum: 0, synth: 0, fx: 0 };
   tabPlugins.forEach(plugin => {
     categoryCounts.set(plugin.category, (categoryCounts.get(plugin.category) ?? 0) + 1);
-    const pluginType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'tool');
+    const pluginType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
     typeCounts[pluginType] += 1;
   });
   const viewTitle = { library: 'Library', installed: 'Installed', updates: 'Updates', settings: 'Settings' }[view];
@@ -652,7 +652,7 @@ function PluginRow({ plugin, selected, busy, progress, showUpdateNotes = false, 
     ? (busy.action === 'Installing' && update ? 'Updating…' : `${busy.action}…`)
     : (progress?.phase === 'updating' ? 'Updating…' : progress?.phase === 'managing' ? 'Managing…' : 'Installing…');
   const notesId = `row-notes-${plugin.id}`;
-  const resolvedType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'tool');
+  const resolvedType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
   const cpuTier = plugin.cpuGrade ? (CPU_TIER_BY_GRADE[plugin.cpuGrade] ?? 'mid') : 'mid';
   const sizeLabel = formatBytes(resolveInstallBytes(plugin));
   return <>
@@ -789,7 +789,7 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
   const releaseSizeLabel = formatBytes(releaseBytes);
   const releaseDateLabel = release?.publishedAt ? new Date(release.publishedAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   const releaseMeta = [release?.prerelease ? 'Pre-release' : '', releaseDateLabel, releaseSizeLabel].filter(Boolean).join(' · ');
-  const resolvedType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'tool');
+  const resolvedType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
   const cpuTier = plugin.cpuGrade ? (CPU_TIER_BY_GRADE[plugin.cpuGrade] ?? 'mid') : 'mid';
   const installSizeLabel = formatBytes(resolveInstallBytes(plugin, release, formats));
 

@@ -584,7 +584,7 @@ test('getState computes installed bundle byte size on disk and preserves bundled
 
   const bundled = [{
     ...plugin,
-    type: 'tool',
+    type: 'fx',
     cpuGrade: 3,
     installSize: 9012345,
   }];
@@ -603,7 +603,7 @@ test('getState computes installed bundle byte size on disk and preserves bundled
   });
 
   const state = await service.getState();
-  assert.equal(state.plugins[0].type, 'tool');
+  assert.equal(state.plugins[0].type, 'fx');
   assert.equal(state.plugins[0].cpuGrade, 3);
   assert.equal(state.plugins[0].installSize, 9012345);
   assert.equal(state.plugins[0].installed[0].size, 4096);

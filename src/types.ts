@@ -1,5 +1,5 @@
 export type PluginFormat = 'VST3' | 'AU';
-export type PluginType = 'drum' | 'synth' | 'tool';
+export type PluginType = 'drum' | 'synth' | 'fx';
 
 export interface ReleaseAsset {
   name: string;

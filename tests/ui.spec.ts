@@ -309,9 +309,9 @@ test('shows latest release notes when updates exist, renders auto-updating scree
 test('supports grouping by plugin type, Installed/Not Installed subsections, CPU sorting, alias search, keyboard focus, detail release notes, formatted update modal, and path validation', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Drum plugins' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Synth plugins' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Tool plugins' })).toBeVisible();
-  await expect(page.locator('[data-subgroup="tool-installed"] .plugin-row .plugin-name')).toHaveText(['openEDMFilter']);
-  await expect(page.locator('[data-subgroup="tool-not-installed"] .plugin-row')).toHaveCount(9);
+  await expect(page.getByRole('region', { name: 'FX plugins' })).toBeVisible();
+  await expect(page.locator('[data-subgroup="fx-installed"] .plugin-row .plugin-name')).toHaveText(['openEDMFilter']);
+  await expect(page.locator('[data-subgroup="fx-not-installed"] .plugin-row')).toHaveCount(9);
 
   const sortSelect = page.getByRole('combobox', { name: 'Sort' });
   await sortSelect.selectOption('name');

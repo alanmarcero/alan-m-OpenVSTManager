@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compatibleAsset, findPlugin, normalizeReleases, selectAsset, validateCatalog } from '../core/releases.mjs';
+import { PLUGIN_TYPES, compatibleAsset, findPlugin, normalizeReleases, selectAsset, validateCatalog } from '../core/releases.mjs';
 
 const asset = (name, extras = {}) => ({name,browser_download_url:`https://github.com/alanmarcero/openMaster/releases/download/v1.0.0/${name}`,size:100,digest:'sha256:abcd',...extras});
 const release = (tag, extras = {}) => ({tag_name:tag,name:tag,draft:false,prerelease:false,published_at:'2026-10-01T00:00:00Z',body:'Notes',html_url:`https://github.com/alanmarcero/openMaster/releases/tag/${tag}`,assets:[asset('openMaster-VST3-macOS.zip')],...extras});
@@ -53,12 +53,14 @@ test('bundled catalog.json is valid and grades every plugin by type, CPU 1-10, a
  const catalog = JSON.parse(raw);
  const validated = validateCatalog(catalog);
  assert.equal(validated.length, 42);
- assert.equal(validated.every(item => ['drum', 'synth', 'tool'].includes(item.type)), true);
+ assert.equal(catalog.every(item => PLUGIN_TYPES.includes(item.type)), true);
+ assert.equal(validated.every(item => PLUGIN_TYPES.includes(item.type)), true);
  assert.equal(validated.every(item => Number.isInteger(item.cpuGrade) && item.cpuGrade >= 1 && item.cpuGrade <= 10), true);
  assert.equal(validated.every(item => Number.isInteger(item.installSize) && item.installSize > 0), true);
  assert.equal(Math.min(...validated.map(item => item.cpuGrade)), 1);
  assert.equal(Math.max(...validated.map(item => item.cpuGrade)), 10);
  const base = { id: 'openTest', repo: 'openTest', name: 'openTest', description: 'Test', category: 'Filter', bundleNames: { VST3: 'openTest.vst3' } };
+ assert.equal(validateCatalog([{ ...base, type: 'tool' }])[0].type, 'fx');
  assert.throws(() => validateCatalog([{ ...base, type: 'effect' }]), /plugin type/);
  assert.throws(() => validateCatalog([{ ...base, cpuGrade: 0 }]), /cpuGrade/);
  assert.throws(() => validateCatalog([{ ...base, cpuGrade: 11 }]), /cpuGrade/);

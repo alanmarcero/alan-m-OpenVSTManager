@@ -53,7 +53,7 @@ export function selectAsset(release, format) {
 }
 
 export const DEFAULT_SCREENSHOT_PATH = 'docs/screenshots/preview.png';
-export const PLUGIN_TYPES = ['drum', 'synth', 'tool'];
+export const PLUGIN_TYPES = ['drum', 'synth', 'fx'];
 
 export function normalizeScreenshotPath(value) {
   if (value == null) return DEFAULT_SCREENSHOT_PATH;
@@ -98,7 +98,8 @@ export function validateCatalog(value) {
     if (p.bundledFallback !== undefined && typeof p.bundledFallback !== 'boolean') {
       throw new Error('Invalid catalog bundledFallback.');
     }
-    if (p.type !== undefined && !PLUGIN_TYPES.includes(p.type)) {
+    const normalizedType = p.type === 'tool' ? 'fx' : p.type;
+    if (normalizedType !== undefined && !PLUGIN_TYPES.includes(normalizedType)) {
       throw new Error('Invalid catalog plugin type.');
     }
     if (p.cpuGrade !== undefined && (!Number.isInteger(p.cpuGrade) || p.cpuGrade < 1 || p.cpuGrade > 10)) {
@@ -109,7 +110,7 @@ export function validateCatalog(value) {
     }
     const screenshotPath = normalizeScreenshotPath(p.screenshotPath);
     return { id:p.id,repo:p.repo,name:p.name,description:p.description,category:p.category,bundleNames,screenshotPath,
-      ...(p.type ? { type: p.type } : {}),
+      ...(normalizedType ? { type: normalizedType } : {}),
       ...(p.cpuGrade !== undefined ? { cpuGrade: p.cpuGrade } : {}),
       ...(p.installSize !== undefined ? { installSize: p.installSize } : {}),
       ...(aliases ? { aliases } : {}),
