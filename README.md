@@ -35,19 +35,19 @@ Download availability depends on each repository's published releases and your p
 
 | Plugin | Category | Formats | Releases |
 | --- | --- | --- | --- |
-| `openEDMDelay` | Delay | VST3, AU | [openEDMDelay-releases](https://github.com/alanmarcero/openEDMDelay-releases) |
-| `openWallLimiter` | Mastering | VST3, AU | [openWallLimiter-releases](https://github.com/alanmarcero/openWallLimiter-releases) |
-| `openGlitchFX` | Creative | VST3 | [openGlitchFX-releases](https://github.com/alanmarcero/openGlitchFX-releases) |
-| `openEDMFilter` | Filter | VST3, AU | [openEDMFilter-releases](https://github.com/alanmarcero/openEDMFilter-releases) |
-| `openKicker` | Instrument | VST3, AU | [openKicker-releases](https://github.com/alanmarcero/openKicker-releases) |
-| `openFruit` | Instrument | VST3, AU | [openFruit-releases](https://github.com/alanmarcero/openFruit-releases) |
-| `openClapper` | Instrument | VST3, AU | [openClapper-releases](https://github.com/alanmarcero/openClapper-releases) |
-| `openSmacker` | Instrument | VST3, AU | [openSmacker-releases](https://github.com/alanmarcero/openSmacker-releases) |
-| `openHatter` | Instrument | VST3, AU | [openHatter-releases](https://github.com/alanmarcero/openHatter-releases) |
-| `openSausage` | Creative | VST3, AU | [openSausage-releases](https://github.com/alanmarcero/openSausage-releases) |
-| `openDucker` | Dynamics | VST3, AU | [openDucker-releases](https://github.com/alanmarcero/openDucker-releases) |
-| `openTunerEQ` | Equalizer | VST3, AU | [openTunerEQ-releases](https://github.com/alanmarcero/openTunerEQ-releases) |
-| `openBassSpace` | Mastering | VST3, AU | [openBassSpace-releases](https://github.com/alanmarcero/openBassSpace-releases) |
+| `openEDMDelay` | Delay | VST3, AU | [openEDMDelay](https://github.com/alanmarcero/openEDMDelay) |
+| `openWallLimiter` | Mastering | VST3, AU | [openWallLimiter](https://github.com/alanmarcero/openWallLimiter) |
+| `openGlitchFX` | Creative | VST3 | [openGlitchFX](https://github.com/alanmarcero/openGlitchFX) |
+| `openEDMFilter` | Filter | VST3, AU | [openEDMFilter](https://github.com/alanmarcero/openEDMFilter) |
+| `openKicker` | Instrument | VST3, AU | [openKicker](https://github.com/alanmarcero/openKicker) |
+| `openFruit` | Instrument | VST3, AU | [openFruit](https://github.com/alanmarcero/openFruit) |
+| `openClapper` | Instrument | VST3, AU | [openClapper](https://github.com/alanmarcero/openClapper) |
+| `openSmacker` | Instrument | VST3, AU | [openSmacker](https://github.com/alanmarcero/openSmacker) |
+| `openHatter` | Instrument | VST3, AU | [openHatter](https://github.com/alanmarcero/openHatter) |
+| `openSausage` | Creative | VST3, AU | [openSausage](https://github.com/alanmarcero/openSausage) |
+| `openDucker` | Dynamics | VST3, AU | [openDucker](https://github.com/alanmarcero/openDucker) |
+| `openTunerEQ` | Equalizer | VST3, AU | [openTunerEQ](https://github.com/alanmarcero/openTunerEQ) |
+| `openBassSpace` | Mastering | VST3, AU | [openBassSpace](https://github.com/alanmarcero/openBassSpace) |
 
 ### Clean-room synthesizers (9)
 
@@ -55,11 +55,11 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 
 | Plugin | Hardware reference | Formats | Releases |
 | --- | --- | --- | --- |
-| `OpenAM-01` | SH-01A (64-patch bank, Analog Unison) | VST3 | [OpenAM-01-releases](https://github.com/alanmarcero/OpenAM-01-releases) |
-| `OpenAM-08` | JP-08 (64-patch bank, Analog Unison) | VST3 | [OpenAM-08-releases](https://github.com/alanmarcero/OpenAM-08-releases) |
-| `OpenAM-SP` | Slim Phatty (100-patch bank, Analog Unison) | VST3, AU | [OpenAM-SP-releases](https://github.com/alanmarcero/OpenAM-SP-releases) |
-| `OpenAM-R2` | Prophet Rev2 / '08 (128-patch bank, Analog Unison) | VST3, AU | [OpenAM-R2-releases](https://github.com/alanmarcero/OpenAM-R2-releases) |
-| `OpenAM-NL3` | Lead 3 (hardware-calibrated across 256-patch banks, Dual & Analog Unison) | VST3, AU | [OpenAM-NL3-releases](https://github.com/alanmarcero/OpenAM-NL3-releases) |
+| `OpenAM-01` | SH-01A (64-patch bank, Analog Unison) | VST3 | [OpenAM-01](https://github.com/alanmarcero/OpenAM-01) |
+| `OpenAM-08` | JP-08 (64-patch bank, Analog Unison) | VST3 | [OpenAM-08](https://github.com/alanmarcero/OpenAM-08) |
+| `OpenAM-SP` | Slim Phatty (100-patch bank, Analog Unison) | VST3, AU | [OpenAM-SP](https://github.com/alanmarcero/OpenAM-SP) |
+| `OpenAM-R2` | Prophet Rev2 / '08 (128-patch bank, Analog Unison) | VST3, AU | [OpenAM-R2](https://github.com/alanmarcero/OpenAM-R2) |
+| `OpenAM-NL3` | Lead 3 (hardware-calibrated across 256-patch banks, Dual & Analog Unison) | VST3, AU | [OpenAM-NL3](https://github.com/alanmarcero/OpenAM-NL3) |
 | `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, `AA1 Classic Analog`, 640 preset slots, Analog Unison, LCD scope) | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 | `OpenAM-ATC1` | ATC-1 (4 filter cartridges, Analog Unison, `Alan M Bank A` + 512 factory patches) | VST3, AU | [OpenAM-ATC1](https://github.com/alanmarcero/OpenAM-ATC1) |
 | `openVanguard` | 3-oscillator stereo trancegate synth (42 waves, `Fatness`/`VCS`, 27-mode ZDF filter, `'VGRD'` `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | VST3, AU | [openVanguard](https://github.com/alanmarcero/openVanguard) |
@@ -96,8 +96,8 @@ See each repository README for provenance and usage terms.
 
 | Plugin | Category | Formats | Releases |
 | --- | --- | --- | --- |
-| `Winamp Classic Equalizer` | Equalizer | VST3 | [winamp-classic-equalizer-vst-releases](https://github.com/alanmarcero/winamp-classic-equalizer-vst-releases) |
-| `Winamp Classic Visualizer` | Analyzer | VST3 | [winamp-classic-visualizer-vst-releases](https://github.com/alanmarcero/winamp-classic-visualizer-vst-releases) |
+| `Winamp Classic Equalizer` | Equalizer | VST3 | [winamp-classic-equalizer-vst](https://github.com/alanmarcero/winamp-classic-equalizer-vst) |
+| `Winamp Classic Visualizer` | Analyzer | VST3 | [winamp-classic-visualizer-vst](https://github.com/alanmarcero/winamp-classic-visualizer-vst) |
 
 ## Install the manager
 
@@ -184,7 +184,7 @@ Settings, receipts, cache, and the rotated activity log live in Electron's user-
 
 GitHub Actions runs tests, screenshot checks, UI regressions, and Windows packaging on every push and `v*` tag. Run `./release.sh vX.Y.Z` after the tagged workflow finishes to publish the installer, `SHA256SUMS.txt`, `SHA256SUMS.txt.sig`, updated `catalog.json`, and screenshots to `alan-m-OpenVSTManager-releases`. Native plugin release workflows are documented in [the plugin release audit](docs/plugin-release-audit.md).
 
-`catalog.json` is bundled with the app and refreshed at runtime from `alan-m-OpenVSTManager-releases`. Each catalog entry points either to a public `<plugin>-releases` repository or directly to a public plugin repository under `github.com/alanmarcero/`. Entries whose public `-releases` repository is not live yet set `bundledFallback: true` so offline bundled screenshots remain verified without breaking CI. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture tokens use `arm64`, `aarch64`, `x64`, or `x86_64`. The newest 100 releases are fetched per plugin.
+`catalog.json` is bundled with the app and refreshed at runtime from `alan-m-OpenVSTManager-releases`. Each catalog entry points to a public plugin repository under `github.com/alanmarcero/`, which hosts both the source and the GitHub Releases. Entries whose public repository is not live yet set `bundledFallback: true` so offline bundled screenshots remain verified without breaking CI. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture tokens use `arm64`, `aarch64`, `x64`, or `x86_64`. The newest 100 releases are fetched per plugin.
 
 ## Credits
 

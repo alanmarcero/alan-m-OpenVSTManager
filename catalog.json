@@ -1,7 +1,7 @@
 [
   {
     "id": "openEDMDelay",
-    "repo": "openEDMDelay-releases",
+    "repo": "openEDMDelay",
     "name": "openEDMDelay",
     "description": "Beat-synced eight-tap delay with ping-pong, digital, tape, BBD and lo-fi modes, selectable high/low-pass slopes, ducking and glitch effects.",
     "category": "Delay",
@@ -13,7 +13,7 @@
   },
   {
     "id": "openWallLimiter",
-    "repo": "openWallLimiter-releases",
+    "repo": "openWallLimiter",
     "name": "openWallLimiter",
     "description": "Five limiter characters with selectable high/low-pass filters, true-peak protection and LUFS loudness metering.",
     "category": "Mastering",
@@ -25,7 +25,7 @@
   },
   {
     "id": "openGlitchFX",
-    "repo": "openGlitchFX-releases",
+    "repo": "openGlitchFX",
     "name": "openGlitchFX",
     "description": "Beat-synced 32-step glitch sequencer for buffer stutters, reverse slices, tape stops, and pitch shifts.",
     "category": "Creative",
@@ -36,7 +36,7 @@
   },
   {
     "id": "openEDMFilter",
-    "repo": "openEDMFilter-releases",
+    "repo": "openEDMFilter",
     "name": "openEDMFilter",
     "description": "Dual multimode filters with tempo-synced modulation, envelope followers, and analog-style drive.",
     "category": "Filter",
@@ -48,7 +48,7 @@
   },
   {
     "id": "openKicker",
-    "repo": "openKicker-releases",
+    "repo": "openKicker",
     "name": "openKicker",
     "description": "24-voice 12-model tuned kick drum synth across Kick and Effects pages with note-snapped 3-band EQ, velocity HP/LP filters, drag-out WAV export, and Beat-4 reverse.",
     "category": "Instrument",
@@ -69,7 +69,7 @@
   },
   {
     "id": "openFruit",
-    "repo": "openFruit-releases",
+    "repo": "openFruit",
     "name": "openFruit",
     "description": "16-track sample sequencer and Song arranger with pitch detection, per-track key tuning, MIDI root note tracking, root-tone sample browser filtering, and four pattern pages.",
     "category": "Instrument",
@@ -81,7 +81,7 @@
   },
   {
     "id": "openClapper",
-    "repo": "openClapper-releases",
+    "repo": "openClapper",
     "name": "openClapper",
     "description": "24-voice pitched EDM and trance clap synth with multi-burst up-to-5-hand flam, impact distortion, gated reverb, Patch Library, and lookahead brickwall limiter.",
     "category": "Instrument",
@@ -93,7 +93,7 @@
   },
   {
     "id": "openSmacker",
-    "repo": "openSmacker-releases",
+    "repo": "openSmacker",
     "name": "openSmacker",
     "description": "24-voice tunable percussion synthesizer (v3) with four dedicated synthesis engines (Snare, Tom, Bell, Rim), 56 factory presets, 5-stage master chain, and WAV lock-in.",
     "category": "Instrument",
@@ -105,7 +105,7 @@
   },
   {
     "id": "openHatter",
-    "repo": "openHatter-releases",
+    "repo": "openHatter",
     "name": "openHatter",
     "description": "24-voice tunable spun-bronze and air hi-hat synth for electronic and trance drums with a 10-model air engine, modal bronze shell resonators, pitch-tracking multi-bounce stick strikes, Hold notes ADSR, gated shimmer reverb, dotted-sixteenth echo, reverse swell, Patch Library, and Extended Setup.",
     "category": "Instrument",
@@ -117,7 +117,7 @@
   },
   {
     "id": "openSausage",
-    "repo": "openSausage-releases",
+    "repo": "openSausage",
     "name": "openSausage",
     "description": "Saturation, reverb, pitch rise, and stereo width processor with selectable algorithm sets.",
     "category": "Creative",
@@ -129,7 +129,7 @@
   },
   {
     "id": "openDucker",
-    "repo": "openDucker-releases",
+    "repo": "openDucker",
     "name": "openDucker",
     "description": "Host-synced, MIDI, and audio-triggered rhythmic ducking with 16 editable curves, optional low-band ducking, lookahead, and an effects rack.",
     "category": "Dynamics",
@@ -141,7 +141,7 @@
   },
   {
     "id": "openTunerEQ",
-    "repo": "openTunerEQ-releases",
+    "repo": "openTunerEQ",
     "name": "openTunerEQ",
     "description": "Five-band musical equalizer with note tuning, chromatic snapping, and interactive spectrum display.",
     "category": "Equalizer",
@@ -153,7 +153,7 @@
   },
   {
     "id": "openBassSpace",
-    "repo": "openBassSpace-releases",
+    "repo": "openBassSpace",
     "name": "openBassSpace",
     "description": "Dual-band crossover stereo width shaper with independent low-end mono tightening and high-band stereo expansion.",
     "category": "Mastering",
@@ -175,7 +175,7 @@
   },
   {
     "id": "OpenAM-01",
-    "repo": "OpenAM-01-releases",
+    "repo": "OpenAM-01",
     "name": "OpenAM-01",
     "description": "24-voice SH-01A virtual-analog polysynth pre-loaded with Alan Marcero's 64-patch SH-01A bank, Analog Unison Models, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
     "category": "Instrument",
@@ -189,7 +189,7 @@
   },
   {
     "id": "OpenAM-08",
-    "repo": "OpenAM-08-releases",
+    "repo": "OpenAM-08",
     "name": "OpenAM-08",
     "description": "24-voice dual-part JP-08 virtual-analog polysynth pre-loaded with Alan Marcero's JP-08 patch bank, Analog Unison Models, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
     "category": "Instrument",
@@ -203,7 +203,7 @@
   },
   {
     "id": "OpenAM-SP",
-    "repo": "OpenAM-SP-releases",
+    "repo": "OpenAM-SP",
     "name": "OpenAM-SP",
     "description": "24-voice polyphonic and monophonic Slim Phatty virtual-analog synthesizer pre-loaded with Alan Marcero's 100-patch Slim Phatty bank, Analog Unison Models, dot-matrix LCD, arpeggiator, and hardware SysEx dump loading and saving.",
     "category": "Instrument",
@@ -218,7 +218,7 @@
   },
   {
     "id": "OpenAM-R2",
-    "repo": "OpenAM-R2-releases",
+    "repo": "OpenAM-R2",
     "name": "OpenAM-R2",
     "description": "24-voice bi-timbral Prophet '08 and Rev2 virtual-analog polysynth pre-loaded with Alan Marcero's 128-patch Prophet '08 bank (with '08 mode), Analog Unison Models, and Prophet '08 / Rev2 SysEx patch loading and saving.",
     "category": "Instrument",
@@ -233,7 +233,7 @@
   },
   {
     "id": "OpenAM-NL3",
-    "repo": "OpenAM-NL3-releases",
+    "repo": "OpenAM-NL3",
     "name": "OpenAM-NL3",
     "description": "Clean-room 24-voice hardware-calibrated Lead 3 virtual-analog, deep-FM, and morphing polysynth pre-loaded with 256 patches from Alan Marcero's NL3 and NL2-for-NL3 banks, Analog Unison Models, Dual Unison, four Morph groups, and arpeggiator.",
     "category": "Instrument",
@@ -641,7 +641,7 @@
   },
   {
     "id": "winamp-classic-equalizer-vst",
-    "repo": "winamp-classic-equalizer-vst-releases",
+    "repo": "winamp-classic-equalizer-vst",
     "name": "Winamp Classic Equalizer",
     "description": "Ten-band equalizer plugin with 4Front EQ10 and Constant-Q modes.",
     "category": "Equalizer",
@@ -653,7 +653,7 @@
   },
   {
     "id": "winamp-classic-visualizer-vst",
-    "repo": "winamp-classic-visualizer-vst-releases",
+    "repo": "winamp-classic-visualizer-vst",
     "name": "Winamp Classic Visualizer",
     "description": "Classic spectrum analyzer and oscilloscope display plugin.",
     "category": "Analyzer",
