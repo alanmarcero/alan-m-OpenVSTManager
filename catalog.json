@@ -422,11 +422,11 @@
     "id": "OpenAM-ProphetVS",
     "repo": "OpenAM-ProphetVS",
     "name": "OpenAM-ProphetVS",
-    "description": "Hardware-level 1986 Prophet VS 24-voice hybrid vector synthesizer emulator executing original MC68000 OS r1.2 firmware across 3 stacked boards with I-625 oscillators, CEM3379 analog voices, Analog Unison, BBD chorus, and bundled 100-program Alan M Bank A + 32 custom user waves.",
+    "description": "Hardware-level 1986 Prophet VS 24-voice hybrid vector synthesizer emulator executing original MC68000 OS r1.2 firmware across 3 stacked boards with I-625 oscillators, CEM3379 analog voices, Analog Unison, integrated 3U 45-pot Synth Programmer, BBD chorus, and bundled 100-program Alan M Bank A + 32 custom user waves.",
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 5,
-    "installSize": 12399408,
+    "installSize": 12433408,
     "aliases": [
       "OpenAMProphetVS"
     ],
