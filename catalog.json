@@ -6,7 +6,7 @@
     "description": "Beat-synced eight-tap delay with ping-pong, digital, tape, BBD and lo-fi modes, selectable high/low-pass slopes, ducking and glitch effects.",
     "category": "Delay",
     "type": "fx",
-    "cpuGrade": 5,
+    "cpuGrade": 4,
     "installSize": 7484329,
     "bundleNames": {
       "VST3": "openEDMDelay.vst3",
@@ -50,7 +50,7 @@
     "description": "Dual multimode filters with tempo-synced modulation, envelope followers, and analog-style drive.",
     "category": "Filter",
     "type": "fx",
-    "cpuGrade": 8,
+    "cpuGrade": 9,
     "installSize": 11694910,
     "bundleNames": {
       "VST3": "openEDMFilter.vst3",
@@ -219,7 +219,7 @@
     "description": "24-voice SH-01A virtual-analog polysynth pre-loaded with Alan Marcero's 64-patch SH-01A bank, Analog Unison Models, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 7,
+    "cpuGrade": 6,
     "installSize": 8913105,
     "aliases": [
       "OpenAM01"
@@ -236,7 +236,7 @@
     "description": "24-voice dual-part JP-08 virtual-analog polysynth pre-loaded with Alan Marcero's JP-08 patch bank, Analog Unison Models, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 7,
+    "cpuGrade": 8,
     "installSize": 8868630,
     "aliases": [
       "OpenAM08"
@@ -271,8 +271,8 @@
     "description": "24-voice hardware-calibrated bi-timbral Prophet '08 and Rev2 virtual-analog polysynth pre-loaded with Alan Marcero's 128-patch Prophet '08 bank (with '08 mode), Curtis 4-pole ladder and 8-voice tolerances, Analog Unison Models, and Prophet '08 / Rev2 SysEx patch loading and saving.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 9,
-    "installSize": 9000941,
+    "cpuGrade": 7,
+    "installSize": 8112621,
     "aliases": [
       "OpenAMR2"
     ],
@@ -289,7 +289,7 @@
     "description": "Clean-room 24-voice hardware-calibrated Lead 3 virtual-analog, deep-FM, and morphing polysynth pre-loaded with 256 patches from Alan Marcero's NL3 and NL2-for-NL3 banks, Analog Unison Models, Dual Unison, four Morph groups, and arpeggiator.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 8,
+    "cpuGrade": 9,
     "installSize": 9410452,
     "aliases": [
       "OpenAMNL3"
@@ -325,8 +325,8 @@
     "description": "Clean-room 36-voice DeepMind 12 analog-modeled polyphonic synthesizer pre-loaded with 5 banks (640 preset slots including Alan M Bank A, Factory, Synth Wizards, Retro Electro, and AA1 Classic Analog), front-panel Analog Unison, dual AC-coupled DCOs, 12/24 dB ZDF VCF, smooth exponential envelopes, phase-locked LCD scope, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 10,
-    "installSize": 9406333,
+    "cpuGrade": 7,
+    "installSize": 11958141,
     "aliases": [
       "OpenAMDM12"
     ],
@@ -343,7 +343,7 @@
     "description": "Clean-room 32-voice, 3-oscillator trancegate synthesizer with 42 waveforms, Fatness/VCS stereo sub-oscillators, 27-mode ZDF resonant filter, integrated 16/32-step stereo audio trancegate, 5-mode arpeggiator, Analog Unison, drive/delay/reverb, native 'VGRD' .fxb/.fxp bank manager, and 128-patch Alan M Bank A.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 7,
+    "cpuGrade": 8,
     "installSize": 9701318,
     "aliases": [
       "OpenValkyrie"
@@ -406,7 +406,7 @@
     "description": "Hardware-level 1995 Lead 1 24-voice virtual-analog synthesizer emulator running genuine v2.70 EPROM firmware on dual stacked MC68331 + 3x DSP56002 boards, with Analog Unison and 40 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 9,
+    "cpuGrade": 10,
     "installSize": 11747004,
     "aliases": [
       "OpenAMNL1"
@@ -488,7 +488,7 @@
     "description": "Hardware-level 1995 Pulse / Pulse+ 24-voice polyphonic rack and monosynth emulator executing dual MC68HC11E1 firmware in lockstep with circuit-level 24 dB/oct ladder filters, Analog Unison, and 40 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 8,
+    "cpuGrade": 9,
     "installSize": 10836521,
     "aliases": [
       "OpenAMPulse"
@@ -507,7 +507,7 @@
     "description": "Hardware-level 1984 SX-240 24-voice analog polysynth emulator executing dual Intel 8031 Master and Slave firmware ROMs across 3 stacked boards with SYN-54 voices, Analog Unison, triple-phase BBD ensemble, and bundled Alan M Bank A startup patches.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 6,
+    "cpuGrade": 5,
     "installSize": 10758054,
     "aliases": [
       "OpenAMSX240"
@@ -553,7 +553,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 5,
-    "installSize": 11674814,
+    "installSize": 11675841,
     "aliases": [
       "OpenAMTX81Z",
       "OpenAM_TX81Z"
@@ -572,8 +572,8 @@
     "description": "Hardware-level 1997 AN1x 30-voice virtual-analog synthesizer emulator executing genuine v1.04 H8/3002 firmware across 3 stacked boards with YSS236-F VOP3 synthesis DSPs, YSS233-F multi-effects, Analog Unison, and 128 bundled Alan M Bank A voices.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 9,
-    "installSize": 11458245,
+    "cpuGrade": 7,
+    "installSize": 11876546,
     "aliases": [
       "OpenAN1x"
     ],
@@ -598,7 +598,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 6,
-    "installSize": 11738620,
+    "installSize": 11708412,
     "aliases": [
       "OpenJX8P"
     ],
@@ -683,7 +683,7 @@
     "description": "Hardware-level 1986 CZ-1 24-voice (48-oscillator) velocity and aftertouch Phase Distortion flagship synthesizer emulator with 3 stacked dual-uPD7810 / uPD933 PD ASIC boards, RC-10/RC-30 cartridge bus, standalone zero-ROM 24-voice PD engine, Analog Unison, 3-phase BBD chorus, live d(phi) scope, multi-node 8-stage envelope studio, SysEx .syx bank manager, and 64-patch Alan M Bank A.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 4,
+    "cpuGrade": 7,
     "installSize": 11396874,
     "aliases": [
       "OpenAMCZ1",
@@ -742,7 +742,7 @@
     "description": "Hardware-level Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on dual stacked SAB 80C535-N and DSP56303 boards, pre-loaded with two Alan M banks in RAM A/B plus the 256 factory Single and 128 Multi presets and the built-in Demo Song, 24 voices, Analog Unison, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, and Delay Color.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 7,
+    "cpuGrade": 8,
     "installSize": 13439007,
     "aliases": [
       "OpenAMVirusA"

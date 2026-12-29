@@ -36,10 +36,10 @@ Download availability depends on each repository's published releases and your p
 
 | Plugin | Category | Type | CPU | Install size | Formats | Releases |
 | --- | --- | --- | --- | --- | --- | --- |
-| `openEDMDelay` | Delay | FX | 5/10 | 7.1 MB | VST3, AU | [openEDMDelay](https://github.com/alanmarcero/openEDMDelay) |
+| `openEDMDelay` | Delay | FX | 4/10 | 7.1 MB | VST3, AU | [openEDMDelay](https://github.com/alanmarcero/openEDMDelay) |
 | `openWallLimiter` | Mastering | FX | 6/10 | 10.7 MB | VST3, AU | [openWallLimiter](https://github.com/alanmarcero/openWallLimiter) |
 | `openGlitchFX` | Creative | FX | 3/10 | 10.2 MB | VST3 | [openGlitchFX](https://github.com/alanmarcero/openGlitchFX) |
-| `openEDMFilter` | Filter | FX | 8/10 | 11.2 MB | VST3, AU | [openEDMFilter](https://github.com/alanmarcero/openEDMFilter) |
+| `openEDMFilter` | Filter | FX | 9/10 | 11.2 MB | VST3, AU | [openEDMFilter](https://github.com/alanmarcero/openEDMFilter) |
 | `openKicker` | Instrument | Drum | 5/10 | 7.9 MB | VST3, AU | [openKicker](https://github.com/alanmarcero/openKicker) |
 | `openFruit` | Instrument | Drum | 3/10 | 11.4 MB | VST3, AU | [openFruit](https://github.com/alanmarcero/openFruit) |
 | `openClapper` | Instrument | Drum | 5/10 | 10.2 MB | VST3, AU | [openClapper](https://github.com/alanmarcero/openClapper) |
@@ -56,14 +56,14 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 
 | Plugin | Hardware reference | CPU | Install size | Formats | Releases |
 | --- | --- | --- | --- | --- | --- |
-| `OpenAM-01` | SH-01A (64-patch bank, Analog Unison) | 7/10 | 8.5 MB | VST3 | [OpenAM-01](https://github.com/alanmarcero/OpenAM-01) |
-| `OpenAM-08` | JP-08 (64-patch bank, Analog Unison) | 7/10 | 8.5 MB | VST3 | [OpenAM-08](https://github.com/alanmarcero/OpenAM-08) |
+| `OpenAM-01` | SH-01A (64-patch bank, Analog Unison) | 6/10 | 8.5 MB | VST3 | [OpenAM-01](https://github.com/alanmarcero/OpenAM-01) |
+| `OpenAM-08` | JP-08 (64-patch bank, Analog Unison) | 8/10 | 8.5 MB | VST3 | [OpenAM-08](https://github.com/alanmarcero/OpenAM-08) |
 | `OpenAM-SP` | Slim Phatty (100-patch bank, Analog Unison) | 5/10 | 8.6 MB | VST3, AU | [OpenAM-SP](https://github.com/alanmarcero/OpenAM-SP) |
-| `OpenAM-R2` | Prophet Rev2 / '08 (hardware-calibrated 4-pole ladder & 8-voice tolerances, 128-patch bank, Analog Unison) | 9/10 | 8.6 MB | VST3, AU | [OpenAM-R2](https://github.com/alanmarcero/OpenAM-R2) |
-| `OpenAM-NL3` | Lead 3 (hardware-calibrated across 256-patch banks, Dual & Analog Unison) | 8/10 | 9.0 MB | VST3, AU | [OpenAM-NL3](https://github.com/alanmarcero/OpenAM-NL3) |
-| `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, `AA1 Classic Analog`, 640 preset slots, Analog Unison, LCD scope) | 10/10 | 9.0 MB | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
+| `OpenAM-R2` | Prophet Rev2 / '08 (hardware-calibrated 4-pole ladder & 8-voice tolerances, 128-patch bank, Analog Unison) | 7/10 | 7.7 MB | VST3, AU | [OpenAM-R2](https://github.com/alanmarcero/OpenAM-R2) |
+| `OpenAM-NL3` | Lead 3 (hardware-calibrated across 256-patch banks, Dual & Analog Unison) | 9/10 | 9.0 MB | VST3, AU | [OpenAM-NL3](https://github.com/alanmarcero/OpenAM-NL3) |
+| `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, `AA1 Classic Analog`, 640 preset slots, Analog Unison, LCD scope) | 7/10 | 11.4 MB | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 | `OpenAM-ATC1` | ATC-1 (4 filter cartridges, Analog Unison, `Alan M Bank A` + 512 factory patches) | 6/10 | 8.7 MB | VST3, AU | [OpenAM-ATC1](https://github.com/alanmarcero/OpenAM-ATC1) |
-| `openValkyrie` | 3-oscillator stereo trancegate synth (42 waves, `Fatness`/`VCS`, 27-mode ZDF filter, `'VGRD'` `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | 7/10 | 9.3 MB | VST3, AU | [openValkyrie](https://github.com/alanmarcero/openValkyrie) |
+| `openValkyrie` | 3-oscillator stereo trancegate synth (42 waves, `Fatness`/`VCS`, 27-mode ZDF filter, `'VGRD'` `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | 8/10 | 9.3 MB | VST3, AU | [openValkyrie](https://github.com/alanmarcero/openValkyrie) |
 | `openZeta` | 6-oscillator FFT-bandlimited waveshaping synth (14 shapers, 48-saw `MULTI`, Dual 36 dB `Separation` ZDF filters, `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | 6/10 | 9.8 MB | VST3, AU | [openZeta](https://github.com/alanmarcero/openZeta) |
 
 ### Hardware-level ROM emulators (18)
@@ -73,23 +73,23 @@ Public open-source emulators executing hardware firmware on emulated CPUs and DS
 | Plugin | Hardware emulated | CPU | Install size | Formats | Repository |
 | --- | --- | --- | --- | --- | --- |
 | `OpenAM-NL3-HW` | Lead 3 (hardware-calibrated MC68331 + 6x DSP56362, Analog Unison) | 8/10 | 12.2 MB | VST3, AU | [OpenAM-NL3-HW](https://github.com/alanmarcero/OpenAM-NL3-HW) |
-| `OpenAM-NL1` | Lead 1 (MC68331 + 3x DSP56002, Analog Unison) | 9/10 | 11.2 MB | VST3, AU | [OpenAM-NL1](https://github.com/alanmarcero/OpenAM-NL1) |
+| `OpenAM-NL1` | Lead 1 (MC68331 + 3x DSP56002, Analog Unison) | 10/10 | 11.2 MB | VST3, AU | [OpenAM-NL1](https://github.com/alanmarcero/OpenAM-NL1) |
 | `OpenAM-ProphetVS` | Prophet VS (MC68000 + I-625 + CEM3379 + 3U Synth Programmer, Analog Unison) | 7/10 | 11.9 MB | VST3, AU | [OpenAM-ProphetVS](https://github.com/alanmarcero/OpenAM-ProphetVS) |
 | `OpenAM-PSS480` | PSS-480 / PSS-580 (65C02 + YM3420 + YM3419) | 4/10 | 10.6 MB | VST3, AU | [OpenAM-PSS480](https://github.com/alanmarcero/OpenAM-PSS480) |
 | `OpenAM-PSS680` | PSS-680 (65C02 + YM3420BF + YM3419B; standalone FM engine included) | 4/10 | 11.2 MB | VST3, AU | [OpenAM-PSS680](https://github.com/alanmarcero/OpenAM-PSS680) |
-| `OpenAM-Pulse` | Pulse / Pulse+ (dual MC68HC11E1 + ladder filter, Analog Unison) | 8/10 | 10.3 MB | VST3, AU | [OpenAM-Pulse](https://github.com/alanmarcero/OpenAM-Pulse) |
-| `OpenAM-SX240` | SX-240 (dual Intel 8031 + SYN-54 + BBD ensemble, Analog Unison) | 6/10 | 10.3 MB | VST3, AU | [OpenAM-SX240](https://github.com/alanmarcero/OpenAM-SX240) |
+| `OpenAM-Pulse` | Pulse / Pulse+ (dual MC68HC11E1 + ladder filter, Analog Unison) | 9/10 | 10.3 MB | VST3, AU | [OpenAM-Pulse](https://github.com/alanmarcero/OpenAM-Pulse) |
+| `OpenAM-SX240` | SX-240 (dual Intel 8031 + SYN-54 + BBD ensemble, Analog Unison) | 5/10 | 10.3 MB | VST3, AU | [OpenAM-SX240](https://github.com/alanmarcero/OpenAM-SX240) |
 | `OpenAM-SQ80` | SQ-80 (MC68B09E + ES5503 DOC + 24x CEM3379 across 3 boards, Analog Unison; 24-voice standalone Cross-Wave engine included) | 4/10 | 11.5 MB | VST3, AU | [OpenAM-SQ80](https://github.com/alanmarcero/OpenAM-SQ80) |
 | `OpenAM-K3` | K3 / K3m (8031 + 32 digital waves & 128-harmonic additive + 24x SSM2044 across 4 boards + MN3009 BBD chorus, Analog Unison; 24-voice standalone engine included) | 7/10 | 11.7 MB | VST3, AU | [OpenAM-K3](https://github.com/alanmarcero/OpenAM-K3) |
-| `OpenAM-CZ1` | CZ-1 (3 stacked dual-uPD7810 + uPD933 24-voice / 48-oscillator Phase Distortion boards + RC-10/RC-30, Analog Unison; 24-voice standalone PD engine included) | 4/10 | 10.9 MB | VST3, AU | [OpenAM-CZ1](https://github.com/alanmarcero/OpenAM-CZ1) |
+| `OpenAM-CZ1` | CZ-1 (3 stacked dual-uPD7810 + uPD933 24-voice / 48-oscillator Phase Distortion boards + RC-10/RC-30, Analog Unison; 24-voice standalone PD engine included) | 7/10 | 10.9 MB | VST3, AU | [OpenAM-CZ1](https://github.com/alanmarcero/OpenAM-CZ1) |
 | `OpenAM-TX802` | TX802 (HD63B03Y + YM3609/YM2604) | 6/10 | 10.3 MB | VST3, AU | [OpenAM-TX802](https://github.com/alanmarcero/OpenAM-TX802) |
 | `OpenAM-TX81Z` | TX81Z + DT-81Z (HD63B03XP + YM2414 OPZ; standalone zero-ROM engine included) | 5/10 | 11.1 MB | VST3, AU | [OpenAM-TX81Z](https://github.com/alanmarcero/OpenAM-TX81Z) |
-| `OpenAM-AN1x` | AN1x (H8/3002 + dual YSS236-F VOP3 + YSS233-F, Analog Unison) | 9/10 | 10.9 MB | VST3, AU | [OpenAM-AN1x](https://github.com/alanmarcero/OpenAM-AN1x) |
+| `OpenAM-AN1x` | AN1x (H8/3002 + dual YSS236-F VOP3 + YSS233-F, Analog Unison) | 7/10 | 11.3 MB | VST3, AU | [OpenAM-AN1x](https://github.com/alanmarcero/OpenAM-AN1x) |
 | `OpenAM-JX8P` | JX-8P + integrated PG-800 programmer (HD6303R + Intel 8031 + IR3R05, Analog Unison; standalone engine included) | 6/10 | 11.2 MB | VST3, AU | [OpenAM-JX8P](https://github.com/alanmarcero/OpenAM-JX8P) |
 | `OpenAM-AlphaJuno2` | Alpha Juno-2 + PG-300 (Intel 8032 + MB87123 DCO + IR3R05, Analog Unison; standalone engine included) | 6/10 | 11.0 MB | VST3, AU | [OpenAM-AlphaJuno2](https://github.com/alanmarcero/OpenAM-AlphaJuno2) |
 | `OpenAM-QS61` | QS6.1 (Hitachi H8/510 + SG/FX/Keyscan ASICs) | 6/10 | 10.6 MB | VST3, AU | [OpenAM-QS61](https://github.com/alanmarcero/OpenAM-QS61) |
 | `OpenAM-VirusClassic` | Virus Classic Keyboard (SAB 80C535-N + DSP56362, Analog Unison; ROM bundled (OS 4.90 Build 061)) | 7/10 | 13.0 MB | VST3, AU | [OpenAM-VirusClassic](https://github.com/alanmarcero/OpenAM-VirusClassic) |
-| `OpenAM-VirusA` | Virus A Keyboard (SAB 80C535-N + DSP56303, Analog Unison; ROM bundled (OS 2.80 v280g)) | 7/10 | 12.8 MB | VST3, AU | [OpenAM-VirusA](https://github.com/alanmarcero/OpenAM-VirusA) |
+| `OpenAM-VirusA` | Virus A Keyboard (SAB 80C535-N + DSP56303, Analog Unison; ROM bundled (OS 2.80 v280g)) | 8/10 | 12.8 MB | VST3, AU | [OpenAM-VirusA](https://github.com/alanmarcero/OpenAM-VirusA) |
 
 ### Classic desktop ports (2)
 
