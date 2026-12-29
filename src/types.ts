@@ -64,6 +64,8 @@ export interface Settings {
   backupFolder: string;
   preferredFormats: PluginFormat[];
   pluginFormats?: Record<string, PluginFormat[]>;
+  createDesktopShortcuts?: boolean;
+  pluginDesktopShortcuts?: Record<string, boolean>;
   hasGithubToken?: boolean;
   githubToken?: string;
 }

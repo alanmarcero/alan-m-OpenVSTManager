@@ -8,7 +8,7 @@ import { crc32 } from 'node:zlib';
 import fs from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { Installer, defaultPaths, standardPathOptions } from '../core/installer.mjs';
+import { Installer, createDesktopShortcuts, defaultPaths, standardPathOptions } from '../core/installer.mjs';
 
 const plugin = { id: 'test-plugin', bundleNames: { VST3: 'Test.vst3', AU: 'Test.component', Standalone: 'Test' } };
 
@@ -629,4 +629,47 @@ test('installs, updates, detects, and removes Standalone across Windows (.exe), 
   });
   assert.deepEqual(linuxInstall.map((i) => i.format), ['VST3', 'Standalone']);
   assert.equal(await readFile(path.join(linux.paths.Standalone, 'Test'), 'utf8'), 'elf-standalone');
+});
+
+test('createDesktopShortcuts writes Windows .lnk shortcuts and only removes matching plugin targets', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'openvst-shortcuts-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const desktopDir = path.join(root, 'Desktop');
+  const exePath = path.join(root, 'Standalone', 'Test.exe');
+  const unrelatedExe = path.join(root, 'Other', 'Notepad.exe');
+  const written = new Map();
+  const shortcuts = createDesktopShortcuts({
+    desktopDir,
+    writeShortcut: (shortcutPath, options) => {
+      written.set(shortcutPath, options);
+      return true;
+    },
+    readShortcut: (shortcutPath) => written.get(shortcutPath),
+  });
+  const namedPlugin = { ...plugin, name: 'Test Synth' };
+
+  const shortcutPath = await shortcuts.ensure({ plugin: namedPlugin, targetPath: exePath });
+  assert.equal(shortcutPath, path.join(desktopDir, 'Test Synth.lnk'));
+  assert.deepEqual(written.get(shortcutPath), {
+    target: path.resolve(exePath),
+    cwd: path.dirname(path.resolve(exePath)),
+    icon: path.resolve(exePath),
+    iconIndex: 0,
+    description: 'Test Synth',
+  });
+
+  // Unrelated shortcut sharing the filename is never removed
+  await writeFile(shortcutPath, 'stub-lnk');
+  written.set(shortcutPath, { target: path.resolve(unrelatedExe) });
+  assert.equal(await shortcuts.remove({ plugin: namedPlugin, targetPath: exePath }), false);
+  assert.equal(await readFile(shortcutPath, 'utf8'), 'stub-lnk');
+
+  // Matching plugin .exe target is removed cleanly
+  written.set(shortcutPath, { target: path.resolve(exePath) });
+  assert.equal(await shortcuts.remove({ plugin: namedPlugin, targetPath: exePath }), true);
+  await assert.rejects(() => stat(shortcutPath));
+
+  // Unsafe plugin names and non-.exe targets are rejected
+  await assert.rejects(() => shortcuts.ensure({ plugin: { ...plugin, name: '../escape' }, targetPath: exePath }));
+  await assert.rejects(() => shortcuts.ensure({ plugin: namedPlugin, targetPath: path.join(root, 'Test.vst3') }));
 });

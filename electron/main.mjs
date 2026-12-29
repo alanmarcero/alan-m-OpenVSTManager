@@ -3,7 +3,7 @@ import {existsSync} from 'node:fs';
 import {mkdir,readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {Installer} from '../core/installer.mjs';
+import {Installer,createDesktopShortcuts} from '../core/installer.mjs';
 import {GitHubClient} from '../core/github.mjs';
 import {FORMATS,findPlugin} from '../core/releases.mjs';
 import {ManagerService} from '../core/service.mjs';
@@ -36,12 +36,19 @@ else {
     encrypt:plain=>safeStorage.encryptString(plain).toString('base64'),
     decrypt:cipher=>safeStorage.decryptString(Buffer.from(cipher,'base64')),
   };
+  const desktopShortcuts=createDesktopShortcuts({
+    platform:process.platform,
+    desktopDir:app.getPath('desktop'),
+    writeShortcut:(shortcutPath,options)=>shell.writeShortcutLink(shortcutPath,'replace',options),
+    readShortcut:shortcutPath=>shell.readShortcutLink(shortcutPath),
+  });
   const manager=new ManagerService({dataDir,
     client,
     installer:new Installer({dataDir,plugins:bundledCatalog}),
     appVersion:app.getVersion(),bundledCatalog,
     screenshotBaseUrl:`${origin}/screenshots`,
     tokenCipher,
+    desktopShortcuts,
     onProgress:progress=>{if(window&&!window.isDestroyed())window.webContents.send('manager:progress',progress);}
   });
   protocol.handle('openvst',async request=>{

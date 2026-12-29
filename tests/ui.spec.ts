@@ -29,6 +29,8 @@ const initialState: ManagerState = {
     backupFolder: '/tmp/openvst-test/backups',
     preferredFormats: ['VST3', 'AU'],
     pluginFormats: {},
+    createDesktopShortcuts: false,
+    pluginDesktopShortcuts: {},
     hasGithubToken: false,
   },
   pathOptions: {
@@ -84,11 +86,20 @@ const test = base.extend({
             const list = rawPluginFormats[pluginId];
             if (Array.isArray(list) && list.length > 0) cleanedPluginFormats[pluginId] = list;
           });
+          const cleanedShortcuts: Record<string, boolean> = {};
+          const rawShortcuts = patch.pluginDesktopShortcuts !== undefined
+            ? patch.pluginDesktopShortcuts
+            : (fixture.state.settings.pluginDesktopShortcuts ?? {});
+          Object.keys(rawShortcuts).forEach(pluginId => {
+            const value = rawShortcuts[pluginId];
+            if (typeof value === 'boolean') cleanedShortcuts[pluginId] = value;
+          });
           fixture.state.settings = {
             ...fixture.state.settings,
             ...patch,
             paths: { ...fixture.state.settings.paths, ...patch.paths },
             pluginFormats: cleanedPluginFormats,
+            pluginDesktopShortcuts: cleanedShortcuts,
           };
           return snapshot();
         },
@@ -147,9 +158,13 @@ async function expectSeparatedControls(page: Page) {
         if (width > 1 && height > 1) overlaps.push(`${first.name} overlaps ${second.name}`);
       }
     }
-    return { overlaps, horizontalOverflow: document.documentElement.scrollWidth > innerWidth };
+    const detailOverflow = ['.plugin-detail', '.plugin-detail-body', '.plugin-update-notes']
+      .flatMap(selector => [...scope.querySelectorAll(selector)])
+      .filter(element => element.scrollWidth > element.clientWidth + 1)
+      .map(element => `${element.className} (${element.scrollWidth}>${element.clientWidth})`);
+    return { overlaps, horizontalOverflow: document.documentElement.scrollWidth > innerWidth, detailOverflow };
   });
-  expect(layout).toEqual({ overlaps: [], horizontalOverflow: false });
+  expect(layout).toEqual({ overlaps: [], horizontalOverflow: false, detailOverflow: [] });
 }
 
 for (const theme of ['Light', 'Dark', 'Cyberpunk']) {
@@ -389,9 +404,12 @@ test('supports grouping by plugin type, Installed/Not Installed subsections, CPU
   await expect(detailNotes).not.toContainText('---');
   await expect(detailNotes).not.toContainText('https://example.com');
 
-  await page.locator('.format-option input[type="checkbox"]').first().click();
-  await page.locator('.format-option input[type="checkbox"]').nth(1).click();
-  await expect(page.getByText('Select at least one format above to continue.')).toBeVisible();
+  await expect(page.locator('.plugin-detail .format-fieldset')).toHaveCount(0);
+  const bassCard = page.locator('.plugin-row[data-plugin-id="openBassSpace"]');
+  await bassCard.getByLabel('openBassSpace AU').click();
+  await bassCard.getByLabel('openBassSpace VST3').click();
+  await expect(bassCard.getByLabel('openBassSpace VST3')).toBeChecked();
+  await bassCard.getByRole('button', { name: 'Use global settings for openBassSpace' }).click();
 
   await page.getByRole('button', { name: 'Update to v1.4.0' }).click();
   const updateDialog = page.getByRole('dialog', { name: 'Update OpenVST Manager' });
@@ -586,40 +604,37 @@ test('keeps the right-side plugin description visible while scrolling through th
   await expectSeparatedControls(page);
 });
 
-test('allows selecting VST3, AU, and Standalone globally and overriding or removing formats per plugin', async ({ page }) => {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  const standaloneSelect = page.getByRole('combobox', { name: 'Standalone location' });
-  await expect(standaloneSelect).toBeVisible();
-  await standaloneSelect.selectOption('/Applications');
-  await expect(page.locator('#path-Standalone')).toHaveValue('/Applications');
-
-  const standaloneGlobal = page.locator('.settings-section').filter({ hasText: 'Install formats' }).getByLabel('Standalone (.app)');
-  await standaloneGlobal.click();
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
+test('allows selecting VST3, AU, and Standalone globally on the main list and overriding or removing formats per plugin card', async ({ page }) => {
+  const globalBar = page.getByRole('region', { name: 'Global install formats' });
+  await expect(globalBar).toBeVisible();
+  await globalBar.getByLabel('Global Standalone (.app)').click();
 
   const savedGlobal = await page.evaluate(() => window.__managerTest.state.settings.preferredFormats);
   expect(savedGlobal).toEqual(['VST3', 'AU', 'Standalone']);
 
-  // Navigate back to Library and customize openWallLimiter to VST3 only (no Standalone)
-  await page.getByRole('button', { name: 'All plugins', exact: true }).click();
-  await page.getByRole('button', { name: /^openWallLimiter\s+Mastering/ }).click();
+  // Customize openWallLimiter directly on its main card to VST3 only (no Standalone or AU)
+  const wallCard = page.locator('.plugin-row[data-plugin-id="openWallLimiter"]');
+  await wallCard.scrollIntoViewIfNeeded();
+  await expect(wallCard.locator('.plugin-row-format-scope')).toContainText('Global');
+  await expect(wallCard.getByLabel('openWallLimiter Standalone (.app)')).toBeChecked();
+
+  await wallCard.getByLabel('openWallLimiter Standalone (.app)').click();
+  await wallCard.getByLabel('openWallLimiter AU').click();
+  await expect(wallCard.locator('.plugin-row-format-scope')).toContainText('Custom');
+  await expect(wallCard.getByRole('button', { name: 'Use global settings for openWallLimiter' })).toBeVisible();
+  await expect(page.locator('.plugin-detail .format-fieldset')).toHaveCount(0);
+
+  // OpenAM-R2 follows global (VST3 + AU + Standalone) and installs all three
+  const r2Card = page.locator('.plugin-row[data-plugin-id="OpenAM-R2"]');
+  await r2Card.scrollIntoViewIfNeeded();
+  await expect(r2Card.locator('.plugin-row-format-scope')).toContainText('Global');
+  await expect(r2Card.getByLabel('OpenAM-R2 Standalone (.app)')).toBeChecked();
+  await r2Card.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).click();
   const detail = page.locator('.plugin-detail');
-  await expect(detail.locator('.format-fieldset-scope')).toContainText('Global');
-  await expect(detail.getByLabel('Standalone (.app)')).toBeChecked();
-
-  await detail.getByLabel('Standalone (.app)').click();
-  await detail.getByLabel('AU').click();
-  await expect(detail.locator('.format-fieldset-scope')).toContainText('Custom');
-  await expect(detail.getByRole('button', { name: 'Use global', exact: true })).toBeVisible();
-
-  // Switch to OpenAM-R2 (follows global: VST3 + AU + Standalone) and back to openWallLimiter (remembers Custom: VST3)
-  await page.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).scrollIntoViewIfNeeded();
-  await page.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).click();
-  await expect(detail.locator('.format-fieldset-scope')).toContainText('Global');
-  await expect(detail.getByLabel('Standalone (.app)')).toBeChecked();
   await detail.getByRole('button', { name: 'Install plugin', exact: true }).click();
   await expect(detail.getByRole('button', { name: 'Installed', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expectSeparatedControls(page);
 
   // Per-format removal on OpenAM-R2 removes Standalone while keeping VST3 and AU
   await detail.getByRole('button', { name: 'Remove OpenAM-R2 Standalone', exact: true }).click();
@@ -630,13 +645,85 @@ test('allows selecting VST3, AU, and Standalone globally and overriding or remov
   expect(r2Formats).toEqual(['VST3', 'AU']);
 
   // Verify openWallLimiter retained its per-plugin Custom override and can reset to Global
-  await page.getByRole('button', { name: /^openWallLimiter\s+Mastering/ }).scrollIntoViewIfNeeded();
-  await page.getByRole('button', { name: /^openWallLimiter\s+Mastering/ }).click();
-  await expect(detail.locator('.format-fieldset-scope')).toContainText('Custom');
-  await expect(detail.getByLabel('Standalone (.app)')).not.toBeChecked();
-  await detail.getByRole('button', { name: 'Use global', exact: true }).click();
-  await expect(detail.locator('.format-fieldset-scope')).toContainText('Global');
-  await expect(detail.getByLabel('Standalone (.app)')).toBeChecked();
-  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await wallCard.scrollIntoViewIfNeeded();
+  await expect(wallCard.locator('.plugin-row-format-scope')).toContainText('Custom');
+  await expect(wallCard.getByLabel('openWallLimiter Standalone (.app)')).not.toBeChecked();
+  await wallCard.getByRole('button', { name: 'Use global settings for openWallLimiter' }).click();
+  await expect(wallCard.locator('.plugin-row-format-scope')).toContainText('Global');
+  await expect(wallCard.getByLabel('openWallLimiter Standalone (.app)')).toBeChecked();
+
+  // Settings stays in sync with standalone path and global format selections
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const standaloneSelect = page.getByRole('combobox', { name: 'Standalone location' });
+  await expect(standaloneSelect).toBeVisible();
+  await standaloneSelect.selectOption('/Applications');
+  await expect(page.locator('#path-Standalone')).toHaveValue('/Applications');
+  await expect(page.locator('.settings-section').filter({ hasText: 'Install formats' }).getByLabel('Standalone (.app)')).toBeChecked();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
   await expectSeparatedControls(page);
+});
+
+test('supports Windows Desktop shortcuts globally and per plugin, removes detail horizontal scroll, and dark-themes Cyberpunk dropdowns', async ({ page }) => {
+  await page.evaluate(() => {
+    window.__managerTest.state.platform = 'win32';
+    window.__managerTest.state.arch = 'x64';
+    window.__managerTest.state.settings.preferredFormats = ['VST3'];
+    window.__managerTest.state.settings.paths = {
+      VST3: 'C:\\Program Files\\Common Files\\VST3',
+      Standalone: 'C:\\Users\\Test\\AppData\\Local\\Programs\\OpenVST Standalone',
+    };
+    window.__managerTest.state.plugins.forEach(plugin => {
+      plugin.formats = ['VST3', 'Standalone'];
+    });
+    const kicker = window.__managerTest.state.plugins.find(plugin => plugin.id === 'openKicker')!;
+    kicker.installed = [
+      { format: 'VST3', version: 'v1.0.0', path: 'C:\\Program Files\\Common Files\\VST3\\openKicker.vst3', managed: true, size: 8314034 },
+      { format: 'Standalone', version: 'v1.0.0', path: 'C:\\Users\\Test\\AppData\\Local\\Programs\\OpenVST Standalone\\openKicker.exe', managed: true, size: 8049152 },
+    ];
+  });
+  await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+
+  const globalBar = page.getByRole('region', { name: 'Global install formats' });
+  const globalShortcut = globalBar.getByLabel('Global desktop shortcuts');
+  await expect(globalShortcut).toBeDisabled();
+
+  await globalBar.getByLabel('Global Standalone (.exe)').click();
+  await expect(globalShortcut).toBeEnabled();
+  await globalShortcut.click();
+  expect(await page.evaluate(() => window.__managerTest.state.settings.createDesktopShortcuts)).toBe(true);
+
+  const kickerCard = page.locator('.plugin-row[data-plugin-id="openKicker"]');
+  const kickerShortcut = kickerCard.getByLabel('openKicker desktop shortcut');
+  await expect(kickerShortcut).toBeChecked();
+  await kickerShortcut.click();
+  await expect(kickerShortcut).not.toBeChecked();
+  await expect(kickerCard.locator('.plugin-row-format-scope')).toContainText('Custom');
+  expect(await page.evaluate(() => window.__managerTest.state.settings.pluginDesktopShortcuts)).toEqual({ openKicker: false });
+
+  await kickerCard.getByRole('button', { name: /^openKicker\s+Instrument/ }).click();
+  await page.getByRole('button', { name: 'Cyberpunk', exact: true }).click();
+
+  // Check zero horizontal overflow in detail card with 2 installed formats across desktop viewports
+  await page.setViewportSize({ width: 1220, height: 820 });
+  await expectSeparatedControls(page);
+  await page.setViewportSize({ width: 860, height: 620 });
+  await expectSeparatedControls(page);
+
+  // Verify Cyberpunk dropdown options have an explicit dark background (never white or transparent)
+  const optionColors = await page.evaluate(() => {
+    const selects = [...document.querySelectorAll('.category-select select, .release-select select')];
+    return selects.map(select => {
+      const option = select.querySelector('option:not(:checked)') ?? select.querySelector('option');
+      const selectStyle = getComputedStyle(select);
+      const optionStyle = option ? getComputedStyle(option) : null;
+      return {
+        colorScheme: selectStyle.colorScheme,
+        optionBg: optionStyle?.backgroundColor ?? '',
+      };
+    });
+  });
+  expect(optionColors.length).toBeGreaterThanOrEqual(4);
+  expect(optionColors.every(item => item.colorScheme.includes('dark'))).toBe(true);
+  expect(optionColors.every(item => ['rgb(18, 29, 49)', 'rgb(44, 40, 80)'].includes(item.optionBg))).toBe(true);
 });

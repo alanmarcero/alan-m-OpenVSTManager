@@ -11,7 +11,7 @@ OpenVST Manager and the plugins in its catalog are in beta. Prebuilt Windows x64
 ![OpenVST Manager library in Light theme](docs/screenshots/library.png)
 
 - Install VST3, Audio Units (macOS), and Standalone apps (`.exe` on Windows, `.app` on macOS, executable binaries on Linux) directly from public GitHub Releases.
-- Select which formats to install globally in Settings and override them on a plugin-by-plugin basis.
+- Select which formats to install (and Windows Desktop shortcuts for Standalone `.exe` builds) globally at the top of the plugin list or per plugin directly on each plugin card.
 - Browse plugins grouped by type (`Drum`, `Synth`, `FX`) with `Installed` and `Not Installed` sections, unpacked install sizes, and `1–10` bell-curve usage-based CPU grades (`1` lowest, `10` highest) with measured `48 kHz` / `64-sample` ASIO CPU percentages.
 - Install all available plugins, adopt unmanaged installs with Manage all plugins, update all installed plugins, or roll back to an older release.
 - Filter by plugin type or category, sort by CPU load, name, or update date, and search by plugin name, type, description, or legacy alias (such as `openMaster`, `openEDMKick`, `OpenAM01`, or `OpenNL3`).

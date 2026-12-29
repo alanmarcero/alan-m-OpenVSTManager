@@ -11,7 +11,7 @@ const pluginDir=path.join(temporary,'plugins');
 const standaloneDir=path.join(temporary,'standalone');
 await mkdir(pluginDir);
 await mkdir(standaloneDir);
-await writeFile(path.join(temporary,'settings.json'),JSON.stringify({includePrereleases:false,paths:{VST3:pluginDir,AU:path.join(temporary,'components'),Standalone:standaloneDir}}));
+await writeFile(path.join(temporary,'settings.json'),JSON.stringify({includePrereleases:false,paths:{VST3:pluginDir,AU:path.join(temporary,'components'),Standalone:standaloneDir},...(process.env.GITHUB_TOKEN?{githubToken:process.env.GITHUB_TOKEN}:{})}));
 const app=await electron.launch({args:[root],env:{...process.env,OPENVST_DATA_DIR:temporary},timeout:30000});
 try{
  const page=await app.firstWindow();

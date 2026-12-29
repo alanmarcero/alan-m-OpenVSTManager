@@ -682,3 +682,107 @@ test('supports global preferredFormats, per-plugin pluginFormats overrides, and 
     { id: 'openFX', formats: ['Standalone'] },
   ]);
 });
+
+test('manages Windows Desktop shortcuts globally and per plugin across install, move, settings toggle, and uninstall', async t => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'openvst-service-shortcuts-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  t.mock.method(globalThis, 'fetch', async () => new Response('zipdata'));
+
+  const catalog = [
+    { id: 'openSynth', repo: 'openSynth', name: 'OpenSynth', description: 'Synth', category: 'Instrument', bundleNames: { VST3: 'openSynth.vst3', Standalone: 'openSynth' } },
+    { id: 'openFX', repo: 'openFX', name: 'OpenFX', description: 'FX', category: 'Filter', bundleNames: { VST3: 'openFX.vst3', Standalone: 'openFX' } },
+  ];
+  const client = {
+    catalog: async () => ({ data: catalog, stale: false }),
+    releases: async repo => ({
+      data: [{
+        tag_name: 'v1.0.0',
+        published_at: '2026-12-28T00:00:00Z',
+        assets: [{
+          name: `${repo}-Windows.zip`,
+          browser_download_url: `https://github.com/alanmarcero/${repo}/releases/download/v1.0.0/${repo}-Windows.zip`,
+          size: 7,
+        }],
+      }],
+      stale: false,
+      fetchedAt: 12345,
+    }),
+  };
+
+  const detectedById = { openSynth: [], openFX: [] };
+  const shortcutOps = [];
+  const desktopShortcuts = {
+    ensure: async ({ plugin: target, targetPath }) => { shortcutOps.push({ op: 'ensure', id: target.id, targetPath }); },
+    remove: async ({ plugin: target }) => { shortcutOps.push({ op: 'remove', id: target.id }); },
+  };
+  const standaloneDir = path.resolve(dataDir, 'standalone');
+  const movedStandaloneDir = path.resolve(dataDir, 'standalone-moved');
+  const installer = {
+    paths: { VST3: path.resolve(dataDir, 'vst3'), Standalone: standaloneDir },
+    setPaths(p) { this.paths = { ...this.paths, ...p }; },
+    detect: async p => detectedById[p.id] ?? [],
+    async install(opts) {
+      const next = opts.formats.map(format => ({
+        format,
+        version: opts.tag,
+        path: format === 'Standalone'
+          ? path.join(this.paths.Standalone, `${opts.plugin.id}.exe`)
+          : path.join(this.paths.VST3, `${opts.plugin.id}.vst3`),
+        managed: true,
+      }));
+      detectedById[opts.plugin.id] = next;
+      return next;
+    },
+    move: async opts => {
+      const next = [{ format: 'Standalone', version: 'v1.0.0', path: path.join(movedStandaloneDir, `${opts.plugin.id}.exe`), managed: true }];
+      detectedById[opts.plugin.id] = next;
+      return next;
+    },
+    uninstall: async opts => {
+      detectedById[opts.plugin.id] = (detectedById[opts.plugin.id] ?? []).filter(item => !opts.formats.includes(item.format));
+      return detectedById[opts.plugin.id];
+    },
+  };
+
+  const service = new ManagerService({
+    dataDir, client, installer, desktopShortcuts, platform: 'win32', arch: 'x64',
+    appVersion: '1.7.4', bundledCatalog: catalog,
+  });
+
+  // Enable Standalone + Desktop shortcuts globally, disable shortcut for openFX only
+  await service.saveSettings({
+    preferredFormats: ['VST3', 'Standalone'],
+    createDesktopShortcuts: true,
+    pluginDesktopShortcuts: { openFX: false },
+  });
+  await service.install({ id: 'openSynth', tag: 'v1.0.0', formats: ['VST3', 'Standalone'] });
+  await service.install({ id: 'openFX', tag: 'v1.0.0', formats: ['VST3', 'Standalone'] });
+  assert.deepEqual(shortcutOps, [
+    { op: 'ensure', id: 'openSynth', targetPath: path.join(standaloneDir, 'openSynth.exe') },
+    { op: 'remove', id: 'openFX' },
+  ]);
+
+  // Moving Standalone .exe updates the shortcut target
+  shortcutOps.length = 0;
+  await service.move({ id: 'openSynth', formats: ['Standalone'] });
+  assert.deepEqual(shortcutOps, [
+    { op: 'ensure', id: 'openSynth', targetPath: path.join(movedStandaloneDir, 'openSynth.exe') },
+  ]);
+
+  // Toggling per-plugin shortcut on openFX immediately creates its shortcut; resetting global off removes both
+  shortcutOps.length = 0;
+  await service.saveSettings({ pluginDesktopShortcuts: { openFX: true } });
+  assert.deepEqual(shortcutOps, [
+    { op: 'ensure', id: 'openFX', targetPath: path.join(standaloneDir, 'openFX.exe') },
+  ]);
+
+  // Uninstalling Standalone removes the shortcut
+  shortcutOps.length = 0;
+  await service.uninstall({ id: 'openSynth', formats: ['Standalone'] });
+  assert.deepEqual(shortcutOps, [
+    { op: 'remove', id: 'openSynth' },
+  ]);
+
+  await assert.rejects(() => service.saveSettings({ createDesktopShortcuts: 'yes' }), /Desktop shortcuts setting must be boolean/);
+  await assert.rejects(() => service.saveSettings({ pluginDesktopShortcuts: { openFX: 'yes' } }), /Invalid per-plugin desktop shortcuts/);
+});

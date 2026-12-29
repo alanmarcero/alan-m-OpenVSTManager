@@ -21,8 +21,8 @@ async function mapWithConcurrency(items, limit, worker) {
 
 export class ManagerService {
   #githubToken = '';
-  constructor({dataDir,client,installer,platform=process.platform,arch=process.arch,appVersion,bundledCatalog,screenshotBaseUrl=null,tokenCipher=null,onProgress=()=>{}}) {
-    Object.assign(this,{dataDir,client,installer,platform,arch,appVersion,screenshotBaseUrl,tokenCipher,onProgress});
+  constructor({dataDir,client,installer,platform=process.platform,arch=process.arch,appVersion,bundledCatalog,screenshotBaseUrl=null,tokenCipher=null,desktopShortcuts=null,onProgress=()=>{}}) {
+    Object.assign(this,{dataDir,client,installer,platform,arch,appVersion,screenshotBaseUrl,tokenCipher,desktopShortcuts,onProgress});
     this.catalog=validateCatalog(bundledCatalog);this.bundledById=new Map(this.catalog.map(item=>[item.id,item]));this.releases=new Map();this.screenshots=new Map();this.settings=null;this.loaded=false;this.busy=false;
     this.appUpdate=null;
   }
@@ -47,6 +47,7 @@ export class ManagerService {
   }
   async #persistSettings(settings,token){
     const hasPluginFormats=Object.keys(settings.pluginFormats || {}).length>0;
+    const hasPluginDesktopShortcuts=Object.keys(settings.pluginDesktopShortcuts || {}).length>0;
     const diskSettings={
       includePrereleases:settings.includePrereleases,
       autoCheckAppUpdates:settings.autoCheckAppUpdates,
@@ -54,12 +55,42 @@ export class ManagerService {
       backupFolder:settings.backupFolder,
       preferredFormats:settings.preferredFormats,
       ...(hasPluginFormats ? {pluginFormats:settings.pluginFormats} : {}),
+      createDesktopShortcuts:Boolean(settings.createDesktopShortcuts),
+      ...(hasPluginDesktopShortcuts ? {pluginDesktopShortcuts:settings.pluginDesktopShortcuts} : {}),
     };
     if(token){
       if(!this.tokenCipher?.isAvailable?.())throw new Error('Secure credential storage is unavailable on this system.');
       diskSettings.githubTokenEncrypted=this.tokenCipher.encrypt(token);
     }
     await writeJSON(path.join(this.dataDir,'settings.json'),diskSettings);
+  }
+  #resolveDesiredFormats(plugin, settings){
+    const allowed=platformFormats(this.platform);
+    const supported=Object.keys(plugin.bundleNames).filter(f=>allowed.includes(f));
+    const perPlugin=(settings?.pluginFormats?.[plugin.id] ?? []).filter(f=>supported.includes(f));
+    const preferred=(settings?.preferredFormats ?? []).filter(f=>supported.includes(f));
+    if(perPlugin.length)return perPlugin;
+    if(preferred.length)return preferred;
+    if(supported.includes('VST3'))return ['VST3'];
+    return supported.slice(0, 1);
+  }
+  #wantsDesktopShortcut(pluginId, settings){
+    const override=settings?.pluginDesktopShortcuts?.[pluginId];
+    if(typeof override==='boolean')return override;
+    return Boolean(settings?.createDesktopShortcuts);
+  }
+  async #syncDesktopShortcut(plugin, installed, {removeIfDisabled=true}={}){
+    if(this.platform!=='win32' || !this.desktopShortcuts)return;
+    const standalone=installed.find(item=>item.format==='Standalone');
+    const wants=this.#wantsDesktopShortcut(plugin.id, this.settings);
+    if(standalone && wants){
+      await this.desktopShortcuts.ensure({plugin, targetPath:standalone.path})
+        .catch(error=>this.log(`${plugin.id}: desktop shortcut skipped (${error.message})`).catch(()=>{}));
+      return;
+    }
+    if(removeIfDisabled){
+      await this.desktopShortcuts.remove({plugin, targetPath:standalone?.path || null}).catch(()=>{});
+    }
   }
   #normalizePluginFormats(raw){
     if(!raw || typeof raw!=='object' || Array.isArray(raw))return {};
@@ -86,6 +117,12 @@ export class ManagerService {
       this.#githubToken=resolvedToken;
       if(this.client.setToken) this.client.setToken(resolvedToken);
       const defaultFormats=this.platform==='darwin'?['VST3','AU']:['VST3'];
+      const savedShortcuts={};
+      if(saved.pluginDesktopShortcuts && typeof saved.pluginDesktopShortcuts==='object' && !Array.isArray(saved.pluginDesktopShortcuts)){
+        Object.keys(saved.pluginDesktopShortcuts).forEach(pluginId=>{
+          if(typeof saved.pluginDesktopShortcuts[pluginId]==='boolean')savedShortcuts[pluginId]=saved.pluginDesktopShortcuts[pluginId];
+        });
+      }
       this.settings={
         includePrereleases:saved.includePrereleases ?? false,
         autoCheckAppUpdates:saved.autoCheckAppUpdates ?? true,
@@ -93,6 +130,8 @@ export class ManagerService {
         backupFolder:resolvedBackup,
         preferredFormats:Array.isArray(saved.preferredFormats) ? saved.preferredFormats : defaultFormats,
         pluginFormats:this.#normalizePluginFormats(saved.pluginFormats),
+        createDesktopShortcuts:saved.createDesktopShortcuts ?? false,
+        pluginDesktopShortcuts:savedShortcuts,
         hasGithubToken:Boolean(resolvedToken),
       };
       if(migratedLegacy){
@@ -261,6 +300,15 @@ export class ManagerService {
         if(!Array.isArray(value) || value.some(f=>!FORMATS.includes(f)) || new Set(value).size!==value.length)throw new Error('Invalid per-plugin formats.');
       });
     }
+    if(patch.createDesktopShortcuts!==undefined && typeof patch.createDesktopShortcuts!=='boolean')throw new Error('Desktop shortcuts setting must be boolean.');
+    if(patch.pluginDesktopShortcuts!==undefined){
+      if(!patch.pluginDesktopShortcuts || typeof patch.pluginDesktopShortcuts!=='object' || Array.isArray(patch.pluginDesktopShortcuts))throw new Error('Invalid per-plugin desktop shortcuts.');
+      Object.keys(patch.pluginDesktopShortcuts).forEach(pluginId=>{
+        if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(pluginId) || pluginId.includes('..'))throw new Error('Invalid per-plugin desktop shortcuts.');
+        const value=patch.pluginDesktopShortcuts[pluginId];
+        if(value!==null && typeof value!=='boolean')throw new Error('Invalid per-plugin desktop shortcuts.');
+      });
+    }
     if(patch.paths!==undefined){
       if(!patch.paths || typeof patch.paths!=='object' || Array.isArray(patch.paths))throw new Error('Invalid plugin folders.');
       Object.keys(patch.paths).forEach(format=>{
@@ -279,6 +327,14 @@ export class ManagerService {
     const nextToken=patch.githubToken!==undefined?patch.githubToken.trim():this.#githubToken;
     const normalizedPatchFormats=this.#normalizePluginFormats(patch.pluginFormats);
     const nextPluginFormats=patch.pluginFormats!==undefined ? normalizedPatchFormats : this.settings.pluginFormats;
+    const cleanedPatchShortcuts={};
+    if(patch.pluginDesktopShortcuts && typeof patch.pluginDesktopShortcuts==='object' && !Array.isArray(patch.pluginDesktopShortcuts)){
+      Object.keys(patch.pluginDesktopShortcuts).forEach(pluginId=>{
+        if(typeof patch.pluginDesktopShortcuts[pluginId]==='boolean')cleanedPatchShortcuts[pluginId]=patch.pluginDesktopShortcuts[pluginId];
+      });
+    }
+    const nextPluginShortcuts=patch.pluginDesktopShortcuts!==undefined ? cleanedPatchShortcuts : this.settings.pluginDesktopShortcuts;
+    const previousSettings=this.settings;
     const next={
       includePrereleases:patch.includePrereleases ?? this.settings.includePrereleases,
       autoCheckAppUpdates:patch.autoCheckAppUpdates ?? this.settings.autoCheckAppUpdates,
@@ -286,6 +342,8 @@ export class ManagerService {
       backupFolder:nextBackupFolder,
       preferredFormats:patch.preferredFormats ?? this.settings.preferredFormats,
       pluginFormats:nextPluginFormats,
+      createDesktopShortcuts:patch.createDesktopShortcuts ?? this.settings.createDesktopShortcuts,
+      pluginDesktopShortcuts:nextPluginShortcuts,
       hasGithubToken:Boolean(nextToken),
     };
     this.installer.setPaths(next.paths);
@@ -303,6 +361,29 @@ export class ManagerService {
     const prereleaseChanged=next.includePrereleases!==this.settings.includePrereleases;
     this.#githubToken=nextToken;
     this.settings=next;
+    const shortcutsSettingTouched=patch.createDesktopShortcuts!==undefined
+      || patch.pluginDesktopShortcuts!==undefined
+      || patch.preferredFormats!==undefined
+      || patch.pluginFormats!==undefined;
+    if(this.platform==='win32' && this.desktopShortcuts && shortcutsSettingTouched){
+      await Promise.all(this.catalog.map(async plugin=>{
+        const prevActive=this.#wantsDesktopShortcut(plugin.id, previousSettings)
+          && this.#resolveDesiredFormats(plugin, previousSettings).includes('Standalone');
+        const nextActive=this.#wantsDesktopShortcut(plugin.id, next)
+          && this.#resolveDesiredFormats(plugin, next).includes('Standalone');
+        if(prevActive===nextActive)return;
+        const detected=await this.installer.detect(plugin);
+        const standalone=detected.find(item=>item.format==='Standalone');
+        if(nextActive && standalone){
+          await this.desktopShortcuts.ensure({plugin, targetPath:standalone.path})
+            .catch(error=>this.log(`${plugin.id}: desktop shortcut skipped (${error.message})`).catch(()=>{}));
+          return;
+        }
+        if(prevActive && !nextActive){
+          await this.desktopShortcuts.remove({plugin, targetPath:standalone?.path || null}).catch(()=>{});
+        }
+      }));
+    }
     if(this.loaded && tokenChanged){
       return this.refresh();
     }
@@ -380,7 +461,7 @@ export class ManagerService {
           onProgress: percent => this.progress(progressId, 'downloading', statusText.downloading, Math.round(basePercent + (percent * spanPercent) / 100)),
         });
         this.progress(progressId, 'installing', statusText.installing, Math.min(99, Math.round(basePercent + spanPercent * 0.9)));
-        await this.installer.install({
+        const detected=await this.installer.install({
           plugin,
           tag: release.tag,
           archivePath,
@@ -388,6 +469,9 @@ export class ManagerService {
           digest: asset.digest,
           overwrite: Boolean(overwrite),
         });
+        if(formats.includes('Standalone')){
+          await this.#syncDesktopShortcut(plugin, detected, {removeIfDisabled:true});
+        }
       }
     } finally {
       await rm(temporary, { recursive: true, force: true }).catch(() => {});
@@ -426,7 +510,10 @@ export class ManagerService {
     await this.getState();const plugin=this.selection(request);
     return this.operate(plugin.id,async()=>{
       this.progress(plugin.id,'moving','Moving to new folder');
-      await this.installer.move({plugin,formats:request.formats,overwrite:Boolean(request.overwrite)});
+      const detected=await this.installer.move({plugin,formats:request.formats,overwrite:Boolean(request.overwrite)});
+      if(request.formats.includes('Standalone')){
+        await this.#syncDesktopShortcut(plugin, detected, {removeIfDisabled:true});
+      }
     });
   }
   async moveAll(){
@@ -440,7 +527,10 @@ export class ManagerService {
         const formats=installed.filter(i=>i.managed).map(item=>item.format);
         if(formats.length){
           try{
-            await this.installer.move({plugin,formats,overwrite:true});
+            const detected=await this.installer.move({plugin,formats,overwrite:true});
+            if(formats.includes('Standalone')){
+              await this.#syncDesktopShortcut(plugin, detected, {removeIfDisabled:true});
+            }
           }catch(error){
             failures.push(`${plugin.name}: ${error.message}`);
             await this.log(`moveAll (${plugin.id}): ${error.message}`).catch(()=>{});
@@ -458,6 +548,9 @@ export class ManagerService {
     return this.operate(plugin.id,async()=>{
       this.progress(plugin.id,'removing','Removing files');
       await this.installer.uninstall({plugin,formats:request.formats,unmanaged:Boolean(request.unmanaged)});
+      if(this.platform==='win32' && this.desktopShortcuts && request.formats.includes('Standalone')){
+        await this.desktopShortcuts.remove({plugin}).catch(()=>{});
+      }
     });
   }
   async installAll(options = {}){
@@ -473,13 +566,7 @@ export class ManagerService {
         });
         const release = releases.find(r => r.assets.some(a => a.compatible));
         if (!release) continue;
-        const allowed = platformFormats(this.platform);
-        const supported = Object.keys(plugin.bundleNames).filter(f => allowed.includes(f));
-        const perPlugin = (this.settings?.pluginFormats?.[plugin.id] ?? []).filter(f => supported.includes(f));
-        const preferred = (this.settings?.preferredFormats ?? []).filter(f => supported.includes(f));
-        const fallbackFormats = supported.includes('VST3') ? ['VST3'] : supported.slice(0, 1);
-        const baseDesired = perPlugin.length ? perPlugin : preferred;
-        const resolvedDesired = baseDesired.length ? baseDesired : fallbackFormats;
+        const resolvedDesired = this.#resolveDesiredFormats(plugin, this.settings);
         const desired = resolvedDesired.filter(f => hasCompatibleAssetForFormat(release, f));
         const installedSet = new Set(installed.map(i => i.format));
         const missingDesired = desired.filter(f => !installedSet.has(f));
@@ -646,6 +733,9 @@ export class ManagerService {
               formats,
               unmanaged: Boolean(options.unmanaged ?? true),
             });
+            if (this.platform === 'win32' && this.desktopShortcuts && formats.includes('Standalone')) {
+              await this.desktopShortcuts.remove({ plugin }).catch(() => {});
+            }
           } catch (error) {
             failures.push(`${plugin.name}: ${error.message}`);
             await this.log(`uninstallAll (${plugin.id}): ${error.message}`).catch(() => {});

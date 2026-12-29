@@ -44,6 +44,11 @@ const STANDALONE_LABELS: Record<string, string> = {
   darwin: 'Standalone (.app)',
   linux: 'Standalone',
 };
+const PLATFORM_FORMATS: Record<string, PluginFormat[]> = {
+  darwin: ['VST3', 'AU', 'Standalone'],
+  win32: ['VST3', 'Standalone'],
+  linux: ['VST3', 'Standalone'],
+};
 const FORMAT_ARIA_NAMES: Record<PluginFormat, string> = {
   VST3: 'VST3',
   AU: 'Audio Units',
@@ -348,6 +353,27 @@ export function App() {
   const orderedVisible = pluginGroups.flatMap(group => [...group.installed, ...group.notInstalled]);
   const rowIndexById = new Map(orderedVisible.map((plugin, idx) => [plugin.id, idx]));
   const selected = orderedVisible.find(plugin => plugin.id === selectedId) ?? orderedVisible[0];
+  const platformFormatList = PLATFORM_FORMATS[state?.platform ?? 'linux'] ?? PLATFORM_FORMATS.linux;
+  const savedPreferredFormats = (state?.settings.preferredFormats ?? ['VST3']).filter(format => platformFormatList.includes(format));
+  const defaultGlobalFormat = platformFormatList.slice(0, 1);
+  const effectiveGlobalFormats = savedPreferredFormats.length > 0 ? savedPreferredFormats : defaultGlobalFormat;
+  const isWindows = state?.platform === 'win32';
+  const globalStandaloneSelected = effectiveGlobalFormats.includes('Standalone');
+  const globalDesktopShortcuts = Boolean(state?.settings.createDesktopShortcuts);
+  const shortcutOverrideMap = isWindows ? (state?.settings.pluginDesktopShortcuts ?? {}) : {};
+  const customOverrideCount = new Set([
+    ...Object.keys(state?.settings.pluginFormats ?? {}),
+    ...Object.keys(shortcutOverrideMap),
+  ]).size;
+  const activeSettings = state?.settings;
+  const missingFormatPlugins = plugins.filter(plugin => {
+    if (!activeSettings || plugin.installed.length === 0) return false;
+    const release = latestAvailableRelease(plugin);
+    if (!release) return false;
+    const installedFormats = plugin.installed.map(item => item.format);
+    const desired = resolveDesiredFormats(plugin, activeSettings).filter(format => releaseSupportsFormat(release, format));
+    return desired.some(format => !installedFormats.includes(format));
+  });
   const showRowNotes = view === 'updates' || view === 'installed';
   const updatesWithNotes = showRowNotes
     ? orderedVisible.filter(plugin => releaseNoteTargets({
@@ -367,6 +393,78 @@ export function App() {
   const viewTitle = { library: 'Library', installed: 'Installed', updates: 'Updates', settings: 'Settings' }[view];
 
   const navigate = (next: View) => { setView(next); setQuery(''); setTypeFilter('all'); setCategory('All categories'); };
+  const saveFormatPatch = (patch: Partial<Settings>) => {
+    if (!manager || operationLock.current) return;
+    void manager.saveSettings(patch).then(next => {
+      if (!operationLock.current) setState(next);
+    }).catch(error => {
+      setNotice({ kind: 'error', message: errorMessage(error) });
+    });
+  };
+  const toggleGlobalFormat = (format: PluginFormat) => {
+    const withoutFormat = effectiveGlobalFormats.filter(item => item !== format);
+    const withFormat = platformFormatList.filter(item => effectiveGlobalFormats.includes(item) || item === format);
+    const nextFormats = effectiveGlobalFormats.includes(format) ? withoutFormat : withFormat;
+    if (nextFormats.length === 0) return;
+    saveFormatPatch({ preferredFormats: nextFormats });
+  };
+  const toggleGlobalDesktopShortcuts = () => {
+    saveFormatPatch({ createDesktopShortcuts: !globalDesktopShortcuts });
+  };
+  const resetAllCustomOverrides = () => {
+    const patch: Partial<Settings> = isWindows
+      ? { pluginFormats: {}, pluginDesktopShortcuts: {} }
+      : { pluginFormats: {} };
+    saveFormatPatch(patch);
+  };
+  const togglePluginFormat = (plugin: Plugin, format: PluginFormat) => {
+    if (!state) return;
+    const current = resolveDesiredFormats(plugin, state.settings);
+    const withoutFormat = current.filter(item => item !== format);
+    const withFormat = plugin.formats.filter(item => current.includes(item) || item === format);
+    const nextFormats = current.includes(format) ? withoutFormat : withFormat;
+    if (nextFormats.length === 0) return;
+    const nextMap: Record<string, PluginFormat[]> = { ...(state.settings.pluginFormats ?? {}), [plugin.id]: nextFormats };
+    saveFormatPatch({ pluginFormats: nextMap });
+  };
+  const togglePluginDesktopShortcut = (pluginId: string, nextValue: boolean) => {
+    if (!state) return;
+    const nextMap: Record<string, boolean> = { ...(state.settings.pluginDesktopShortcuts ?? {}), [pluginId]: nextValue };
+    saveFormatPatch({ pluginDesktopShortcuts: nextMap });
+  };
+  const resetPluginOverrides = (pluginId: string) => {
+    if (!state) return;
+    const nextFormats: Record<string, PluginFormat[]> = { ...(state.settings.pluginFormats ?? {}) };
+    delete nextFormats[pluginId];
+    const nextShortcuts: Record<string, boolean> = { ...(state.settings.pluginDesktopShortcuts ?? {}) };
+    delete nextShortcuts[pluginId];
+    const patch: Partial<Settings> = isWindows
+      ? { pluginFormats: nextFormats, pluginDesktopShortcuts: nextShortcuts }
+      : { pluginFormats: nextFormats };
+    saveFormatPatch(patch);
+  };
+  const installMissingFormats = async () => {
+    if (!manager || !state || missingFormatPlugins.length === 0) return;
+    await operate('all', 'Installing missing formats', async () => {
+      if (manager.installAll) return await manager.installAll({ missingOnly: true });
+      return await missingFormatPlugins.reduce<Promise<ManagerState>>(async (previous, plugin, index) => {
+        const current = await previous;
+        const release = latestAvailableRelease(plugin);
+        if (!release) return current;
+        const installedFormats = plugin.installed.map(item => item.format);
+        const formatsToInstall = resolveDesiredFormats(plugin, state.settings)
+          .filter(format => releaseSupportsFormat(release, format) && !installedFormats.includes(format));
+        if (formatsToInstall.length === 0) return current;
+        setProgress({
+          id: plugin.id,
+          phase: 'installing',
+          message: `Installing ${plugin.name} (${index + 1} of ${missingFormatPlugins.length})`,
+          percent: Math.round((index / missingFormatPlugins.length) * 100),
+        });
+        return await manager.install({ id: plugin.id, tag: release.tag, formats: formatsToInstall, overwrite: true });
+      }, Promise.resolve(state));
+    }, 'Selected formats installed.');
+  };
   const installAll = async () => {
     if (!manager) return;
     const toInstall = plugins.filter(canInstallPlugin);
@@ -570,6 +668,71 @@ export function App() {
                   {orderedVisible.length > 0 && (
                     <div className="library-layout">
                       <section className="plugin-list" aria-label="Plugin library">
+                        <section className="global-formats-bar" aria-label="Global install formats">
+                          <div className="global-formats-controls">
+                            <span className="global-formats-label">Global formats</span>
+                            <div className="global-format-options">
+                              {platformFormatList.map(format => {
+                                const standaloneLabel = STANDALONE_LABELS[state.platform] ?? 'Standalone';
+                                const formatLabel = format === 'Standalone' ? standaloneLabel : format;
+                                const isSelected = effectiveGlobalFormats.includes(format);
+                                return (
+                                  <label className={`format-chip ${isSelected ? 'checked' : ''}`} key={format}>
+                                    <input
+                                      type="checkbox"
+                                      checked={isSelected}
+                                      disabled={Boolean(busy)}
+                                      aria-label={`Global ${formatLabel}`}
+                                      onChange={() => toggleGlobalFormat(format)}
+                                    />
+                                    <span className="checkbox-mark">{isSelected && <Check size={10} strokeWidth={2.5} />}</span>
+                                    <span>{formatLabel}</span>
+                                  </label>
+                                );
+                              })}
+                              {isWindows && (
+                                <label
+                                  className={`format-chip shortcut-chip ${globalDesktopShortcuts && globalStandaloneSelected ? 'checked' : ''} ${globalStandaloneSelected ? '' : 'disabled-chip'}`}
+                                  title={globalStandaloneSelected ? 'Create Desktop shortcuts when installing Standalone (.exe)' : 'Select Standalone (.exe) to create Desktop shortcuts'}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={globalDesktopShortcuts && globalStandaloneSelected}
+                                    disabled={Boolean(busy) || !globalStandaloneSelected}
+                                    aria-label="Global desktop shortcuts"
+                                    onChange={toggleGlobalDesktopShortcuts}
+                                  />
+                                  <span className="checkbox-mark">{globalDesktopShortcuts && globalStandaloneSelected && <Check size={10} strokeWidth={2.5} />}</span>
+                                  <span>Desktop shortcuts</span>
+                                </label>
+                              )}
+                            </div>
+                          </div>
+                          {(customOverrideCount > 0 || missingFormatPlugins.length > 0) && (
+                            <div className="global-formats-actions">
+                              {customOverrideCount > 0 && (
+                                <button
+                                  type="button"
+                                  className="notes-toggle format-reset-button"
+                                  disabled={Boolean(busy)}
+                                  onClick={resetAllCustomOverrides}
+                                >
+                                  <RotateCcw size={11} />Reset custom ({customOverrideCount})
+                                </button>
+                              )}
+                              {missingFormatPlugins.length > 0 && (
+                                <button
+                                  type="button"
+                                  className="button button-secondary button-small"
+                                  disabled={Boolean(busy)}
+                                  onClick={() => void installMissingFormats()}
+                                >
+                                  <Download size={12} />Install missing ({missingFormatPlugins.length})
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </section>
                         <div className="list-heading">
                           <span>Plugin</span>
                           <span className="list-heading-right">
@@ -598,13 +761,18 @@ export function App() {
                                   <PluginRow
                                     key={plugin.id}
                                     plugin={plugin}
+                                    platform={state.platform}
+                                    settings={state.settings}
                                     selected={plugin.id === selected?.id}
                                     busy={busy}
                                     progress={progress}
                                     showUpdateNotes={showRowNotes}
                                     notesOpen={Boolean(expandedNotes[plugin.id])}
                                     onToggleNotes={() => setExpandedNotes(prev => ({ ...prev, [plugin.id]: !prev[plugin.id] }))}
-                                    onNavigateList={delta => { const idx = rowIndexById.get(plugin.id) ?? 0; const target = orderedVisible[idx + delta]; if (target) { setSelectedId(target.id); const rows = document.querySelectorAll<HTMLButtonElement>('.plugin-list .plugin-row'); rows[idx + delta]?.focus(); } }}
+                                    onToggleFormat={format => togglePluginFormat(plugin, format)}
+                                    onToggleDesktopShortcut={nextValue => togglePluginDesktopShortcut(plugin.id, nextValue)}
+                                    onResetOverrides={() => resetPluginOverrides(plugin.id)}
+                                    onNavigateList={delta => { const idx = rowIndexById.get(plugin.id) ?? 0; const target = orderedVisible[idx + delta]; if (target) { setSelectedId(target.id); const rows = document.querySelectorAll<HTMLButtonElement>('.plugin-list .plugin-row-select'); rows[idx + delta]?.focus(); } }}
                                     onSelect={() => setSelectedId(plugin.id)}
                                   />
                                 ))}
@@ -621,13 +789,18 @@ export function App() {
                                   <PluginRow
                                     key={plugin.id}
                                     plugin={plugin}
+                                    platform={state.platform}
+                                    settings={state.settings}
                                     selected={plugin.id === selected?.id}
                                     busy={busy}
                                     progress={progress}
                                     showUpdateNotes={showRowNotes}
                                     notesOpen={Boolean(expandedNotes[plugin.id])}
                                     onToggleNotes={() => setExpandedNotes(prev => ({ ...prev, [plugin.id]: !prev[plugin.id] }))}
-                                    onNavigateList={delta => { const idx = rowIndexById.get(plugin.id) ?? 0; const target = orderedVisible[idx + delta]; if (target) { setSelectedId(target.id); const rows = document.querySelectorAll<HTMLButtonElement>('.plugin-list .plugin-row'); rows[idx + delta]?.focus(); } }}
+                                    onToggleFormat={format => togglePluginFormat(plugin, format)}
+                                    onToggleDesktopShortcut={nextValue => togglePluginDesktopShortcut(plugin.id, nextValue)}
+                                    onResetOverrides={() => resetPluginOverrides(plugin.id)}
+                                    onNavigateList={delta => { const idx = rowIndexById.get(plugin.id) ?? 0; const target = orderedVisible[idx + delta]; if (target) { setSelectedId(target.id); const rows = document.querySelectorAll<HTMLButtonElement>('.plugin-list .plugin-row-select'); rows[idx + delta]?.focus(); } }}
                                     onSelect={() => setSelectedId(plugin.id)}
                                   />
                                 ))}
@@ -641,20 +814,13 @@ export function App() {
                         <PluginDetail
                           key={selected.id}
                           plugin={selected}
+                          formats={resolveDesiredFormats(selected, state.settings)}
                           state={state}
                           busy={busy}
                           progress={progress}
                           openExternal={openExternal}
                           onOpenFolder={manager.openFolder ? openFolder : undefined}
                           onNotice={setNotice}
-                          onSavePluginFormats={(pluginId, nextFormats) => {
-                            const nextMap: Record<string, PluginFormat[]> = { ...(state.settings.pluginFormats ?? {}) };
-                            if (nextFormats && nextFormats.length > 0) nextMap[pluginId] = nextFormats;
-                            if (!nextFormats || nextFormats.length === 0) delete nextMap[pluginId];
-                            void manager.saveSettings({ pluginFormats: nextMap }).then(next => {
-                              if (!operationLock.current) setState(next);
-                            }).catch(() => {});
-                          }}
                           install={(tag, formats, options) => operate(selected.id, 'Installing', () => manager.install({ id: selected.id, tag, formats, ...options }), `${selected.name} installed.`)}
                           uninstall={(formats, options) => operate(selected.id, 'Removing', () => manager.uninstall({ id: selected.id, formats, ...options }), `${selected.name} removed.`)}
                           move={(formats, options) => operate(selected.id, 'Moving', () => manager.move ? manager.move({ id: selected.id, formats, ...options }) : manager.install({ id: selected.id, tag: selected.releases[0]?.tag ?? '', formats, ...options }), `${selected.name} moved.`)}
@@ -680,11 +846,20 @@ export function App() {
   </div>;
 }
 
-function PluginRow({ plugin, selected, busy, progress, showUpdateNotes = false, notesOpen = false, onToggleNotes, onNavigateList, onSelect }: {
-  plugin: Plugin; selected: boolean; busy: Busy; progress: Progress | null;
+function PluginRow({ plugin, platform, settings, selected, busy, progress, showUpdateNotes = false, notesOpen = false, onToggleNotes, onToggleFormat, onToggleDesktopShortcut, onResetOverrides, onNavigateList, onSelect }: {
+  plugin: Plugin; platform: string; settings: Settings; selected: boolean; busy: Busy; progress: Progress | null;
   showUpdateNotes?: boolean; notesOpen?: boolean;
-  onToggleNotes?: () => void; onNavigateList?: (delta: number) => void; onSelect: () => void;
+  onToggleNotes?: () => void; onToggleFormat: (format: PluginFormat) => void;
+  onToggleDesktopShortcut: (nextValue: boolean) => void; onResetOverrides: () => void;
+  onNavigateList?: (delta: number) => void; onSelect: () => void;
 }) {
+  const activeFormats = resolveDesiredFormats(plugin, settings);
+  const savedFormatsOverride = (settings.pluginFormats?.[plugin.id] ?? []).filter(format => plugin.formats.includes(format));
+  const shortcutOverride = settings.pluginDesktopShortcuts?.[plugin.id];
+  const isWindows = platform === 'win32';
+  const hasCustomOverride = savedFormatsOverride.length > 0 || (isWindows && typeof shortcutOverride === 'boolean');
+  const globalShortcut = Boolean(settings.createDesktopShortcuts);
+  const desktopShortcut = typeof shortcutOverride === 'boolean' ? shortcutOverride : globalShortcut;
   const update = hasUpdate(plugin);
   const installed = plugin.installed.length > 0;
   const latestRelease = latestAvailableRelease(plugin);
@@ -717,22 +892,87 @@ function PluginRow({ plugin, selected, busy, progress, showUpdateNotes = false, 
   const cpuTier = plugin.cpuGrade ? (CPU_TIER_BY_GRADE[plugin.cpuGrade] ?? 'mid') : 'mid';
   const cpuPercentLabel = formatCpuPercent(plugin.cpuPercent);
   const cpuTitleSuffix = cpuPercentLabel ? ` · ${cpuPercentLabel}` : '';
-  const sizeLabel = formatBytes(resolveInstallBytes(plugin));
+  const sizeLabel = formatBytes(resolveInstallBytes(plugin, release, activeFormats));
+  const standaloneLabel = STANDALONE_LABELS[platform] ?? 'Standalone';
+  const standaloneSelected = activeFormats.includes('Standalone');
+  const shortcutChecked = standaloneSelected && desktopShortcut;
+  const shortcutTitle = standaloneSelected
+    ? `Create Desktop shortcut for ${plugin.name}.exe`
+    : 'Select Standalone (.exe) to create a Desktop shortcut';
+  const installedByFormat = new Map(plugin.installed.map(item => [item.format, item]));
+  const availableStatusText = isAvailable(release) ? 'Available' : 'Source available';
+  const fallbackStatusText = plugin.error && !release ? 'Release unavailable' : availableStatusText;
   return <>
-  <button
-    className={`plugin-row ${selected ? 'selected' : ''}`}
-    onClick={onSelect}
-    onKeyDown={event => {
-      if (event.key === 'ArrowDown') { event.preventDefault(); onNavigateList?.(1); return; }
-      if (event.key === 'ArrowUp') { event.preventDefault(); onNavigateList?.(-1); }
-    }}
-    aria-pressed={selected}
-  >
-    <PluginGlyph id={plugin.id} />
-    <span className="plugin-row-copy"><span className="plugin-name">{plugin.name}</span><span className="plugin-meta-row"><span className="plugin-category">{plugin.category}</span><span className="plugin-type-pill">{PLUGIN_TYPE_LABELS[resolvedType]}</span>{plugin.cpuGrade !== undefined && <span className={`cpu-badge cpu-${cpuTier}`} title={`Usage CPU load: ${plugin.cpuGrade} of 10 (${CPU_TIER_LABELS[cpuTier]}${cpuTitleSuffix})`}>CPU {plugin.cpuGrade}/10</span>}{sizeLabel && <span className="plugin-size">{sizeLabel}</span>}</span>{updateSummary && <span className="plugin-update-summary">{updateSummary}</span>}</span>
-    <span className="plugin-row-status"><span className="plugin-version">{versionText}</span><span className={`status-label ${update ? 'status-update' : installed ? 'status-installed' : ''}`}>{isWorking ? <><LoaderCircle size={11} className="spin" />{workingAction}</> : update ? <><span className="status-dot" />Update available</> : installed ? <><Check size={12} />Installed</> : plugin.error && !release ? 'Release unavailable' : isAvailable(release) ? plugin.formats.join(' / ') : 'Source available'}</span></span>
-    <ChevronRight className="row-chevron" size={14} />
-  </button>
+  <div className={`plugin-row ${selected ? 'selected' : ''}`} data-plugin-id={plugin.id}>
+    <button
+      type="button"
+      className="plugin-row-select"
+      onClick={onSelect}
+      onKeyDown={event => {
+        if (event.key === 'ArrowDown') { event.preventDefault(); onNavigateList?.(1); return; }
+        if (event.key === 'ArrowUp') { event.preventDefault(); onNavigateList?.(-1); }
+      }}
+      aria-pressed={selected}
+    >
+      <PluginGlyph id={plugin.id} />
+      <span className="plugin-row-copy"><span className="plugin-name">{plugin.name}</span><span className="plugin-meta-row"><span className="plugin-category">{plugin.category}</span><span className="plugin-type-pill">{PLUGIN_TYPE_LABELS[resolvedType]}</span>{plugin.cpuGrade !== undefined && <span className={`cpu-badge cpu-${cpuTier}`} title={`Usage CPU load: ${plugin.cpuGrade} of 10 (${CPU_TIER_LABELS[cpuTier]}${cpuTitleSuffix})`}>CPU {plugin.cpuGrade}/10</span>}{sizeLabel && <span className="plugin-size">{sizeLabel}</span>}</span>{updateSummary && <span className="plugin-update-summary">{updateSummary}</span>}</span>
+      <span className="plugin-row-status"><span className="plugin-version">{versionText}</span><span className={`status-label ${update ? 'status-update' : installed ? 'status-installed' : ''}`}>{isWorking ? <><LoaderCircle size={11} className="spin" />{workingAction}</> : update ? <><span className="status-dot" />Update available</> : installed ? <><Check size={12} />Installed</> : fallbackStatusText}</span></span>
+      <ChevronRight className="row-chevron" size={14} />
+    </button>
+    <div className="plugin-row-formats" aria-label={`${plugin.name} install formats`}>
+      {plugin.formats.map(format => {
+        const formatLabel = format === 'Standalone' ? standaloneLabel : format;
+        const isSelected = activeFormats.includes(format);
+        const installedItem = installedByFormat.get(format);
+        const installedVersion = formatVersion(installedItem?.version ?? '');
+        const versionSegment = installedVersion ? `v${installedVersion} ` : '';
+        const installedHint = installedItem ? `${formatLabel} ${versionSegment}installed` : '';
+        return (
+          <label className={`format-chip ${isSelected ? 'checked' : ''} ${installedItem ? 'installed-chip' : ''}`} key={format} title={installedHint || undefined}>
+            <input
+              type="checkbox"
+              checked={isSelected}
+              disabled={Boolean(busy)}
+              aria-label={`${plugin.name} ${formatLabel}`}
+              onChange={() => onToggleFormat(format)}
+            />
+            <span className="checkbox-mark">{isSelected && <Check size={10} strokeWidth={2.5} />}</span>
+            <span>{formatLabel}</span>
+            {installedItem && <span className="format-installed-dot" aria-hidden="true" />}
+          </label>
+        );
+      })}
+      {isWindows && (
+        <label className={`format-chip shortcut-chip ${shortcutChecked ? 'checked' : ''} ${standaloneSelected ? '' : 'disabled-chip'}`} title={shortcutTitle}>
+          <input
+            type="checkbox"
+            checked={shortcutChecked}
+            disabled={Boolean(busy) || !standaloneSelected}
+            aria-label={`${plugin.name} desktop shortcut`}
+            onChange={() => onToggleDesktopShortcut(!desktopShortcut)}
+          />
+          <span className="checkbox-mark">{shortcutChecked && <Check size={10} strokeWidth={2.5} />}</span>
+          <span>Desktop shortcut</span>
+        </label>
+      )}
+      <span className="plugin-row-format-scope">
+        <span className={`path-badge ${hasCustomOverride ? 'badge-custom' : 'badge-default'}`}>
+          {hasCustomOverride ? 'Custom' : 'Global'}
+        </span>
+        {hasCustomOverride && (
+          <button
+            type="button"
+            className="notes-toggle format-reset-button"
+            disabled={Boolean(busy)}
+            aria-label={`Use global settings for ${plugin.name}`}
+            onClick={onResetOverrides}
+          >
+            Use global
+          </button>
+        )}
+      </span>
+    </div>
+  </div>
   {hasNotes && notesRelease && <div className="plugin-row-notes">
     <button type="button" className="notes-toggle" aria-expanded={notesOpen} aria-controls={notesId} onClick={onToggleNotes}>
       <ChevronDown size={13} className={notesOpen ? 'notes-toggle-open' : ''} aria-hidden="true" />
@@ -750,26 +990,17 @@ function PluginRow({ plugin, selected, busy, progress, showUpdateNotes = false, 
   </>;
 }
 
-function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolder, onNotice, onSavePluginFormats, install, uninstall, move }: {
-  plugin: Plugin; state: ManagerState; busy: Busy; progress: Progress | null;
+function PluginDetail({ plugin, formats, state, busy, progress, openExternal, onOpenFolder, onNotice, install, uninstall, move }: {
+  plugin: Plugin; formats: PluginFormat[]; state: ManagerState; busy: Busy; progress: Progress | null;
   openExternal: (url: string) => Promise<void>;
   onOpenFolder?: (folder: string) => Promise<void>;
   onNotice?: (notice: Notice) => void;
-  onSavePluginFormats?: (pluginId: string, nextFormats: PluginFormat[] | null) => void;
   install: (tag: string, formats: PluginFormat[], options?: { overwrite?: boolean }) => Promise<boolean>;
   uninstall: (formats: PluginFormat[], options?: { unmanaged?: boolean }) => Promise<boolean>;
   move?: (formats: PluginFormat[], options?: { overwrite?: boolean }) => Promise<boolean>;
 }) {
   const latestPreferredTag = (latestAvailableRelease(plugin) ?? plugin.releases[0])?.tag ?? '';
   const [tag, setTag] = useState(latestPreferredTag);
-  const savedPluginOverride = (state.settings.pluginFormats?.[plugin.id] ?? []).filter(f => plugin.formats.includes(f));
-  const [hasCustomFormats, setHasCustomFormats] = useState(savedPluginOverride.length > 0);
-  const [formats, setFormats] = useState<PluginFormat[]>(() => {
-    if (savedPluginOverride.length > 0) return savedPluginOverride;
-    const detected = plugin.installed.map(item => item.format).filter(f => plugin.formats.includes(f));
-    if (detected.length) return [...new Set(detected)];
-    return resolveDesiredFormats(plugin, state.settings);
-  });
   const [removeTargets, setRemoveTargets] = useState<PluginFormat[] | null>(null);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [showScreenshotModal, setShowScreenshotModal] = useState(false);
@@ -825,24 +1056,6 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
           : managed.length
             ? 'Install version'
             : 'Install plugin';
-
-  const toggleFormat = (format: PluginFormat) => {
-    const withoutFormat = formats.filter(item => item !== format);
-    const withFormat = [...formats, format];
-    const next = formats.includes(format) ? withoutFormat : withFormat;
-    setFormats(next);
-    if (next.length > 0) {
-      setHasCustomFormats(true);
-      onSavePluginFormats?.(plugin.id, next);
-    }
-  };
-
-  const resetFormatsToGlobal = () => {
-    const globalFormats = resolveDesiredFormats(plugin, { ...state.settings, pluginFormats: {} });
-    setHasCustomFormats(false);
-    setFormats(globalFormats);
-    onSavePluginFormats?.(plugin.id, null);
-  };
 
   const handleInstallClick = () => {
     if (!release) return;
@@ -956,38 +1169,6 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
     })}
     <div className="version-label"><label htmlFor={`release-${plugin.id}`}>Release</label>{releaseMeta && <span>{releaseMeta}</span>}</div>
     <div className="release-select"><select id={`release-${plugin.id}`} value={release?.tag ?? ''} onChange={event => setTag(event.target.value)} disabled={!plugin.releases.length || Boolean(busy)}>{plugin.releases.length ? plugin.releases.map((item, index) => <option key={item.tag} value={item.tag}>Version {formatVersion(item.tag)}{item.prerelease ? ' (pre-release)' : index === 0 ? ' (latest)' : ''}</option>) : <option value="">No releases yet</option>}</select><ChevronDown size={15} /></div>
-    <fieldset className="format-fieldset" disabled={Boolean(busy) || !available}>
-      <legend>Plugin formats</legend>
-      <span className="format-fieldset-scope">
-        <span className={`path-badge ${hasCustomFormats ? 'badge-custom' : 'badge-default'}`}>
-          {hasCustomFormats ? 'Custom' : 'Global'}
-        </span>
-        {hasCustomFormats && (
-          <button
-            type="button"
-            className="notes-toggle format-reset-button"
-            disabled={Boolean(busy)}
-            onClick={resetFormatsToGlobal}
-          >
-            Use global
-          </button>
-        )}
-      </span>
-      <div className="format-options">
-        {plugin.formats.map(format => {
-          const formatLabel = format === 'Standalone' ? (STANDALONE_LABELS[state.platform] ?? 'Standalone') : format;
-          const isSelected = formats.includes(format);
-          return (
-            <label className={`format-option ${isSelected ? 'checked' : ''}`} key={format}>
-              <input type="checkbox" checked={isSelected} onChange={() => toggleFormat(format)} />
-              <span className="checkbox-mark">{isSelected && <Check size={11} strokeWidth={2.4} />}</span>
-              <span>{formatLabel}</span>
-            </label>
-          );
-        })}
-      </div>
-      {available && formats.length === 0 && <p className="inline-hint">Select at least one format above to continue.</p>}
-    </fieldset>
     {available ? (
       <div className="install-actions">
         <button className="button button-primary install-button" disabled={Boolean(busy) || formats.length === 0 || sameVersion} onClick={handleInstallClick}>
@@ -1226,7 +1407,8 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
       : trimmed.startsWith('/');
   };
 
-  const formats: PluginFormat[] = state.platform === 'darwin' ? ['VST3', 'AU', 'Standalone'] : ['VST3', 'Standalone'];
+  const formats = PLATFORM_FORMATS[state.platform] ?? PLATFORM_FORMATS.linux;
+  const isWindows = state.platform === 'win32';
   const platformFallbacks = FALLBACK_PATHS_BY_PLATFORM[state.platform] ?? FALLBACK_PATHS_BY_PLATFORM.linux;
   const resolveSavedPath = (format: PluginFormat) =>
     state.settings.paths?.[format] || state.defaultPaths?.[format] || platformFallbacks[format];
@@ -1288,6 +1470,8 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
     backupFolder: state.settings.backupFolder || state.defaultBackupFolder || '',
     preferredFormats: Array.isArray(state.settings.preferredFormats) ? [...state.settings.preferredFormats] : (state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3']),
     pluginFormats: { ...(state.settings.pluginFormats ?? {}) },
+    createDesktopShortcuts: state.settings.createDesktopShortcuts ?? false,
+    pluginDesktopShortcuts: { ...(state.settings.pluginDesktopShortcuts ?? {}) },
     githubToken: '',
   }));
 
@@ -1305,10 +1489,14 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
     backupFolder: state.settings.backupFolder || state.defaultBackupFolder || '',
     preferredFormats: Array.isArray(state.settings.preferredFormats) ? [...state.settings.preferredFormats] : (state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3']),
     pluginFormats: { ...(state.settings.pluginFormats ?? {}) },
+    createDesktopShortcuts: state.settings.createDesktopShortcuts ?? false,
+    pluginDesktopShortcuts: { ...(state.settings.pluginDesktopShortcuts ?? {}) },
     githubToken: '',
   });
   const savedPluginFormatsJson = JSON.stringify(state.settings.pluginFormats ?? {});
   const draftPluginFormatsJson = JSON.stringify(draft.pluginFormats ?? {});
+  const savedPluginShortcutsJson = JSON.stringify(state.settings.pluginDesktopShortcuts ?? {});
+  const draftPluginShortcutsJson = JSON.stringify(draft.pluginDesktopShortcuts ?? {});
   const changed =
     draft.includePrereleases !== (state.settings.includePrereleases ?? false) ||
     draft.autoCheckAppUpdates !== (state.settings.autoCheckAppUpdates ?? true) ||
@@ -1316,6 +1504,8 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
     Boolean((draft.githubToken || '').trim()) ||
     clearGithubToken ||
     draftPluginFormatsJson !== savedPluginFormatsJson ||
+    draftPluginShortcutsJson !== savedPluginShortcutsJson ||
+    Boolean(draft.createDesktopShortcuts) !== Boolean(state.settings.createDesktopShortcuts) ||
     JSON.stringify(draft.preferredFormats) !== JSON.stringify(state.settings.preferredFormats ?? (state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3'])) ||
     formats.some(format => (draft.paths[format] || '') !== resolveSavedPath(format));
 
@@ -1623,7 +1813,7 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
             </button>
           )}
         </div>
-        <p>Choose which formats are selected globally by default when installing. Individual plugins can also override these formats in their detail panel.</p>
+        <p>Choose which formats are selected globally by default when installing. You can also toggle global and per-plugin formats directly on the main plugin list.</p>
         <div className="format-options">
           {formats.map(format => {
             const optionLabels: Record<PluginFormat, string> = {
@@ -1654,20 +1844,42 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
               </label>
             );
           })}
+          {isWindows && (() => {
+            const draftStandaloneSelected = draft.preferredFormats.includes('Standalone');
+            const draftShortcutChecked = Boolean(draft.createDesktopShortcuts) && draftStandaloneSelected;
+            return (
+              <label className={`format-option ${draftShortcutChecked ? 'checked' : ''} ${draftStandaloneSelected ? '' : 'disabled-chip'}`}>
+                <input
+                  type="checkbox"
+                  checked={draftShortcutChecked}
+                  disabled={Boolean(busy) || !draftStandaloneSelected}
+                  onChange={() => setDraft(current => ({ ...current, createDesktopShortcuts: !current.createDesktopShortcuts }))}
+                />
+                <span className="checkbox-mark">
+                  {draftShortcutChecked && <Check size={11} strokeWidth={2.4} />}
+                </span>
+                <span>Create Desktop shortcuts (.exe)</span>
+              </label>
+            );
+          })()}
         </div>
         {(() => {
-          const customFormatCount = Object.keys(draft.pluginFormats ?? {}).length;
+          const draftShortcutMap = isWindows ? (draft.pluginDesktopShortcuts ?? {}) : {};
+          const customFormatCount = new Set([
+            ...Object.keys(draft.pluginFormats ?? {}),
+            ...Object.keys(draftShortcutMap),
+          ]).size;
           if (customFormatCount === 0) return null;
           return (
             <div className="plugin-format-overrides-note">
               <span>
-                {customFormatCount} {customFormatCount === 1 ? 'plugin uses' : 'plugins use'} a custom per-plugin format selection.
+                {customFormatCount} {customFormatCount === 1 ? 'plugin uses' : 'plugins use'} custom per-plugin format settings.
               </span>
               <button
                 type="button"
                 className="button button-secondary button-small"
                 disabled={Boolean(busy)}
-                onClick={() => setDraft(current => ({ ...current, pluginFormats: {} }))}
+                onClick={() => setDraft(current => ({ ...current, pluginFormats: {}, ...(isWindows ? { pluginDesktopShortcuts: {} } : {}) }))}
               >
                 <RotateCcw size={12} />Reset all to global
               </button>
@@ -1875,11 +2087,16 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
                 }
               });
               const hasNextPaths = Object.keys(nextPaths).length > 0;
+              const shortcutPayload: Partial<Settings> = {
+                createDesktopShortcuts: Boolean(draft.createDesktopShortcuts),
+                pluginDesktopShortcuts: draft.pluginDesktopShortcuts,
+              };
               const payload: Partial<Settings> = {
                 includePrereleases: draft.includePrereleases,
                 autoCheckAppUpdates: draft.autoCheckAppUpdates,
                 preferredFormats: draft.preferredFormats,
                 pluginFormats: draft.pluginFormats,
+                ...(isWindows ? shortcutPayload : {}),
                 ...(hasNextPaths ? { paths: nextPaths } : {}),
                 backupFolder: (draft.backupFolder || '').trim(),
                 ...(trimmedToken ? { githubToken: trimmedToken } : clearGithubToken ? { githubToken: '' } : {}),
