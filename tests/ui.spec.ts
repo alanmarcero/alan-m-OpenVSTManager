@@ -873,8 +873,9 @@ test('supports per-group Desktop shortcuts (Synth-only), group install, Standalo
   await whatsNewDialog.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(whatsNewDialog).toHaveCount(0);
 
-  // Settings displays group desktop shortcuts and backup browser with delete
+  // Settings displays group Standalone, group desktop shortcuts, and backup browser with delete
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByLabel('Settings Synth Standalone')).toBeChecked();
   await expect(page.getByLabel('Settings Synth desktop shortcuts')).toBeChecked();
   await page.getByRole('button', { name: 'Show backups' }).click();
   await expect(page.getByText('openEDMFilter-v0.9.0')).toBeVisible();

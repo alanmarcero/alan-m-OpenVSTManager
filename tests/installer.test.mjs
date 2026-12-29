@@ -728,6 +728,21 @@ test('createDesktopShortcuts writes Linux .desktop launchers and removes only ma
   assert.equal(await shortcuts.remove({ plugin: namedPlugin, targetPath: binPath }), true);
   await assert.rejects(() => stat(shortcutPath));
 
+  // When iconCacheDir + readable icon exist, persists icon out of asar/AppImage mounts
+  const iconCacheDir = path.join(root, 'icon-cache');
+  await writeFile(iconPath, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const cachedShortcuts = createDesktopShortcuts({
+    platform: 'linux',
+    desktopDir,
+    iconCacheDir,
+    linuxIconPath: iconPath,
+  });
+  const cachedPath = await cachedShortcuts.ensure({ plugin: namedPlugin, targetPath: binPath });
+  const cachedText = await readFile(cachedPath, 'utf8');
+  const expectedCachedIcon = path.join(iconCacheDir, 'openvst-manager.png');
+  assert.equal(cachedText.includes(`Icon=${expectedCachedIcon}`), true);
+  assert.equal((await readFile(expectedCachedIcon)).length, 8);
+
   // macOS returns null
   assert.equal(createDesktopShortcuts({ platform: 'darwin', desktopDir }), null);
 });

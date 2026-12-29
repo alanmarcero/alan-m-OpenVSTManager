@@ -888,12 +888,21 @@ export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut
         }
         const resolvedTarget = path.resolve(targetPath);
         const shortcutPath = path.join(resolvedDesktop, `${rawName}.desktop`);
+        // Materialize bundled icons out of AppImage/asar mounts into a persistent user directory.
+        const defaultIcon = resolvedLinuxIcon.includes('.asar') ? 'audio-x-generic' : resolvedLinuxIcon;
+        const cachedIconTarget = resolvedIconDir && linuxIconArg && path.join(resolvedIconDir, 'openvst-manager.png');
+        const iconData = cachedIconTarget && await fs.readFile(resolvedLinuxIcon).catch(() => null);
+        if (cachedIconTarget && iconData?.length) {
+          await fs.mkdir(resolvedIconDir, { recursive: true });
+          await fs.writeFile(cachedIconTarget, iconData, { mode: 0o644 });
+        }
+        const iconValue = cachedIconTarget && iconData?.length ? cachedIconTarget : defaultIcon;
         const desktopEntry = [
           '[Desktop Entry]',
           'Type=Application',
           `Name=${rawName}`,
           `Exec="${resolvedTarget}"`,
-          `Icon=${resolvedLinuxIcon}`,
+          `Icon=${iconValue}`,
           'Terminal=false',
           'Categories=AudioVideo;Audio;',
           `X-OpenVSTManager-Plugin=${plugin.id}`,
