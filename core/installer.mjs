@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import semver from 'semver';
 import { extractArchive } from './archive.mjs';
@@ -544,13 +544,13 @@ export class Installer {
     return result;
   }
 
-  install({ plugin, tag, archivePath, formats, digest, overwrite = false }) {
+  install({ plugin, tag, archivePath, formats, digest, overwrite = false, skipDigest = false }) {
     return this.#serialize(async () => {
       this.#formats(plugin, formats);
       await this.#ensureRecovery(plugin);
       if (typeof tag !== 'string' || !tag.trim() || tag.length > 200) throw new Error('Invalid plugin version');
       const receipts = await this.#loadReceipts();
-      await verifyDigest(archivePath, digest);
+      if (!skipDigest) await verifyDigest(archivePath, digest);
       await fs.mkdir(this.dataDir, { recursive: true, mode: 0o700 });
       const stage = await fs.mkdtemp(path.join(this.dataDir, '.extract-'));
       try {
@@ -835,6 +835,26 @@ export class Installer {
       }
       throw error;
     }
+  }
+}
+
+export async function inspectArchiveFormats(archivePath, plugin, platform = process.platform) {
+  validatePlugin(plugin, platform);
+  const stage = await fs.mkdtemp(path.join(tmpdir(), 'openvst-inspect-'));
+  try {
+    await extractArchive(archivePath, stage);
+    const supported = platformFormats(platform).filter((format) => Boolean(plugin.bundleNames[format]));
+    const detections = await Promise.all(supported.map(async (format) => {
+      const candidates = await findBundles(stage, bundleNames(plugin, format, platform), format, platform);
+      if (candidates.length !== 1) return null;
+      const version = await detectBundleVersion(candidates[0], format);
+      return { format, version };
+    }));
+    const valid = detections.filter(Boolean);
+    const firstVersion = valid.find((item) => Boolean(item.version))?.version ?? null;
+    return { formats: valid.map((item) => item.format), version: firstVersion };
+  } finally {
+    await fs.rm(stage, { recursive: true, force: true }).catch(() => {});
   }
 }
 

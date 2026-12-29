@@ -19,7 +19,7 @@ try{
  await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
  await page.getByRole('button',{name:/open(Master|BassSpace) Mastering/}).waitFor({timeout:90000});
  await mkdir(path.join(root,'docs','screenshots'),{recursive:true});
- await page.screenshot({path:path.join(root,'docs','screenshots','library.png')});
+ await page.screenshot({path:path.join(root,'docs','screenshots','library.png'),animations:'disabled'});
  for(const theme of ['Dark','Cyberpunk']){
    await page.getByRole('button',{name:theme,exact:true}).click();
    await expect(page.getByRole('button',{name:theme,exact:true})).toHaveAttribute('aria-pressed','true');
@@ -59,7 +59,10 @@ try{
  await access(updated[0].path);
  const version=updated[0].version;
  await page.getByRole('button',{name:/^Installed/}).click();
- await page.screenshot({path:path.join(root,'docs','screenshots','installed.png')});
+ await expect(page.getByRole('button',{name:'Installed plugins',exact:true})).toHaveAttribute('aria-current','page');
+ const dismissToast=page.getByRole('button',{name:'Dismiss notification'});
+ if(await dismissToast.count())await dismissToast.click();
+ await page.screenshot({path:path.join(root,'docs','screenshots','installed.png'),animations:'disabled'});
  await page.getByRole('button',{name:/Remove/}).click();
  await page.getByRole('dialog').getByRole('button',{name:/Remove/}).click();
  await page.getByText(/open(Master|BassSpace) removed\./).waitFor({timeout:30000});

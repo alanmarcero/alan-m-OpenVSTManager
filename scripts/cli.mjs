@@ -15,7 +15,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {values,positionals}=parseArgs({allowPositionals:true,options:{format:{type:'string',default:'VST3'},type:{type:'string'},version:{type:'string'},'data-dir':{type:'string'},overwrite:{type:'boolean'},json:{type:'boolean'},help:{type:'boolean'}}});
 const [command='list',id,folder]=positionals;
 if(values.help){
-  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-all [--type drum|synth|fx] [--overwrite]\nmanage-all\nupdate-all [--type drum|synth|fx] [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\nshortcuts [global|drum|synth|fx] [on|off|default] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
+  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-file <plugin> <archive> [--overwrite]\ninstall-all [--type drum|synth|fx] [--overwrite]\nmanage-all\nupdate-all [--type drum|synth|fx] [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\ngroup-formats [drum|synth|fx] [VST3,AU,Standalone|default] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\nshortcuts [global|drum|synth|fx] [on|off|default] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
   process.exit(0);
 }
 const config=process.platform==='darwin'?path.join(homedir(),'Library','Application Support'):process.platform==='win32'?(process.env.APPDATA||path.join(homedir(),'AppData','Roaming')):(process.env.XDG_CONFIG_HOME||path.join(homedir(),'.config'));
@@ -38,6 +38,32 @@ try{
     const parsed=id?id.split(',').map(s=>s.trim()).filter(Boolean):null;
     const result=parsed?await manager.saveSettings({preferredFormats:parsed}):state;
     console.log(JSON.stringify(result.settings.preferredFormats,null,2));
+    process.exit(0);
+  }
+  if(command==='group-formats'){
+    const state=await manager.getState();
+    const scope=(id||'').toLowerCase();
+    if(!scope){
+      console.log(JSON.stringify(state.settings.groupFormats||{},null,2));
+      process.exit(0);
+    }
+    if(!['drum','synth','fx'].includes(scope))throw new Error('Choose drum, synth, or fx.');
+    const nextMap={...(state.settings.groupFormats||{})};
+    if(folder){
+      const reset=folder.toLowerCase()==='default';
+      if(reset)delete nextMap[scope];
+      if(!reset)nextMap[scope]=folder.split(',').map(s=>s.trim()).filter(Boolean);
+    }
+    const result=folder?await manager.saveSettings({groupFormats:nextMap}):state;
+    console.log(JSON.stringify(result.settings.groupFormats||{},null,2));
+    process.exit(0);
+  }
+  if(command==='install-file'){
+    const state=await manager.getState();
+    const plugin=findPlugin(state.plugins,id);
+    if(!plugin)throw new Error('Unknown plugin. Run list to see plugin IDs.');
+    if(!folder)throw new Error('Provide an archive path.');
+    await manager.installLocal({id:plugin.id,archivePath:path.resolve(folder),overwrite:Boolean(values.overwrite ?? true)});
     process.exit(0);
   }
   if(command==='plugin-formats'){

@@ -2,9 +2,9 @@ import {mkdtemp,mkdir,readdir,readFile,rm,appendFile,lstat,stat,writeFile} from 
 import path from 'node:path';
 import semver from 'semver';
 import {readJSON,writeJSON} from './storage.mjs';
-import {FORMATS,PLUGIN_TYPES,platformFormats,validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
+import {FORMATS,PLUGIN_TYPES,ARCHIVE_PATTERN,platformFormats,validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
 import {downloadAsset} from './download.mjs';
-import {bundleSizeBytes,standardPathOptions,defaultPaths} from './installer.mjs';
+import {bundleSizeBytes,standardPathOptions,defaultPaths,inspectArchiveFormats} from './installer.mjs';
 import {findAppUpdate,downloadAppUpdate,applyAppUpdate} from './updater.mjs';
 
 const FETCH_CONCURRENCY = 6;
@@ -47,6 +47,7 @@ export class ManagerService {
     return {token:'',migratedLegacy:false};
   }
   async #persistSettings(settings,token){
+    const hasGroupFormats=Object.keys(settings.groupFormats || {}).length>0;
     const hasPluginFormats=Object.keys(settings.pluginFormats || {}).length>0;
     const hasGroupDesktopShortcuts=Object.keys(settings.groupDesktopShortcuts || {}).length>0;
     const hasPluginDesktopShortcuts=Object.keys(settings.pluginDesktopShortcuts || {}).length>0;
@@ -57,6 +58,7 @@ export class ManagerService {
       paths:settings.paths,
       backupFolder:settings.backupFolder,
       preferredFormats:settings.preferredFormats,
+      ...(hasGroupFormats ? {groupFormats:settings.groupFormats} : {}),
       ...(hasPluginFormats ? {pluginFormats:settings.pluginFormats} : {}),
       createDesktopShortcuts:Boolean(settings.createDesktopShortcuts),
       ...(hasGroupDesktopShortcuts ? {groupDesktopShortcuts:settings.groupDesktopShortcuts} : {}),
@@ -72,8 +74,11 @@ export class ManagerService {
     const allowed=platformFormats(this.platform);
     const supported=Object.keys(plugin.bundleNames).filter(f=>allowed.includes(f));
     const perPlugin=(settings?.pluginFormats?.[plugin.id] ?? []).filter(f=>supported.includes(f));
-    const preferred=(settings?.preferredFormats ?? []).filter(f=>supported.includes(f));
     if(perPlugin.length)return perPlugin;
+    const pluginType=plugin.type || (plugin.category==='Instrument' ? 'synth' : 'fx');
+    const perGroup=(settings?.groupFormats?.[pluginType] ?? []).filter(f=>supported.includes(f));
+    if(perGroup.length)return perGroup;
+    const preferred=(settings?.preferredFormats ?? []).filter(f=>supported.includes(f));
     if(preferred.length)return preferred;
     if(supported.includes('VST3'))return ['VST3'];
     return supported.slice(0, 1);
@@ -99,13 +104,14 @@ export class ManagerService {
       await this.desktopShortcuts.remove({plugin, targetPath:standalone?.path || null}).catch(()=>{});
     }
   }
-  #normalizePluginFormats(raw){
+  #normalizeFormatMap(raw, allowedKeys = null){
     if(!raw || typeof raw!=='object' || Array.isArray(raw))return {};
     const cleaned={};
-    Object.keys(raw).forEach(pluginId=>{
-      const list=raw[pluginId];
+    Object.keys(raw).forEach(entryKey=>{
+      if(allowedKeys && !allowedKeys.includes(entryKey))return;
+      const list=raw[entryKey];
       if(Array.isArray(list) && list.length){
-        cleaned[pluginId]=[...new Set(list.filter(f=>FORMATS.includes(f)))];
+        cleaned[entryKey]=[...new Set(list.filter(f=>FORMATS.includes(f)))];
       }
     });
     return cleaned;
@@ -145,7 +151,8 @@ export class ManagerService {
         paths:{...this.installer.paths},
         backupFolder:resolvedBackup,
         preferredFormats:Array.isArray(saved.preferredFormats) ? saved.preferredFormats : defaultFormats,
-        pluginFormats:this.#normalizePluginFormats(saved.pluginFormats),
+        groupFormats:this.#normalizeFormatMap(saved.groupFormats, PLUGIN_TYPES),
+        pluginFormats:this.#normalizeFormatMap(saved.pluginFormats),
         createDesktopShortcuts:saved.createDesktopShortcuts ?? false,
         groupDesktopShortcuts:savedGroupShortcuts,
         pluginDesktopShortcuts:savedShortcuts,
@@ -318,6 +325,15 @@ export class ManagerService {
     if(patch.preferredFormats!==undefined){
       if(!Array.isArray(patch.preferredFormats) || !patch.preferredFormats.length || patch.preferredFormats.some(f=>!FORMATS.includes(f)))throw new Error('Invalid preferred formats.');
     }
+    if(patch.groupFormats!==undefined){
+      if(!patch.groupFormats || typeof patch.groupFormats!=='object' || Array.isArray(patch.groupFormats))throw new Error('Invalid per-group formats.');
+      Object.keys(patch.groupFormats).forEach(groupType=>{
+        if(!PLUGIN_TYPES.includes(groupType))throw new Error('Invalid per-group formats.');
+        const value=patch.groupFormats[groupType];
+        if(value===null)return;
+        if(!Array.isArray(value) || value.some(f=>!FORMATS.includes(f)) || new Set(value).size!==value.length)throw new Error('Invalid per-group formats.');
+      });
+    }
     if(patch.pluginFormats!==undefined){
       if(!patch.pluginFormats || typeof patch.pluginFormats!=='object' || Array.isArray(patch.pluginFormats))throw new Error('Invalid per-plugin formats.');
       Object.keys(patch.pluginFormats).forEach(pluginId=>{
@@ -360,7 +376,9 @@ export class ManagerService {
     const defaultBackup=path.join(this.dataDir,'backups');
     const nextBackupFolder=patch.backupFolder!==undefined?(patch.backupFolder.trim()||defaultBackup):this.settings.backupFolder;
     const nextToken=patch.githubToken!==undefined?patch.githubToken.trim():this.#githubToken;
-    const normalizedPatchFormats=this.#normalizePluginFormats(patch.pluginFormats);
+    const normalizedGroupFormats=this.#normalizeFormatMap(patch.groupFormats, PLUGIN_TYPES);
+    const nextGroupFormats=patch.groupFormats!==undefined ? normalizedGroupFormats : this.settings.groupFormats;
+    const normalizedPatchFormats=this.#normalizeFormatMap(patch.pluginFormats);
     const nextPluginFormats=patch.pluginFormats!==undefined ? normalizedPatchFormats : this.settings.pluginFormats;
     const cleanedGroupShortcuts={};
     if(patch.groupDesktopShortcuts && typeof patch.groupDesktopShortcuts==='object' && !Array.isArray(patch.groupDesktopShortcuts)){
@@ -386,6 +404,7 @@ export class ManagerService {
       paths:{...this.settings.paths,...trimmedPaths},
       backupFolder:nextBackupFolder,
       preferredFormats:patch.preferredFormats ?? this.settings.preferredFormats,
+      groupFormats:nextGroupFormats,
       pluginFormats:nextPluginFormats,
       createDesktopShortcuts:patch.createDesktopShortcuts ?? this.settings.createDesktopShortcuts,
       groupDesktopShortcuts:nextGroupShortcuts,
@@ -411,6 +430,7 @@ export class ManagerService {
       || patch.groupDesktopShortcuts!==undefined
       || patch.pluginDesktopShortcuts!==undefined
       || patch.preferredFormats!==undefined
+      || patch.groupFormats!==undefined
       || patch.pluginFormats!==undefined;
     if((this.platform==='win32' || this.platform==='linux') && this.desktopShortcuts && shortcutsSettingTouched){
       await Promise.all(this.catalog.map(async plugin=>{
@@ -615,6 +635,36 @@ export class ManagerService {
         statusText: { downloading: 'Downloading from GitHub', installing: 'Verifying and installing' },
         signal,
       });
+    });
+  }
+  async installLocal({ id, archivePath, formats = null, tag = null, overwrite = true }){
+    await this.getState();
+    const plugin=this.catalog.find(p=>p.id===id);
+    if(!plugin)throw new Error('Unknown plugin.');
+    if(typeof archivePath!=='string'||!archivePath.trim()||!path.isAbsolute(archivePath)||archivePath.includes('\0')||!ARCHIVE_PATTERN.test(archivePath)){
+      throw new Error('Choose a local .zip or .tar.gz plugin archive.');
+    }
+    const resolvedArchive=path.resolve(archivePath);
+    const inspected=await inspectArchiveFormats(resolvedArchive, plugin, this.platform);
+    const candidateFormats=Array.isArray(formats) && formats.length ? formats : inspected.formats;
+    const requested=candidateFormats.filter(f=>inspected.formats.includes(f));
+    if(!requested.length)throw new Error(`Archive does not contain a compatible ${plugin.name} bundle for this system.`);
+    const filenameVerMatch=path.basename(resolvedArchive).match(/v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/);
+    const filenameVer=filenameVerMatch ? `v${filenameVerMatch[1]}` : null;
+    const resolvedTag=(typeof tag==='string' && tag.trim()) || inspected.version || filenameVer || 'local';
+    return this.operate(plugin.id,async()=>{
+      this.progress(plugin.id,'installing',`Installing ${plugin.name} from local archive`,40);
+      const detected=await this.installer.install({
+        plugin,
+        tag:resolvedTag,
+        archivePath:resolvedArchive,
+        formats:requested,
+        overwrite:Boolean(overwrite),
+        skipDigest:true,
+      });
+      if(requested.includes('Standalone')){
+        await this.#syncDesktopShortcut(plugin, detected, {removeIfDisabled:true});
+      }
     });
   }
   async move(request){

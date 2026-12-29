@@ -8,7 +8,7 @@ import { crc32 } from 'node:zlib';
 import fs from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { Installer, createDesktopShortcuts, defaultPaths, standardPathOptions } from '../core/installer.mjs';
+import { Installer, createDesktopShortcuts, defaultPaths, inspectArchiveFormats, standardPathOptions } from '../core/installer.mjs';
 
 const plugin = { id: 'test-plugin', bundleNames: { VST3: 'Test.vst3', AU: 'Test.component', Standalone: 'Test' } };
 
@@ -730,4 +730,27 @@ test('createDesktopShortcuts writes Linux .desktop launchers and removes only ma
 
   // macOS returns null
   assert.equal(createDesktopShortcuts({ platform: 'darwin', desktopDir }), null);
+});
+
+test('inspectArchiveFormats detects contained formats and embedded bundle versions cleanly', async (t) => {
+  const f = await fixture(t, { platform: 'win32' });
+  const { archivePath } = await f.archive('v2.1.0', [
+    ['Test/Test.vst3/Contents/x86_64-win/Test.vst3', 'vst3-binary'],
+    ['Test/Test.vst3/Contents/Resources/moduleinfo.json', JSON.stringify({ Name: 'Test', Version: '2.1.0' })],
+    ['Test/Test.exe', 'mz-standalone'],
+  ]);
+  const inspected = await inspectArchiveFormats(archivePath, plugin, 'win32');
+  assert.deepEqual(inspected.formats, ['VST3', 'Standalone']);
+  assert.equal(inspected.version, 'v2.1.0');
+
+  const installed = await f.installer.install({
+    plugin,
+    tag: inspected.version,
+    archivePath,
+    formats: inspected.formats,
+    overwrite: true,
+    skipDigest: true,
+  });
+  assert.deepEqual(installed.map((item) => item.format), ['VST3', 'Standalone']);
+  assert.equal(installed[0].version, 'v2.1.0');
 });

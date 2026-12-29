@@ -106,8 +106,26 @@ const test = base.extend({
           ];
           return { launched: true, path: `/tmp/openvst-test/${id}` };
         },
+        installLocalFile: async id => {
+          const plugin = fixture.state.plugins.find(item => item.id === id)!;
+          plugin.installed = [{ format: 'VST3', version: 'v1.0.0', path: `/tmp/openvst-test/${id}.vst3`, managed: true, size: 4_194_304 }];
+          return snapshot();
+        },
+        setTheme: async theme => {
+          (window as unknown as { __nativeTheme?: string }).__nativeTheme = theme;
+          return true;
+        },
         chooseDirectory: async () => '/tmp/openvst-test/chosen',
         saveSettings: async patch => {
+          const cleanedGroupFormats: Partial<Record<PluginType, PluginFormat[]>> = {};
+          const rawGroupFormats = patch.groupFormats !== undefined
+            ? patch.groupFormats
+            : (fixture.state.settings.groupFormats ?? {});
+          Object.keys(rawGroupFormats).forEach(groupKey => {
+            const key = groupKey as PluginType;
+            const list = rawGroupFormats[key];
+            if (Array.isArray(list) && list.length > 0) cleanedGroupFormats[key] = list;
+          });
           const cleanedPluginFormats: Record<string, PluginFormat[]> = {};
           const rawPluginFormats = patch.pluginFormats !== undefined ? patch.pluginFormats : (fixture.state.settings.pluginFormats ?? {});
           Object.keys(rawPluginFormats).forEach(pluginId => {
@@ -135,6 +153,7 @@ const test = base.extend({
             ...fixture.state.settings,
             ...patch,
             paths: { ...fixture.state.settings.paths, ...patch.paths },
+            groupFormats: cleanedGroupFormats,
             pluginFormats: cleanedPluginFormats,
             groupDesktopShortcuts: cleanedGroupShortcuts,
             pluginDesktopShortcuts: cleanedShortcuts,
@@ -794,13 +813,31 @@ test('supports per-group Desktop shortcuts (Synth-only), group install, Standalo
   await expect(drumShortcut).not.toBeChecked();
   expect(await page.evaluate(() => window.__managerTest.state.settings.groupDesktopShortcuts)).toEqual({ synth: true });
 
-  // OpenAM-R2 inherits Group scope and has Launch button for installed Standalone
+  // Toggle Synth-only Standalone (.exe) without enabling Standalone on Drum or FX
+  const synthStandalone = synthGroup.getByLabel('Synth Standalone (.exe)');
+  await expect(synthStandalone).not.toBeChecked();
+  await synthStandalone.click();
+  await expect(synthStandalone).toBeChecked();
+  expect(await page.evaluate(() => window.__managerTest.state.settings.groupFormats)).toEqual({ synth: ['VST3', 'Standalone'] });
+
+  // Collapsing Drum group hides Drum rows cleanly while keeping header visible; re-expanding restores them
+  await page.getByRole('button', { name: 'Toggle Drum plugins' }).click();
+  await expect(page.locator('[data-subgroup="drum-not-installed"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Toggle Drum plugins' }).click();
+  await expect(page.locator('[data-subgroup="drum-not-installed"]')).toHaveCount(1);
+
+  // OpenAM-R2 inherits Group scope and has Launch button both on the row and in PluginDetail
   const r2Card = page.locator('.plugin-row[data-plugin-id="OpenAM-R2"]');
   await expect(r2Card.locator('.plugin-row-format-scope')).toContainText('Group');
   await expect(r2Card.getByLabel('OpenAM-R2 desktop shortcut')).toBeChecked();
+  await r2Card.getByRole('button', { name: 'Launch OpenAM-R2 standalone', exact: true }).click();
   await r2Card.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).click();
   await page.getByRole('button', { name: 'Launch OpenAM-R2', exact: true }).click();
-  expect(await page.evaluate(() => (window as unknown as { __launched?: string[] }).__launched)).toEqual(['OpenAM-R2']);
+  expect(await page.evaluate(() => (window as unknown as { __launched?: string[] }).__launched)).toEqual(['OpenAM-R2', 'OpenAM-R2']);
+
+  // Install from local archive works cleanly from PluginDetail
+  await page.getByRole('button', { name: 'Install from local archive…' }).click();
+  await expect(page.getByText('OpenAM-R2 installed from local archive.')).toBeVisible();
 
   // Disabling one Synth shortcut makes Synth group checkbox indeterminate; clicking it restores all Synths
   await r2Card.getByLabel('OpenAM-R2 desktop shortcut').click();

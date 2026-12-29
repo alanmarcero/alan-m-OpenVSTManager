@@ -934,4 +934,41 @@ test('supports per-group Desktop shortcuts, group install/update, backup listing
   assert.equal(service.cancelOperation(), true);
   await assert.rejects(() => pendingInstall, /Operation cancelled/);
   assert.equal(service.busy, false);
+  downloadGate.notifyStarted = null;
+
+  // Per-group formats allow synths to include Standalone while drums/FX remain VST3-only
+  await service.saveSettings({ groupFormats: { synth: ['VST3', 'Standalone'] } });
+  const stateWithGroupFormats = await service.getState();
+  assert.deepEqual(stateWithGroupFormats.settings.groupFormats, { synth: ['VST3', 'Standalone'] });
+  installOps.length = 0;
+  installedById.openSynth = [];
+  await service.installAll({ type: 'synth' });
+  assert.deepEqual(installOps, [
+    { id: 'openSynth', tag: 'v2.0.0', formats: ['VST3', 'Standalone'] },
+  ]);
+  await assert.rejects(() => service.saveSettings({ groupFormats: { bogus: ['VST3'] } }), /Invalid per-group formats/);
+
+  // Local archive install rejects non-archive paths and installs verified local zips with shortcuts
+  await assert.rejects(() => service.installLocal({ id: 'openSynth', archivePath: 'relative.zip' }), /local \.zip or \.tar\.gz/i);
+  const yazl = await import('yazl');
+  const { createWriteStream } = await import('node:fs');
+  const localZip = path.join(dataDir, 'openSynth-v2.4.0-Windows.zip');
+  await new Promise((resolve, reject) => {
+    const zip = new yazl.ZipFile();
+    zip.addBuffer(Buffer.from('vst3-bin'), 'openSynth/openSynth.vst3/Contents/x86_64-win/openSynth.vst3');
+    zip.addBuffer(Buffer.from(JSON.stringify({ Name: 'OpenSynth', Version: '2.4.0' })), 'openSynth/openSynth.vst3/Contents/Resources/moduleinfo.json');
+    zip.addBuffer(Buffer.from('mz-exe'), 'openSynth/openSynth.exe');
+    zip.end();
+    zip.outputStream.pipe(createWriteStream(localZip)).on('close', resolve).on('error', reject);
+  });
+  await service.saveSettings({ groupDesktopShortcuts: { synth: true } });
+  shortcutOps.length = 0;
+  installOps.length = 0;
+  await service.installLocal({ id: 'openSynth', archivePath: localZip });
+  assert.deepEqual(installOps, [
+    { id: 'openSynth', tag: 'v2.4.0', formats: ['VST3', 'Standalone'] },
+  ]);
+  assert.deepEqual(shortcutOps, [
+    { op: 'ensure', id: 'openSynth', targetPath: synthExe },
+  ]);
 });

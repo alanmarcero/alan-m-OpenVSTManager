@@ -83,6 +83,9 @@ const releaseSupportsFormat = (release: PluginRelease | undefined, format: Plugi
 function resolveDesiredFormats(plugin: Plugin, settings: Settings): PluginFormat[] {
   const perPlugin = (settings.pluginFormats?.[plugin.id] ?? []).filter(f => plugin.formats.includes(f));
   if (perPlugin.length > 0) return perPlugin;
+  const pluginType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
+  const perGroup = (settings.groupFormats?.[pluginType] ?? []).filter(f => plugin.formats.includes(f));
+  if (perGroup.length > 0) return perGroup;
   const preferred = (settings.preferredFormats ?? ['VST3']).filter(f => plugin.formats.includes(f));
   if (preferred.length > 0) return preferred;
   if (plugin.formats.includes('VST3')) return ['VST3'];
@@ -199,6 +202,7 @@ export function App() {
   const [sortBy, setSortBy] = useState<SortMode>('catalog');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Partial<Record<PluginType, boolean>>>({});
   const [busy, setBusy] = useState<Busy>(null);
   const operationLock = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -214,7 +218,8 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem('openvst-theme', theme); } catch { /* Keep the selected theme for this session. */ }
-  }, [theme]);
+    void manager?.setTheme?.(theme).catch(() => {});
+  }, [theme, manager]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -334,6 +339,29 @@ export function App() {
   const launchSelectedStandalone = async () => {
     if (selected) await launchStandalone(selected);
   };
+  const installLocalArchive = async (plugin: Plugin) => {
+    if (!manager?.installLocalFile || operationLock.current) return;
+    operationLock.current = true;
+    setBusy({ id: plugin.id, action: 'Installing' });
+    setProgress(null);
+    setNotice(null);
+    try {
+      const next = await manager.installLocalFile(plugin.id);
+      if (next) {
+        setState(next);
+        setNotice({ kind: 'success', message: `${plugin.name} installed from local archive.` });
+      }
+    } catch (error) {
+      setNotice({ kind: 'error', message: errorMessage(error) });
+    } finally {
+      operationLock.current = false;
+      setBusy(null);
+      setProgress(null);
+    }
+  };
+  const installSelectedLocalArchive = async () => {
+    if (selected) await installLocalArchive(selected);
+  };
 
   const openExternal = async (url: string) => {
     if (!manager) return;
@@ -350,6 +378,7 @@ export function App() {
   const plugins = state?.plugins ?? [];
   const updateCount = plugins.filter(hasUpdate).length;
   const installedCount = plugins.filter(plugin => plugin.installed.length > 0).length;
+  const installedDiskLabel = formatBytes(plugins.flatMap(plugin => plugin.installed).reduce((sum, item) => sum + (item.size ?? 0), 0));
   const uninstalledCount = plugins.filter(canInstallPlugin).length;
   const manageableCount = plugins.filter(canManagePlugin).length;
   const isInstallingAll = busy?.id === 'all' && (busy?.action?.toLowerCase().includes('install') || progress?.phase === 'installing');
@@ -398,6 +427,10 @@ export function App() {
     if (groupItems.length === 0) return [];
     const allInGroup = plugins.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
     const activeGroupPlugins = state ? allInGroup : [];
+    const standaloneEnabledCount = activeGroupPlugins.filter(plugin => resolveDesiredFormats(plugin, state!.settings).includes('Standalone')).length;
+    const isAllStandalone = allInGroup.length > 0 && standaloneEnabledCount === allInGroup.length;
+    const partialStandalone: 'none' | 'some' = standaloneEnabledCount > 0 ? 'some' : 'none';
+    const standaloneState: 'none' | 'some' | 'all' = isAllStandalone ? 'all' : partialStandalone;
     const shortcutEnabledCount = activeGroupPlugins.filter(plugin => resolvePluginDesktopShortcut(plugin, state!.settings)).length;
     const isAllShortcut = allInGroup.length > 0 && shortcutEnabledCount === allInGroup.length;
     const partialOrNone: 'none' | 'some' = shortcutEnabledCount > 0 ? 'some' : 'none';
@@ -412,6 +445,8 @@ export function App() {
       title: PLUGIN_TYPE_LABELS[groupType],
       total: groupItems.length,
       allInGroupCount: allInGroup.length,
+      standaloneEnabledCount,
+      standaloneState,
       shortcutEnabledCount,
       shortcutState,
       standaloneInstalledCount,
@@ -436,11 +471,13 @@ export function App() {
   const globalStandaloneSelected = effectiveGlobalFormats.includes('Standalone');
   const globalDesktopShortcuts = Boolean(state?.settings.createDesktopShortcuts);
   const shortcutOverrideMap = supportsDesktopShortcuts ? (state?.settings.pluginDesktopShortcuts ?? {}) : {};
+  const groupFormatOverrideMap = state?.settings.groupFormats ?? {};
   const groupShortcutOverrideMap = supportsDesktopShortcuts ? (state?.settings.groupDesktopShortcuts ?? {}) : {};
   const customOverrideCount = new Set([
     ...Object.keys(state?.settings.pluginFormats ?? {}),
     ...Object.keys(shortcutOverrideMap),
-    ...Object.keys(groupShortcutOverrideMap).map(groupType => `group:${groupType}`),
+    ...Object.keys(groupFormatOverrideMap).map(groupType => `group-format:${groupType}`),
+    ...Object.keys(groupShortcutOverrideMap).map(groupType => `group-shortcut:${groupType}`),
   ]).size;
   const activeSettings = state?.settings;
   const missingFormatPlugins = plugins.filter(plugin => {
@@ -468,6 +505,13 @@ export function App() {
     typeCounts[pluginType] += 1;
   });
   const viewTitle = { library: 'Library', installed: 'Installed', updates: 'Updates', settings: 'Settings' }[view];
+  const installedSubtitle = installedDiskLabel ? `Plugins on this computer · ${installedDiskLabel} on disk.` : 'Plugins on this computer.';
+  const viewSubtitle = {
+    library: 'Audio tools by Alan Marcero.',
+    installed: installedSubtitle,
+    updates: 'New releases for installed plugins.',
+    settings: 'Plugin folders and release preferences.',
+  }[view];
 
   const navigate = (next: View) => { setView(next); setQuery(''); setTypeFilter('all'); setCategory('All categories'); setRecentUpdates([]); };
   const saveFormatPatch = (patch: Partial<Settings>, successMessage?: string) => {
@@ -488,6 +532,31 @@ export function App() {
   };
   const toggleGlobalDesktopShortcuts = () => {
     saveFormatPatch({ createDesktopShortcuts: !globalDesktopShortcuts });
+  };
+  const toggleGroupStandalone = (groupType: PluginType, nextEnabled: boolean) => {
+    if (!state) return;
+    const groupTitle = PLUGIN_TYPE_LABELS[groupType];
+    const groupPlugins = plugins.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
+    const groupIds = new Set(groupPlugins.map(plugin => plugin.id));
+    const nextPluginFormats: Record<string, PluginFormat[]> = {};
+    const existingPluginFormats = state.settings.pluginFormats ?? {};
+    Object.keys(existingPluginFormats).forEach(pluginId => {
+      if (!groupIds.has(pluginId)) nextPluginFormats[pluginId] = existingPluginFormats[pluginId];
+    });
+    const baseFormats = state.settings.groupFormats?.[groupType] ?? effectiveGlobalFormats;
+    const withoutStandalone = baseFormats.filter(format => format !== 'Standalone');
+    const fallbackWithout = withoutStandalone.length > 0 ? withoutStandalone : defaultGlobalFormat;
+    const withStandalone = platformFormatList.filter(format => baseFormats.includes(format) || format === 'Standalone');
+    const nextFormats = nextEnabled ? withStandalone : fallbackWithout;
+    const nextGroupFormats: Partial<Record<PluginType, PluginFormat[]>> = {
+      ...(state.settings.groupFormats ?? {}),
+      [groupType]: nextFormats,
+    };
+    const standaloneName = STANDALONE_LABELS[state.platform] ?? 'Standalone';
+    const message = nextEnabled
+      ? `Enabled ${standaloneName} for all ${groupTitle} plugins.`
+      : `Disabled ${standaloneName} for ${groupTitle} plugins.`;
+    saveFormatPatch({ groupFormats: nextGroupFormats, pluginFormats: nextPluginFormats }, message);
   };
   const toggleGroupDesktopShortcuts = (groupType: PluginType, nextEnabled: boolean) => {
     if (!state) return;
@@ -512,8 +581,8 @@ export function App() {
   };
   const resetAllCustomOverrides = () => {
     const patch: Partial<Settings> = supportsDesktopShortcuts
-      ? { pluginFormats: {}, groupDesktopShortcuts: {}, pluginDesktopShortcuts: {} }
-      : { pluginFormats: {} };
+      ? { groupFormats: {}, pluginFormats: {}, groupDesktopShortcuts: {}, pluginDesktopShortcuts: {} }
+      : { groupFormats: {}, pluginFormats: {} };
     saveFormatPatch(patch);
   };
   const togglePluginFormat = (plugin: Plugin, format: PluginFormat) => {
@@ -773,7 +842,10 @@ export function App() {
 
     <main className={`main-content ${view === 'settings' ? 'settings-view' : ''}`}>
       <header className="page-header">
-        <div className="header-copy"><h1>{viewTitle}</h1><p>{view === 'settings' ? 'Plugin folders and release preferences.' : view === 'installed' ? 'Plugins on this computer.' : view === 'updates' ? 'New releases for installed plugins.' : 'Audio tools by Alan Marcero.'}</p></div>
+        <div className="header-copy">
+          <h1>{viewTitle}</h1>
+          <p>{viewSubtitle}</p>
+        </div>
         {view !== 'settings' && <img className="header-art" src={theme === 'cyberpunk' ? './artwork/cyberpunk-signal.png' : './artwork/signal-sculpture.png'} alt="" />}
         <div className="header-actions">
           <div className="theme-toggle" role="group" aria-label="Appearance">
@@ -948,22 +1020,52 @@ export function App() {
                             <span>Version</span>
                           </span>
                         </div>
-                        {pluginGroups.map(group => (
+                        {pluginGroups.map(group => {
+                          const isCollapsed = !hasActiveFilter && Boolean(collapsedGroups[group.type]);
+                          const standaloneName = STANDALONE_LABELS[state.platform] ?? 'Standalone';
+                          const standaloneSuffix = group.standaloneInstalledCount === 1 ? '' : 's';
+                          const shortcutHint = group.standaloneInstalledCount > 0
+                            ? `${group.standaloneInstalledCount} installed Standalone${standaloneSuffix} will update immediately`
+                            : 'Applies when Standalone builds are installed';
+                          const updateLabel = group.updateCount === 1 ? 'update' : 'updates';
+                          return (
                           <section className="plugin-group" key={group.type} aria-label={`${group.title} plugins`}>
                             <div className="plugin-group-header">
-                              <div className="plugin-group-heading">
-                                <h3 className="plugin-group-title">{group.title}</h3>
-                                <span className="plugin-group-count">{group.total} {group.total === 1 ? 'plugin' : 'plugins'}</span>
-                              </div>
+                              <h3 className="plugin-group-heading">
+                                <button
+                                  type="button"
+                                  className="plugin-group-toggle"
+                                  aria-expanded={!isCollapsed}
+                                  aria-label={`Toggle ${group.title} plugins`}
+                                  onClick={() => setCollapsedGroups(prev => ({ ...prev, [group.type]: !prev[group.type] }))}
+                                >
+                                  <ChevronDown size={14} className={isCollapsed ? 'group-chevron-collapsed' : ''} aria-hidden="true" />
+                                  <span className="plugin-group-title">{group.title}</span>
+                                  <span className="plugin-group-count">{group.total} {group.total === 1 ? 'plugin' : 'plugins'}</span>
+                                  {group.updateCount > 0 && <span className="group-update-pill">{group.updateCount} {updateLabel}</span>}
+                                </button>
+                              </h3>
                               <div className="plugin-group-actions">
+                                <GroupTriToggle
+                                  ariaLabel={`${group.title} ${standaloneName}`}
+                                  label={standaloneName}
+                                  title={`Toggle ${standaloneName} for all ${group.title} plugins`}
+                                  checked={group.standaloneState === 'all'}
+                                  indeterminate={group.standaloneState === 'some'}
+                                  enabledCount={group.standaloneEnabledCount}
+                                  totalCount={group.allInGroupCount}
+                                  disabled={Boolean(busy)}
+                                  onToggle={() => toggleGroupStandalone(group.type, group.standaloneState !== 'all')}
+                                />
                                 {supportsDesktopShortcuts && (
-                                  <GroupShortcutToggle
-                                    label={group.title}
+                                  <GroupTriToggle
+                                    ariaLabel={`${group.title} desktop shortcuts`}
+                                    label="Desktop shortcuts"
+                                    title={`Toggle Desktop shortcuts for all ${group.title} plugins (${shortcutHint})`}
                                     checked={group.shortcutState === 'all'}
                                     indeterminate={group.shortcutState === 'some'}
                                     enabledCount={group.shortcutEnabledCount}
                                     totalCount={group.allInGroupCount}
-                                    standaloneCount={group.standaloneInstalledCount}
                                     disabled={Boolean(busy)}
                                     onToggle={() => toggleGroupDesktopShortcuts(group.type, group.shortcutState !== 'all')}
                                   />
@@ -992,7 +1094,7 @@ export function App() {
                                 )}
                               </div>
                             </div>
-                            {group.showInstalled && (
+                            {!isCollapsed && group.showInstalled && (
                               <div className="plugin-subgroup" data-subgroup={`${group.type}-installed`}>
                                 <div className="plugin-subgroup-header">
                                   <span className="plugin-subgroup-title">Installed</span>
@@ -1014,13 +1116,14 @@ export function App() {
                                     onToggleFormat={format => togglePluginFormat(plugin, format)}
                                     onToggleDesktopShortcut={nextValue => togglePluginDesktopShortcut(plugin.id, nextValue)}
                                     onResetOverrides={() => resetPluginOverrides(plugin.id)}
+                                    onLaunchStandalone={manager.launchStandalone ? launchStandalone : undefined}
                                     onNavigateList={delta => { const idx = rowIndexById.get(plugin.id) ?? 0; const target = orderedVisible[idx + delta]; if (target) { setSelectedId(target.id); const rows = document.querySelectorAll<HTMLButtonElement>('.plugin-list .plugin-row-select'); rows[idx + delta]?.focus(); } }}
                                     onSelect={() => setSelectedId(plugin.id)}
                                   />
                                 ))}
                               </div>
                             )}
-                            {group.showNotInstalled && (
+                            {!isCollapsed && group.showNotInstalled && (
                               <div className="plugin-subgroup" data-subgroup={`${group.type}-not-installed`}>
                                 <div className="plugin-subgroup-header">
                                   <span className="plugin-subgroup-title">Not Installed</span>
@@ -1049,7 +1152,8 @@ export function App() {
                               </div>
                             )}
                           </section>
-                        ))}
+                          );
+                        })}
                         <p className="library-footnote">Rescan plugins in your DAW after installing.</p>
                       </section>
                       {selected && (
@@ -1064,6 +1168,7 @@ export function App() {
                           openExternal={openExternal}
                           onOpenFolder={manager.openFolder ? openFolder : undefined}
                           onLaunchStandalone={manager.launchStandalone ? launchSelectedStandalone : undefined}
+                          onInstallLocalFile={manager.installLocalFile ? installSelectedLocalArchive : undefined}
                           onCancel={manager.cancelOperation ? cancelActiveOperation : undefined}
                           onNotice={setNotice}
                           install={(tag, formats, options) => operate(selected.id, 'Installing', () => manager.install({ id: selected.id, tag, formats, ...options }), `${selected.name} installed.`)}
@@ -1104,45 +1209,42 @@ export function App() {
   </div>;
 }
 
-function GroupShortcutToggle({ label, checked, indeterminate, enabledCount, totalCount, standaloneCount, disabled, onToggle }: {
-  label: string; checked: boolean; indeterminate: boolean; enabledCount: number; totalCount: number; standaloneCount: number; disabled: boolean; onToggle: () => void;
+function GroupTriToggle({ ariaLabel, label, title, checked, indeterminate, enabledCount, totalCount, disabled, onToggle }: {
+  ariaLabel: string; label: string; title: string; checked: boolean; indeterminate: boolean; enabledCount: number; totalCount: number; disabled: boolean; onToggle: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (inputRef.current) inputRef.current.indeterminate = indeterminate && !checked;
   }, [indeterminate, checked]);
   const countLabel = checked || indeterminate ? ` (${enabledCount}/${totalCount})` : '';
-  const standaloneSuffix = standaloneCount === 1 ? '' : 's';
-  const standaloneHint = standaloneCount > 0
-    ? `${standaloneCount} installed Standalone${standaloneSuffix} will update immediately`
-    : 'Applies when Standalone builds are installed';
   const checkedClass = checked ? 'checked' : '';
   const indeterminateClass = indeterminate ? 'indeterminate' : '';
   const chipClass = `format-chip shortcut-chip group-shortcut-chip ${checkedClass} ${indeterminateClass}`;
   return (
-    <label className={chipClass} title={`Toggle Desktop shortcuts for all ${label} plugins (${standaloneHint})`}>
+    <label className={chipClass} title={title}>
       <input
         ref={inputRef}
         type="checkbox"
         checked={checked}
         disabled={disabled}
-        aria-label={`${label} desktop shortcuts`}
+        aria-label={ariaLabel}
         onChange={onToggle}
       />
       <span className="checkbox-mark">
         {checked && <Check size={10} strokeWidth={2.5} />}
         {!checked && indeterminate && <Minus size={10} strokeWidth={2.5} />}
       </span>
-      <span>Desktop shortcuts{countLabel}</span>
+      <span>{label}{countLabel}</span>
     </label>
   );
 }
 
-function PluginRow({ plugin, platform, settings, selected, busy, progress, showUpdateNotes = false, notesOpen = false, onToggleNotes, onToggleFormat, onToggleDesktopShortcut, onResetOverrides, onNavigateList, onSelect }: {
+function PluginRow({ plugin, platform, settings, selected, busy, progress, showUpdateNotes = false, notesOpen = false, onToggleNotes, onToggleFormat, onToggleDesktopShortcut, onResetOverrides, onLaunchStandalone, onNavigateList, onSelect }: {
   plugin: Plugin; platform: string; settings: Settings; selected: boolean; busy: Busy; progress: Progress | null;
   showUpdateNotes?: boolean; notesOpen?: boolean;
   onToggleNotes?: () => void; onToggleFormat: (format: PluginFormat) => void;
   onToggleDesktopShortcut: (nextValue: boolean) => void; onResetOverrides: () => void;
+  onLaunchStandalone?: (plugin: Plugin) => Promise<void>;
   onNavigateList?: (delta: number) => void; onSelect: () => void;
 }) {
   const activeFormats = resolveDesiredFormats(plugin, settings);
@@ -1150,9 +1252,10 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
   const shortcutOverride = settings.pluginDesktopShortcuts?.[plugin.id];
   const supportsDesktopShortcuts = platform === 'win32' || platform === 'linux';
   const resolvedType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
+  const groupFormatOverride = (settings.groupFormats?.[resolvedType] ?? []).filter(format => plugin.formats.includes(format));
   const groupShortcutOverride = supportsDesktopShortcuts ? settings.groupDesktopShortcuts?.[resolvedType] : undefined;
   const hasCustomOverride = savedFormatsOverride.length > 0 || (supportsDesktopShortcuts && typeof shortcutOverride === 'boolean');
-  const hasGroupOverride = !hasCustomOverride && typeof groupShortcutOverride === 'boolean';
+  const hasGroupOverride = !hasCustomOverride && (groupFormatOverride.length > 0 || typeof groupShortcutOverride === 'boolean');
   const desktopShortcut = resolvePluginDesktopShortcut(plugin, settings);
   const update = hasUpdate(plugin);
   const installed = plugin.installed.length > 0;
@@ -1259,6 +1362,18 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
           </label>
         );
       })()}
+      {standaloneInstalled && onLaunchStandalone && (
+        <button
+          type="button"
+          className="notes-toggle row-launch-button"
+          disabled={Boolean(busy)}
+          aria-label={`Launch ${plugin.name} standalone`}
+          title={`Launch ${plugin.name}`}
+          onClick={() => void onLaunchStandalone(plugin)}
+        >
+          <Play size={11} />Launch
+        </button>
+      )}
       <span className="plugin-row-format-scope">
         <span className={`path-badge ${scopeBadgeClass}`}>
           {scopeLabel}
@@ -1294,11 +1409,12 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
   </>;
 }
 
-function PluginDetail({ plugin, formats, state, busy, cancelling = false, progress, openExternal, onOpenFolder, onLaunchStandalone, onCancel, onNotice, install, uninstall, move }: {
+function PluginDetail({ plugin, formats, state, busy, cancelling = false, progress, openExternal, onOpenFolder, onLaunchStandalone, onInstallLocalFile, onCancel, onNotice, install, uninstall, move }: {
   plugin: Plugin; formats: PluginFormat[]; state: ManagerState; busy: Busy; cancelling?: boolean; progress: Progress | null;
   openExternal: (url: string) => Promise<void>;
   onOpenFolder?: (folder: string) => Promise<void>;
   onLaunchStandalone?: () => Promise<void>;
+  onInstallLocalFile?: () => Promise<void>;
   onCancel?: () => Promise<void>;
   onNotice?: (notice: Notice) => void;
   install: (tag: string, formats: PluginFormat[], options?: { overwrite?: boolean }) => Promise<boolean>;
@@ -1614,7 +1730,11 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
         })}
       </div>
     )}
-    <div className="detail-links"><button onClick={() => void openExternal(plugin.url)}><Github size={14} /><span>Release page</span><ArrowUpRight size={13} /></button>{release && <button onClick={() => void openExternal(release.url)}><ExternalLink size={14} /><span>Release notes</span><ArrowUpRight size={13} /></button>}</div>
+    <div className="detail-links">
+      <button onClick={() => void openExternal(plugin.url)}><Github size={14} /><span>Release page</span><ArrowUpRight size={13} /></button>
+      {release && <button onClick={() => void openExternal(release.url)}><ExternalLink size={14} /><span>Release notes</span><ArrowUpRight size={13} /></button>}
+      {onInstallLocalFile && <button type="button" disabled={Boolean(busy)} onClick={() => void onInstallLocalFile()}><FolderOpen size={14} /><span>Install from local archive…</span></button>}
+    </div>
     </div>
     {removeTargets && <ConfirmDialog title={`Remove ${plugin.name}?`} description={`This removes ${plugin.name} (${removeTargets.join(' and ')}) from your computer.`} cancelLabel="Keep plugin" actionLabel="Remove plugin" danger={true} busy={Boolean(busy)} onCancel={() => setRemoveTargets(null)} onConfirm={async () => { if (await uninstall(removeTargets, { unmanaged: true })) setRemoveTargets(null); }} />}
     {confirmReplace && <ConfirmDialog title={`Replace existing ${plugin.name}?`} description={`An unmanaged ${formats.join(', ')} plugin already exists in your installation folder. OpenVST Manager will replace it with version ${formatVersion(release?.tag ?? '')} and manage it.`} cancelLabel="Keep existing" actionLabel="Replace and install" danger={false} busy={Boolean(busy)} onCancel={() => setConfirmReplace(false)} onConfirm={async () => { if (release && await install(release.tag, formats, { overwrite: true })) setConfirmReplace(false); }} />}
@@ -1905,6 +2025,7 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
     paths: buildInitialPaths(),
     backupFolder: state.settings.backupFolder || state.defaultBackupFolder || '',
     preferredFormats: Array.isArray(state.settings.preferredFormats) ? [...state.settings.preferredFormats] : (state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3']),
+    groupFormats: { ...(state.settings.groupFormats ?? {}) },
     pluginFormats: { ...(state.settings.pluginFormats ?? {}) },
     createDesktopShortcuts: state.settings.createDesktopShortcuts ?? false,
     groupDesktopShortcuts: { ...(state.settings.groupDesktopShortcuts ?? {}) },
@@ -1930,12 +2051,15 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
     paths: buildInitialPaths(),
     backupFolder: state.settings.backupFolder || state.defaultBackupFolder || '',
     preferredFormats: Array.isArray(state.settings.preferredFormats) ? [...state.settings.preferredFormats] : (state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3']),
+    groupFormats: { ...(state.settings.groupFormats ?? {}) },
     pluginFormats: { ...(state.settings.pluginFormats ?? {}) },
     createDesktopShortcuts: state.settings.createDesktopShortcuts ?? false,
     groupDesktopShortcuts: { ...(state.settings.groupDesktopShortcuts ?? {}) },
     pluginDesktopShortcuts: { ...(state.settings.pluginDesktopShortcuts ?? {}) },
     githubToken: '',
   });
+  const savedGroupFormatsJson = JSON.stringify(state.settings.groupFormats ?? {});
+  const draftGroupFormatsJson = JSON.stringify(draft.groupFormats ?? {});
   const savedPluginFormatsJson = JSON.stringify(state.settings.pluginFormats ?? {});
   const draftPluginFormatsJson = JSON.stringify(draft.pluginFormats ?? {});
   const savedGroupShortcutsJson = JSON.stringify(state.settings.groupDesktopShortcuts ?? {});
@@ -1949,6 +2073,7 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
     (draft.backupFolder || '') !== (state.settings.backupFolder || state.defaultBackupFolder || '') ||
     Boolean((draft.githubToken || '').trim()) ||
     clearGithubToken ||
+    draftGroupFormatsJson !== savedGroupFormatsJson ||
     draftPluginFormatsJson !== savedPluginFormatsJson ||
     draftGroupShortcutsJson !== savedGroupShortcutsJson ||
     draftPluginShortcutsJson !== savedPluginShortcutsJson ||
@@ -2411,6 +2536,50 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
             );
           })()}
         </div>
+        <div className="group-shortcuts-settings">
+          <span className="group-shortcuts-label">{STANDALONE_LABELS[state.platform] ?? 'Standalone'} by group</span>
+          <div className="format-options">
+            {PLUGIN_TYPE_ORDER.map(groupType => {
+              const groupPlugins = state.plugins.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
+              const enabledCount = groupPlugins.filter(plugin => resolveDesiredFormats(plugin, draft).includes('Standalone')).length;
+              const isGroupChecked = groupPlugins.length > 0 && enabledCount === groupPlugins.length;
+              return (
+                <label className={`format-option ${isGroupChecked ? 'checked' : ''}`} key={groupType}>
+                  <input
+                    type="checkbox"
+                    checked={isGroupChecked}
+                    disabled={Boolean(busy)}
+                    aria-label={`Settings ${PLUGIN_TYPE_LABELS[groupType]} Standalone`}
+                    onChange={() => {
+                      const groupIds = new Set(groupPlugins.map(plugin => plugin.id));
+                      setDraft(current => {
+                        const nextPluginFormats: Record<string, PluginFormat[]> = {};
+                        const existing = current.pluginFormats ?? {};
+                        Object.keys(existing).forEach(pluginId => {
+                          if (!groupIds.has(pluginId)) nextPluginFormats[pluginId] = existing[pluginId];
+                        });
+                        const baseFormats = current.groupFormats?.[groupType] ?? current.preferredFormats;
+                        const withoutStandalone = baseFormats.filter(f => f !== 'Standalone');
+                        const fallbackWithout = withoutStandalone.length > 0 ? withoutStandalone : ['VST3' as PluginFormat];
+                        const withStandalone = formats.filter(f => baseFormats.includes(f) || f === 'Standalone');
+                        const nextFormats = isGroupChecked ? fallbackWithout : withStandalone;
+                        return {
+                          ...current,
+                          groupFormats: { ...(current.groupFormats ?? {}), [groupType]: nextFormats },
+                          pluginFormats: nextPluginFormats,
+                        };
+                      });
+                    }}
+                  />
+                  <span className="checkbox-mark">
+                    {isGroupChecked && <Check size={11} strokeWidth={2.4} />}
+                  </span>
+                  <span>{PLUGIN_TYPE_LABELS[groupType]} ({enabledCount}/{groupPlugins.length})</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
         {supportsDesktopShortcuts && (
           <div className="group-shortcuts-settings">
             <span className="group-shortcuts-label">Desktop shortcuts by group</span>
@@ -2456,9 +2625,10 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
           const draftShortcutMap = supportsDesktopShortcuts ? (draft.pluginDesktopShortcuts ?? {}) : {};
           const draftGroupShortcutMap = supportsDesktopShortcuts ? (draft.groupDesktopShortcuts ?? {}) : {};
           const customFormatCount = new Set([
+            ...Object.keys(draft.groupFormats ?? {}).map(groupType => `group-format:${groupType}`),
             ...Object.keys(draft.pluginFormats ?? {}),
             ...Object.keys(draftShortcutMap),
-            ...Object.keys(draftGroupShortcutMap).map(groupType => `group:${groupType}`),
+            ...Object.keys(draftGroupShortcutMap).map(groupType => `group-shortcut:${groupType}`),
           ]).size;
           if (customFormatCount === 0) return null;
           return (
@@ -2472,6 +2642,7 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
                 disabled={Boolean(busy)}
                 onClick={() => setDraft(current => ({
                   ...current,
+                  groupFormats: {},
                   pluginFormats: {},
                   ...(supportsDesktopShortcuts ? { groupDesktopShortcuts: {}, pluginDesktopShortcuts: {} } : {}),
                 }))}
@@ -2709,6 +2880,7 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
                 autoCheckAppUpdates: draft.autoCheckAppUpdates,
                 showNotesAfterUpdate: draft.showNotesAfterUpdate ?? true,
                 preferredFormats: draft.preferredFormats,
+                groupFormats: draft.groupFormats,
                 pluginFormats: draft.pluginFormats,
                 ...(supportsDesktopShortcuts ? shortcutPayload : {}),
                 ...(hasNextPaths ? { paths: nextPaths } : {}),

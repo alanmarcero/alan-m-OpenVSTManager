@@ -746,7 +746,13 @@ select option, select optgroup { background-color: #f7f9fa; color: #25333c; }
 .plugin-group { margin-bottom: 22px; }
 .plugin-group:last-of-type { margin-bottom: 6px; }
 .plugin-group-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px 8px; border-bottom: 1px solid var(--line); }
-.plugin-group-heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.plugin-group-heading { margin: 0; display: flex; align-items: center; min-width: 0; }
+.plugin-group-toggle { display: inline-flex; align-items: center; gap: 7px; border: 0; padding: 3px 6px 3px 2px; margin-left: -2px; border-radius: 5px; background: transparent; color: var(--ink); }
+.plugin-group-toggle:hover { background: #e6ecef; }
+.plugin-group-toggle svg { color: #6e818c; transition: transform 120ms ease; }
+.plugin-group-toggle svg.group-chevron-collapsed { transform: rotate(-90deg); }
+.group-update-pill { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: #d9ecee; color: #2f6c74; white-space: nowrap; }
+.row-launch-button { margin-left: 2px; padding: 2px 6px; font-size: 10.5px; }
 .plugin-group-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-left: auto; }
 .group-action-button { height: 26px; min-height: 26px; padding: 0 8px; font-size: 11px; }
 .format-chip.indeterminate .checkbox-mark { background: #5b878c; border-color: #5b878c; }
@@ -809,3 +815,6 @@ select option, select optgroup { background-color: #f7f9fa; color: #25333c; }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) :is(.group-shortcuts-label, .backup-summary-meta) { color: var(--theme-secondary); }
 [data-theme="cyberpunk"] .whats-new-banner { background: #16223a; border-color: #3a4a73; color: #7ae5f0; }
 [data-theme="cyberpunk"] .format-chip.indeterminate .checkbox-mark { background: #62cad8; border-color: #62cad8; color: #08172a; }
+:is([data-theme="dark"], [data-theme="cyberpunk"]) .plugin-group-toggle:hover { background: var(--theme-panel); }
+:is([data-theme="dark"], [data-theme="cyberpunk"]) .group-update-pill { background: #1a3942; color: #8fd2dc; }
+[data-theme="cyberpunk"] .group-update-pill { background: #1e2e4f; color: #77e6f0; }

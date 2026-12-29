@@ -1,4 +1,4 @@
-import {app,BrowserWindow,ipcMain,dialog,shell,session,Menu,protocol,net,screen,safeStorage,nativeImage} from 'electron';
+import {app,BrowserWindow,ipcMain,dialog,shell,session,Menu,protocol,net,screen,safeStorage,nativeImage,nativeTheme} from 'electron';
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {mkdir,readFile,stat} from 'node:fs/promises';
@@ -106,6 +106,23 @@ else {
     cancelOperation:()=>manager.cancelOperation(),
     listBackups:()=>manager.listBackups(),
     deleteBackup:name=>manager.deleteBackup(name),
+    installLocalFile:async id=>{
+      const result=await dialog.showOpenDialog(window,{
+        title:'Install plugin from local archive',
+        filters:[{name:'Plugin Archives',extensions:['zip','tgz','gz']}],
+        properties:['openFile'],
+      });
+      if(result.canceled || !result.filePaths[0])return null;
+      return manager.installLocal({id,archivePath:result.filePaths[0],overwrite:true});
+    },
+    setTheme:async nextTheme=>{
+      if(!Object.prototype.hasOwnProperty.call(themeBackgrounds,nextTheme))return false;
+      nativeTheme.themeSource=nextTheme==='light'?'light':'dark';
+      if(window && !window.isDestroyed())window.setBackgroundColor(themeBackgrounds[nextTheme]);
+      windowState={...windowState,theme:nextTheme};
+      await writeJSON(windowStateFile,windowState).catch(()=>{});
+      return true;
+    },
     launchStandalone:async id=>{
       const target=await manager.resolveLaunchTarget(id);
       if(process.platform==='linux'){
@@ -172,6 +189,7 @@ else {
     if(!window || event.sender!==window.webContents || event.senderFrame!==window.webContents.mainFrame || !event.senderFrame.url.startsWith(origin+'/'))throw new Error('Untrusted window.');
     return handler(...args);
   });
+  const themeBackgrounds={light:'#f4f6f7',dark:'#111e27',cyberpunk:'#0a1120'};
   const windowStateFile=path.join(dataDir,'window-state.json');
   const isVisibleOnAnyDisplay=bounds=>{
     if(!Number.isFinite(bounds.x)||!Number.isFinite(bounds.y))return false;
@@ -183,6 +201,9 @@ else {
     });
   };
   const savedRaw=await readJSON(windowStateFile,null).catch(()=>null);
+  const isKnownTheme=typeof savedRaw?.theme==='string' && Object.prototype.hasOwnProperty.call(themeBackgrounds,savedRaw.theme);
+  const initialTheme=isKnownTheme?savedRaw.theme:'light';
+  nativeTheme.themeSource=initialTheme==='light'?'light':'dark';
   const initialWidth=savedRaw&&Number.isFinite(savedRaw.width)?Math.max(860,Math.min(3840,Math.round(savedRaw.width))):1220;
   const initialHeight=savedRaw&&Number.isFinite(savedRaw.height)?Math.max(620,Math.min(2400,Math.round(savedRaw.height))):820;
   const hasVisiblePos=Boolean(savedRaw&&isVisibleOnAnyDisplay({width:initialWidth,height:initialHeight,x:savedRaw.x,y:savedRaw.y}));
@@ -190,12 +211,13 @@ else {
     width:initialWidth,
     height:initialHeight,
     ...(hasVisiblePos?{x:Math.round(savedRaw.x),y:Math.round(savedRaw.y)}:{}),
-    isMaximized:Boolean(savedRaw?.isMaximized)
+    isMaximized:Boolean(savedRaw?.isMaximized),
+    theme:initialTheme,
   };
   function createWindow(){
     window=new BrowserWindow({width:windowState.width,height:windowState.height,
       ...(Number.isInteger(windowState.x)&&Number.isInteger(windowState.y)?{x:windowState.x,y:windowState.y}:{}),
-      minWidth:860,minHeight:620,title:'OpenVST Manager',backgroundColor:'#f4f6f7',show:true,
+      minWidth:860,minHeight:620,title:'OpenVST Manager',backgroundColor:themeBackgrounds[windowState.theme]||'#f4f6f7',show:true,
       icon:path.join(root,'assets','icon.png'),
       webPreferences:{preload:path.join(root,'electron','preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
     if(windowState.isMaximized)window.maximize();
@@ -205,7 +227,7 @@ else {
       const maximized=window.isMaximized();
       if(!maximized&&!window.isMinimized()){
         const b=window.getBounds();
-        windowState={...b,isMaximized:false};
+        windowState={...windowState,...b,isMaximized:false};
       }else{
         windowState={...windowState,isMaximized:maximized};
       }

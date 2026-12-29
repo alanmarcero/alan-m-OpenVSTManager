@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('manager',{
   cancelOperation:()=>ipcRenderer.invoke('manager:cancelOperation'),
   listBackups:()=>ipcRenderer.invoke('manager:listBackups'),
   deleteBackup:name=>ipcRenderer.invoke('manager:deleteBackup',name),
+  installLocalFile:id=>ipcRenderer.invoke('manager:installLocalFile',id),
+  setTheme:theme=>ipcRenderer.invoke('manager:setTheme',theme),
   launchStandalone:id=>ipcRenderer.invoke('manager:launchStandalone',id),
   onProgress:callback=>{
     const listener=(_event,progress)=>callback(progress);

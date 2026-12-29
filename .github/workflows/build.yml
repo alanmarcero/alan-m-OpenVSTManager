@@ -10,6 +10,14 @@ on:
         description: 'Run cross-platform packaging jobs (Windows, macOS arm64/x64, Linux)'
         type: boolean
         default: true
+      mac_runner:
+        description: 'macOS runner label for packaging'
+        type: choice
+        default: macos-15-intel
+        options:
+          - macos-15-intel
+          - macos-15
+          - macos-14
 permissions:
   contents: read
 concurrency:
@@ -42,12 +50,9 @@ jobs:
           - os: windows-latest
             target: win
             script: dist:win
-          - os: macos-15
-            target: mac-arm64
-            script: dist:mac:arm64
-          - os: macos-15-intel
-            target: mac-x64
-            script: dist:mac:x64
+          - os: ${{ inputs.mac_runner || 'macos-15-intel' }}
+            target: mac
+            script: dist:mac
           - os: ubuntu-24.04
             target: linux
             script: dist:linux

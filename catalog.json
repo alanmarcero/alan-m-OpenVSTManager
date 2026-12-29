@@ -404,8 +404,7 @@
       "AU": "openValkyrie.component",
       "Standalone": "openValkyrie"
     },
-    "screenshotPath": "docs/screenshots/preview.png",
-    "bundledFallback": true
+    "screenshotPath": "docs/screenshots/preview.png"
   },
   {
     "id": "openZeta",
@@ -425,8 +424,7 @@
       "AU": "openZeta.component",
       "Standalone": "openZeta"
     },
-    "screenshotPath": "docs/screenshots/preview.png",
-    "bundledFallback": true
+    "screenshotPath": "docs/screenshots/preview.png"
   },
   {
     "id": "OpenAM-NL3-HW",
@@ -770,7 +768,6 @@
       "Standalone": "OpenAM-K3"
     },
     "screenshotPath": "docs/screenshots/preview.png",
-    "bundledFallback": true,
     "notice": "Plays 100 bundled Alan M Bank A & B tones out of the box via the standalone hybrid engine; supply your own K3 / K3m ROMs (6P-16, 6P-09..12) for cycle-accurate 8031 firmware emulation."
   },
   {
@@ -793,7 +790,6 @@
       "Standalone": "OpenAM-CZ1"
     },
     "screenshotPath": "docs/screenshots/preview.png",
-    "bundledFallback": true,
     "notice": "Plays bundled Alan M Bank A and Studio Classics tones out of the box via the standalone 24-voice Phase Distortion engine; supply your own CZ-1 Main/Sub ROMs (and optional RC-10/RC-30 cartridges) for dual-uPD7810 firmware emulation."
   },
   {

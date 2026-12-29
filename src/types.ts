@@ -64,6 +64,7 @@ export interface Settings {
   paths: Partial<Record<PluginFormat, string>>;
   backupFolder: string;
   preferredFormats: PluginFormat[];
+  groupFormats?: Partial<Record<PluginType, PluginFormat[]>>;
   pluginFormats?: Record<string, PluginFormat[]>;
   createDesktopShortcuts?: boolean;
   groupDesktopShortcuts?: Partial<Record<PluginType, boolean>>;
@@ -147,6 +148,8 @@ export interface ManagerAPI {
   cancelOperation?(): Promise<boolean>;
   listBackups?(): Promise<BackupList>;
   deleteBackup?(name: string): Promise<BackupList>;
+  installLocalFile?(id: string): Promise<ManagerState | null>;
+  setTheme?(theme: 'light' | 'dark' | 'cyberpunk'): Promise<boolean>;
   launchStandalone?(id: string): Promise<{ launched: boolean; path: string }>;
   saveSettings(settings: Partial<Settings>): Promise<ManagerState>;
   chooseDirectory(format: PluginFormat): Promise<string | null>;
