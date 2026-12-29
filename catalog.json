@@ -378,11 +378,11 @@
     "id": "OpenAM-NL3-HW",
     "repo": "OpenAM-NL3-HW",
     "name": "OpenAM-NL3-HW",
-    "description": "Hardware-calibrated Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated MC68331 and 6x DSP56362 silicon, with Analog Unison and 256 bundled Alan M Lead 3 programs.",
+    "description": "Hardware-calibrated Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated MC68331 and 6x DSP56362 silicon, with Analog Unison and 256 bundled Alan M Lead 3 programs pre-installed in emulated User Flash.",
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 8,
-    "installSize": 12746177,
+    "installSize": 12755905,
     "aliases": [
       "OpenNL3"
     ],
