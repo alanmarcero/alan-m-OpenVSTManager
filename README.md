@@ -60,7 +60,7 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 | `OpenAM-01` | SH-01A (64-patch bank, Analog Unison) | 7/10 (15.2%) | 8.5 MB | VST3, AU, Standalone | [OpenAM-01](https://github.com/alanmarcero/OpenAM-01) |
 | `OpenAM-08` | JP-08 (64-patch bank, Analog Unison) | 9/10 (22.7%) | 8.5 MB | VST3, AU, Standalone | [OpenAM-08](https://github.com/alanmarcero/OpenAM-08) |
 | `OpenAM-SP` | Slim Phatty (100-patch bank, Analog Unison) | 5/10 (6.4%) | 8.6 MB | VST3, AU, Standalone | [OpenAM-SP](https://github.com/alanmarcero/OpenAM-SP) |
-| `OpenAM-R2` | Prophet Rev2 / '08 (hardware-calibrated PA397 4-pole ladder, waveshapers & 8-voice tolerances, 128-patch bank, Analog Unison) | 8/10 (21.1%) | 7.8 MB | VST3, AU, Standalone | [OpenAM-R2](https://github.com/alanmarcero/OpenAM-R2) |
+| `OpenAM-R2` | Prophet Rev2 / '08 (hardware-calibrated PA397 4-pole ladder, HF GBW Q, swept-cutoff substeps, waveshapers, Pin-6 hard sync, VCA thump & 8-voice tolerances, 128-patch bank, Analog Unison) | 8/10 (21.1%) | 7.7 MB | VST3, AU, Standalone | [OpenAM-R2](https://github.com/alanmarcero/OpenAM-R2) |
 | `OpenAM-NL3` | Lead 3 (hardware-calibrated across 256-patch banks, Dual & Analog Unison) | 7/10 (18.9%) | 8.1 MB | VST3, AU, Standalone | [OpenAM-NL3](https://github.com/alanmarcero/OpenAM-NL3) |
 | `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, `AA1 Classic Analog`, 640 preset slots, Analog Unison, LCD scope) | 7/10 (15.5%) | 11.4 MB | VST3, AU, Standalone | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 | `OpenAM-ATC1` | ATC-1 (4 filter cartridges, Analog Unison, `Alan M Bank A` + 512 factory patches) | 6/10 (10.5%) | 8.7 MB | VST3, AU, Standalone | [OpenAM-ATC1](https://github.com/alanmarcero/OpenAM-ATC1) |
