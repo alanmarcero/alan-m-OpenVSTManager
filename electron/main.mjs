@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {Installer} from '../core/installer.mjs';
 import {GitHubClient} from '../core/github.mjs';
-import {findPlugin} from '../core/releases.mjs';
+import {FORMATS,findPlugin} from '../core/releases.mjs';
 import {ManagerService} from '../core/service.mjs';
 import {readJSON,writeJSON} from '../core/storage.mjs';
 
@@ -74,7 +74,7 @@ else {
     checkAppUpdate:()=>manager.checkAppUpdate({force:true}),
     installAppUpdate:async()=>{
       const result=await manager.installAppUpdate();
-      if(result?.success && result?.launched && process.platform==='win32'){
+      if(result?.success && result?.launched && (process.platform==='win32' || process.platform==='linux')){
         setTimeout(()=>app.quit(), 800);
       }
       return result;
@@ -88,7 +88,7 @@ else {
       if(openError)throw new Error(openError);
     },
     chooseDirectory:async format=>{
-      if(!['VST3','AU'].includes(format))throw new Error('Unknown plugin format.');
+      if(!FORMATS.includes(format))throw new Error('Unknown plugin format.');
       const state=await manager.getState();
       const result=await dialog.showOpenDialog(window,{title:`Choose ${format} folder`,defaultPath:state.settings.paths[format],properties:['openDirectory','createDirectory']});
       return result.canceled?null:result.filePaths[0];

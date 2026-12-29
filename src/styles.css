@@ -191,9 +191,11 @@ svg { flex-shrink: 0; }
 .detail-release-notes-wrap { margin-top: 10px; }
 .detail-notes-toggle { margin-left: -4px; }
 .detail-release-notes { margin: 8px 0 0; }
-.format-fieldset { padding: 0; margin: 21px 0 22px; border: 0; }
-.format-fieldset legend { margin-bottom: 12px; padding: 0; }
-.format-options { display: flex; gap: 19px; }
+.format-fieldset { position: relative; padding: 0; margin: 21px 0 22px; border: 0; }
+.format-fieldset legend { margin-bottom: 12px; padding: 0; line-height: 20px; }
+.format-fieldset-scope { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; gap: 6px; }
+.format-reset-button { margin-left: 0; padding: 2px 5px; font-size: 10.5px; }
+.format-options { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .format-option { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #7f8f97; position: relative; cursor: pointer; }
 .format-option input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
 .checkbox-mark { border: 1px solid #c6d3d8; border-radius: 3px; width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; color: #f4f8f8; background: #f3f6f7; }
@@ -217,7 +219,10 @@ svg { flex-shrink: 0; }
 .remove-button:hover:not(:disabled) { color: #a04d4d; background: #eadfdf; }
 .installed-version { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #8a99a1; padding: 11px 0 0; gap: 8px; }
 .installed-version-meta { display: inline-flex; align-items: center; gap: 4px; }
-.inline-folder-button, .inline-copy-button { width: 22px; height: 22px; }
+.inline-folder-button, .inline-copy-button, .inline-remove-button { width: 22px; height: 22px; }
+.inline-remove-button:hover:not(:disabled) { color: #a04d4d; background: #eadfdf; }
+.plugin-format-overrides-note { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 11.5px; color: #6c7d88; }
+:is([data-theme="dark"], [data-theme="cyberpunk"]) .plugin-format-overrides-note { color: var(--theme-secondary); }
 .detail-links { margin-top: 24px; border-top: 1px solid #dbe2e6; padding-top: 9px; }
 .detail-links button { display: flex; align-items: center; width: 100%; padding: 10px 0; border: 0; background: transparent; font-size: 11px; color: #647982; gap: 9px; }
 .detail-links button > svg:last-child { margin-left: auto; color: #a4afb6; }

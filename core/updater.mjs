@@ -1,5 +1,5 @@
 import { open, rm } from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
+import { chmodSync, copyFileSync, createReadStream, renameSync } from 'node:fs';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -125,15 +125,24 @@ export function findAppUpdate({
     if (platform === 'win32') {
       matchingAsset = assets.find((a) => a.name.endsWith('.exe') && (a.name.includes('-win-') || a.name.includes('win')));
       if (!matchingAsset) matchingAsset = assets.find((a) => a.name.endsWith('.exe'));
-    } else if (platform === 'darwin') {
+    }
+    if (platform === 'darwin') {
       const dmgs = assets.filter((a) => a.name.endsWith('.dmg'));
       if (arch === 'arm64') {
         matchingAsset = dmgs.find((a) => a.name.includes('arm64')) || dmgs.find((a) => !a.name.includes('x64')) || dmgs[0];
       } else {
         matchingAsset = dmgs.find((a) => a.name.includes('x64')) || dmgs.find((a) => !a.name.includes('arm64')) || dmgs[0];
       }
-    } else {
-      matchingAsset = assets.find((a) => a.name.endsWith('.AppImage') || a.name.endsWith('.tar.gz'));
+    }
+    if (platform === 'linux') {
+      const archCompatible = assets.filter((a) => {
+        if (/arm64|aarch64/i.test(a.name)) return arch === 'arm64';
+        if (/x64|x86_64|amd64/i.test(a.name)) return arch === 'x64';
+        return true;
+      });
+      matchingAsset = archCompatible.find((a) => a.name.endsWith('.AppImage'))
+        || archCompatible.find((a) => a.name.endsWith('.tar.gz') && /linux/i.test(a.name))
+        || archCompatible.find((a) => a.name.endsWith('.tar.gz'));
     }
 
     if (matchingAsset) {
@@ -345,6 +354,7 @@ export function applyAppUpdate({
   installerPath,
   platform = process.platform,
   spawnImpl = spawn,
+  env = process.env,
 }) {
   const isAbsolute = platform === 'win32' ? path.win32.isAbsolute : path.posix.isAbsolute;
   if (typeof installerPath !== 'string' || !installerPath.trim() || !isAbsolute(installerPath)) {
@@ -369,6 +379,29 @@ export function applyAppUpdate({
     child.unref();
     return true;
   }
-
-  return false;
+  const isLinux = platform === 'linux';
+  if (!isLinux) return false;
+  if (!installerPath.endsWith('.AppImage')) return false;
+  const activeAppImage = typeof env?.APPIMAGE === 'string' && path.posix.isAbsolute(env.APPIMAGE)
+    ? env.APPIMAGE
+    : null;
+  if (activeAppImage) {
+    const stagedPath = `${activeAppImage}.openvst-update`;
+    try {
+      copyFileSync(installerPath, stagedPath);
+      chmodSync(stagedPath, 0o755);
+      renameSync(stagedPath, activeAppImage);
+      const child = spawnImpl(activeAppImage, [], { detached: true, stdio: 'ignore' });
+      child.unref();
+      return true;
+    } catch {
+      // Fall back to launching the verified AppImage directly when the original location is read-only.
+    }
+  }
+  try { chmodSync(installerPath, 0o755); } catch {
+    // Already mode 0o755 from downloadAppUpdate.
+  }
+  const child = spawnImpl(installerPath, [], { detached: true, stdio: 'ignore' });
+  child.unref();
+  return true;
 }

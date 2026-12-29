@@ -266,7 +266,7 @@ test('downloadAppUpdate rejects untrusted or unscoped github.com URLs and unsafe
   }
 });
 
-test('applyAppUpdate opens dmg on macOS and returns false on Linux', () => {
+test('applyAppUpdate opens dmg on macOS, launches AppImage on Linux, and returns false for tar.gz on Linux', () => {
   let spawned = null;
   const mockSpawn = (cmd, args, opts) => {
     spawned = { cmd, args, opts, unrefed: false };
@@ -276,7 +276,31 @@ test('applyAppUpdate opens dmg on macOS and returns false on Linux', () => {
   assert.equal(spawned.cmd, 'open');
   assert.deepEqual(spawned.args, ['/tmp/app.dmg']);
   assert.equal(spawned.unrefed, true);
-  assert.equal(applyAppUpdate({ installerPath: '/tmp/app.AppImage', platform: 'linux', spawnImpl: mockSpawn }), false);
+
+  assert.equal(applyAppUpdate({ installerPath: '/tmp/OpenVSTManager-1.7.0-linux-x64.AppImage', platform: 'linux', spawnImpl: mockSpawn, env: {} }), true);
+  assert.equal(spawned.cmd, '/tmp/OpenVSTManager-1.7.0-linux-x64.AppImage');
+  assert.equal(spawned.unrefed, true);
+
+  assert.equal(applyAppUpdate({ installerPath: '/tmp/OpenVSTManager-1.7.0-linux-x64.tar.gz', platform: 'linux', spawnImpl: mockSpawn, env: {} }), false);
+
+  const linuxUpdate = findAppUpdate({
+    currentVersion: '1.6.0',
+    platform: 'linux',
+    arch: 'x64',
+    releases: [{
+      tag_name: 'v1.7.0',
+      assets: [
+        { name: 'OpenVSTManager-1.7.0-linux-arm64.AppImage', browser_download_url: `${RELEASE_DL}/OpenVSTManager-1.7.0-linux-arm64.AppImage`, size: 100 },
+        { name: 'OpenVSTManager-1.7.0-linux-x64.tar.gz', browser_download_url: `${RELEASE_DL}/OpenVSTManager-1.7.0-linux-x64.tar.gz`, size: 100 },
+        { name: 'OpenVSTManager-1.7.0-linux-x64.AppImage', browser_download_url: `${RELEASE_DL}/OpenVSTManager-1.7.0-linux-x64.AppImage`, size: 100 },
+        { name: 'SHA256SUMS.txt', browser_download_url: `${RELEASE_DL}/SHA256SUMS.txt`, size: 120 },
+        { name: 'SHA256SUMS.txt.sig', browser_download_url: `${RELEASE_DL}/SHA256SUMS.txt.sig`, size: 64 },
+      ],
+    }],
+  });
+  assert.equal(linuxUpdate.available, true);
+  assert.equal(linuxUpdate.asset.name, 'OpenVSTManager-1.7.0-linux-x64.AppImage');
+  assert.equal(linuxUpdate.autoInstallSupported, true);
 });
 
 test('downloadAppUpdate verifies ./ prefixed manifests and refuses unsigned or tampered manifests', async () => {

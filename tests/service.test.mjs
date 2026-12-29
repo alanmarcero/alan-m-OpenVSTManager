@@ -608,3 +608,77 @@ test('getState computes installed bundle byte size on disk and preserves bundled
   assert.equal(state.plugins[0].installSize, 9012345);
   assert.equal(state.plugins[0].installed[0].size, 4096);
 });
+
+test('supports global preferredFormats, per-plugin pluginFormats overrides, and missingOnly installs', async t => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'openvst-service-per-plugin-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  t.mock.method(globalThis, 'fetch', async () => new Response('zipdata'));
+
+  const catalog = [
+    { id: 'openSynth', repo: 'openSynth', name: 'Synth', description: 'Synth', category: 'Instrument', bundleNames: { VST3: 'openSynth.vst3', Standalone: 'openSynth' } },
+    { id: 'openFX', repo: 'openFX', name: 'FX', description: 'FX', category: 'Filter', bundleNames: { VST3: 'openFX.vst3', Standalone: 'openFX' } },
+  ];
+  const client = {
+    catalog: async () => ({ data: catalog, stale: false }),
+    releases: async repo => ({
+      data: [{
+        tag_name: 'v1.0.0',
+        published_at: '2026-12-28T00:00:00Z',
+        assets: [{
+          name: `${repo}-Windows.zip`,
+          browser_download_url: `https://github.com/alanmarcero/${repo}/releases/download/v1.0.0/${repo}-Windows.zip`,
+          size: 7,
+        }],
+      }],
+      stale: false,
+      fetchedAt: 12345,
+    }),
+  };
+
+  const calls = [];
+  const detectedById = { openSynth: [], openFX: [] };
+  const installer = {
+    paths: { VST3: path.resolve(dataDir, 'vst3'), Standalone: path.resolve(dataDir, 'standalone') },
+    setPaths(p) { this.paths = { ...this.paths, ...p }; },
+    detect: async p => detectedById[p.id] ?? [],
+    install: async opts => {
+      calls.push({ id: opts.plugin.id, formats: opts.formats });
+      return [];
+    },
+  };
+
+  const service = new ManagerService({
+    dataDir, client, installer, platform: 'win32', arch: 'x64',
+    appVersion: '1.7.0', bundledCatalog: catalog,
+  });
+
+  await service.saveSettings({
+    preferredFormats: ['VST3', 'Standalone'],
+    pluginFormats: { openFX: ['VST3'] },
+  });
+  await service.installAll();
+  assert.deepEqual(calls, [
+    { id: 'openSynth', formats: ['VST3', 'Standalone'] },
+    { id: 'openFX', formats: ['VST3'] },
+  ]);
+
+  // Installed plugin missing Standalone gets Standalone installed via missingOnly
+  calls.length = 0;
+  detectedById.openSynth = [{ format: 'VST3', version: 'v1.0.0', path: path.resolve(dataDir, 'vst3', 'openSynth.vst3'), managed: true }];
+  detectedById.openFX = [{ format: 'VST3', version: 'v1.0.0', path: path.resolve(dataDir, 'vst3', 'openFX.vst3'), managed: true }];
+  await service.installAll({ missingOnly: true });
+  assert.deepEqual(calls, [
+    { id: 'openSynth', formats: ['Standalone'] },
+  ]);
+
+  // Clearing per-plugin override reverts openFX to global preferredFormats
+  calls.length = 0;
+  await service.saveSettings({ pluginFormats: { openFX: null } });
+  const cleared = await service.getState();
+  assert.deepEqual(cleared.settings.pluginFormats, {});
+  await service.installAll({ missingOnly: true });
+  assert.deepEqual(calls, [
+    { id: 'openSynth', formats: ['Standalone'] },
+    { id: 'openFX', formats: ['Standalone'] },
+  ]);
+});

@@ -12,8 +12,11 @@ test('selects mac universal, Windows x64 and Linux builds without crossing platf
  assert.equal(compatibleAsset('openSausage-Windows-x64.zip','win32','x64'),true);
  assert.equal(compatibleAsset('openSausage-Windows-arm64.zip','win32','x64'),false);
  assert.equal(compatibleAsset('openEDMFilter-Linux.zip','linux','x64'),true);
+ assert.equal(compatibleAsset('OpenAM-R2-0.4.0-Linux.tar.gz','linux','x64'),true);
+ assert.equal(compatibleAsset('OpenAM-JX8P-v2.1.0-Linux-x86_64.tar.gz','linux','x64'),true);
  assert.equal(compatibleAsset('openEDMFilter-Linux.zip','linux','arm64'),false);
  assert.equal(compatibleAsset('source.zip','darwin','arm64'),false);
+ assert.equal(compatibleAsset('source.tar.gz','linux','x64'),false);
  assert.equal(compatibleAsset('openMaster-macOS.zip.exe','darwin','arm64'),false);
 });
 
@@ -31,10 +34,22 @@ test('prereleases can be selected explicitly, and invalid external asset URLs ar
  assert.throws(()=>selectAsset({assets:[]},'VST3'),/No compatible/);
 });
 
-test('format-specific archives are preferred and do not mix AU with VST3',()=>{
- const releases=normalizeReleases([release('v1.0.0',{assets:[asset('openMaster-AU-macOS.zip'),asset('openMaster-VST3-macOS.zip')]})],{platform:'darwin',arch:'arm64',repo:'openMaster'});
+test('format-specific archives are preferred and do not mix AU, VST3, or Standalone, preferring zip over tar.gz',()=>{
+ const releases=normalizeReleases([release('v1.0.0',{assets:[
+  asset('openMaster-AU-macOS.zip'),
+  asset('openMaster-VST3-macOS.zip'),
+  asset('openMaster-Standalone-macOS.zip'),
+ ]})],{platform:'darwin',arch:'arm64',repo:'openMaster'});
  assert.equal(selectAsset(releases[0],'VST3').name,'openMaster-VST3-macOS.zip');
  assert.equal(selectAsset(releases[0],'AU').name,'openMaster-AU-macOS.zip');
+ assert.equal(selectAsset(releases[0],'Standalone').name,'openMaster-Standalone-macOS.zip');
+
+ const linuxTarOnly=normalizeReleases([release('v1.0.0',{assets:[asset('openMaster-Linux.tar.gz')]})],{platform:'linux',arch:'x64',repo:'openMaster'});
+ assert.equal(selectAsset(linuxTarOnly[0],'VST3').name,'openMaster-Linux.tar.gz');
+ assert.equal(selectAsset(linuxTarOnly[0],'Standalone').name,'openMaster-Linux.tar.gz');
+
+ const linuxBoth=normalizeReleases([release('v1.0.0',{assets:[asset('openMaster-Linux.tar.gz'),asset('openMaster-Linux.zip')]})],{platform:'linux',arch:'x64',repo:'openMaster'});
+ assert.equal(selectAsset(linuxBoth[0],'Standalone').name,'openMaster-Linux.zip');
 });
 
 test('catalog rejects foreign repos, unsafe bundle paths and duplicate ids',()=>{
@@ -58,6 +73,7 @@ test('bundled catalog.json is valid and grades every plugin by type, CPU 1-10, a
  assert.equal(validated.every(item => Number.isInteger(item.cpuGrade) && item.cpuGrade >= 1 && item.cpuGrade <= 10), true);
  assert.equal(validated.every(item => typeof item.cpuPercent === 'number' && Number.isFinite(item.cpuPercent) && item.cpuPercent > 0), true);
  assert.equal(validated.every(item => Number.isInteger(item.installSize) && item.installSize > 0), true);
+ assert.equal(validated.every(item => Boolean(item.bundleNames.VST3 && item.bundleNames.AU && item.bundleNames.Standalone)), true);
  assert.equal(Math.min(...validated.map(item => item.cpuGrade)), 1);
  assert.equal(Math.max(...validated.map(item => item.cpuGrade)), 10);
  const base = { id: 'openTest', repo: 'openTest', name: 'openTest', description: 'Test', category: 'Filter', bundleNames: { VST3: 'openTest.vst3' } };

@@ -32,9 +32,56 @@ const formatCpuPercent = (percent?: number) => {
 const isAvailable = (release?: PluginRelease) => Boolean(release?.assets.some(asset => asset.compatible));
 const latestAvailableRelease = (plugin: Plugin) => plugin.releases.find(isAvailable);
 const canInstallPlugin = (plugin: Plugin) => plugin.installed.length === 0 && Boolean(latestAvailableRelease(plugin));
-const assetFormat = (name: string) => name.match(/(?:^|[-_])(VST3|AU|LV2|CLAP|Standalone)(?:[-_.]|$)/i)?.[1]?.toUpperCase();
+const FORMAT_BY_UPPER: Record<string, string> = {
+  VST3: 'VST3',
+  AU: 'AU',
+  LV2: 'LV2',
+  CLAP: 'CLAP',
+  STANDALONE: 'Standalone',
+};
+const STANDALONE_LABELS: Record<string, string> = {
+  win32: 'Standalone (.exe)',
+  darwin: 'Standalone (.app)',
+  linux: 'Standalone',
+};
+const FORMAT_ARIA_NAMES: Record<PluginFormat, string> = {
+  VST3: 'VST3',
+  AU: 'Audio Units',
+  Standalone: 'Standalone',
+};
+const FALLBACK_PATHS_BY_PLATFORM: Record<string, Record<PluginFormat, string>> = {
+  win32: {
+    VST3: 'C:\\Program Files\\Common Files\\VST3',
+    AU: 'C:\\Program Files\\Common Files\\VST3',
+    Standalone: 'C:\\Program Files\\OpenVST Standalone',
+  },
+  darwin: {
+    VST3: '/Library/Audio/Plug-Ins/VST3',
+    AU: '/Library/Audio/Plug-Ins/Components',
+    Standalone: '/Applications',
+  },
+  linux: {
+    VST3: '/usr/lib/vst3',
+    AU: '/usr/lib/vst3',
+    Standalone: '/usr/local/bin',
+  },
+};
+const assetFormat = (name: string) => {
+  const token = name.match(/(?:^|[-_])(VST3|AU|LV2|CLAP|Standalone)(?:[-_.]|$)/i)?.[1];
+  if (!token) return undefined;
+  return FORMAT_BY_UPPER[token.toUpperCase()];
+};
 const releaseSupportsFormat = (release: PluginRelease | undefined, format: PluginFormat) =>
   Boolean(release?.assets.some(asset => asset.compatible && (assetFormat(asset.name) === format || !assetFormat(asset.name))));
+
+function resolveDesiredFormats(plugin: Plugin, settings: Settings): PluginFormat[] {
+  const perPlugin = (settings.pluginFormats?.[plugin.id] ?? []).filter(f => plugin.formats.includes(f));
+  if (perPlugin.length > 0) return perPlugin;
+  const preferred = (settings.preferredFormats ?? ['VST3']).filter(f => plugin.formats.includes(f));
+  if (preferred.length > 0) return preferred;
+  if (plugin.formats.includes('VST3')) return ['VST3'];
+  return plugin.formats.slice(0, 1);
+}
 const PLUGIN_TYPE_ORDER: PluginType[] = ['drum', 'synth', 'fx'];
 const PLUGIN_TYPE_LABELS: Record<PluginType, string> = { drum: 'Drum', synth: 'Synth', fx: 'FX' };
 const CPU_TIER_BY_GRADE: Record<number, 'low' | 'mid' | 'high'> = {
@@ -331,7 +378,7 @@ export function App() {
       let next = state!;
       for (const [index, plugin] of toInstall.entries()) {
         const release = latestAvailableRelease(plugin);
-        const formats: PluginFormat[] = plugin.formats.includes('VST3') ? ['VST3'] : plugin.formats.slice(0, 1);
+        const formats = resolveDesiredFormats(plugin, state!.settings).filter(f => releaseSupportsFormat(release, f));
         if (formats.length && release) {
           const basePct = Math.round((index / toInstall.length) * 100);
           setProgress({
@@ -502,7 +549,7 @@ export function App() {
         </div>
       </header>
 
-      {!manager ? <div className="state-screen"><span className="state-symbol"><Monitor size={31} strokeWidth={1.5} /></span><h2>Made for your desktop</h2><p>OpenVST Manager installs audio plugins on your computer. Open the desktop app to browse releases and manage your collection.</p><span className="state-footnote">Available for macOS and Windows.</span></div>
+      {!manager ? <div className="state-screen"><span className="state-symbol"><Monitor size={31} strokeWidth={1.5} /></span><h2>Made for your desktop</h2><p>OpenVST Manager installs audio plugins on your computer. Open the desktop app to browse releases and manage your collection.</p><span className="state-footnote">Available for Windows, macOS, and Linux.</span></div>
         : loading ? <div className="loading-layout" role="status" aria-label="Loading plugin library"><div className="loading-toolbar" /><div className="loading-rows">{Array.from({ length: 7 }, (_, index) => <div className="loading-row" key={index}><i /><span /><b /></div>)}</div><p><LoaderCircle className="spin" size={15} />Loading your collection</p></div>
           : loadError || !state ? <div className="state-screen"><span className="state-symbol"><CircleAlert size={31} strokeWidth={1.5} /></span><h2>Couldn’t open your library</h2><p>{loadError || 'The desktop app did not return a library.'}</p><button className="button button-primary" onClick={() => void load()}>Try again</button></div>
             : <>
@@ -600,6 +647,14 @@ export function App() {
                           openExternal={openExternal}
                           onOpenFolder={manager.openFolder ? openFolder : undefined}
                           onNotice={setNotice}
+                          onSavePluginFormats={(pluginId, nextFormats) => {
+                            const nextMap: Record<string, PluginFormat[]> = { ...(state.settings.pluginFormats ?? {}) };
+                            if (nextFormats && nextFormats.length > 0) nextMap[pluginId] = nextFormats;
+                            if (!nextFormats || nextFormats.length === 0) delete nextMap[pluginId];
+                            void manager.saveSettings({ pluginFormats: nextMap }).then(next => {
+                              if (!operationLock.current) setState(next);
+                            }).catch(() => {});
+                          }}
                           install={(tag, formats, options) => operate(selected.id, 'Installing', () => manager.install({ id: selected.id, tag, formats, ...options }), `${selected.name} installed.`)}
                           uninstall={(formats, options) => operate(selected.id, 'Removing', () => manager.uninstall({ id: selected.id, formats, ...options }), `${selected.name} removed.`)}
                           move={(formats, options) => operate(selected.id, 'Moving', () => manager.move ? manager.move({ id: selected.id, formats, ...options }) : manager.install({ id: selected.id, tag: selected.releases[0]?.tag ?? '', formats, ...options }), `${selected.name} moved.`)}
@@ -695,26 +750,27 @@ function PluginRow({ plugin, selected, busy, progress, showUpdateNotes = false, 
   </>;
 }
 
-function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolder, onNotice, install, uninstall, move }: {
+function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolder, onNotice, onSavePluginFormats, install, uninstall, move }: {
   plugin: Plugin; state: ManagerState; busy: Busy; progress: Progress | null;
   openExternal: (url: string) => Promise<void>;
   onOpenFolder?: (folder: string) => Promise<void>;
   onNotice?: (notice: Notice) => void;
+  onSavePluginFormats?: (pluginId: string, nextFormats: PluginFormat[] | null) => void;
   install: (tag: string, formats: PluginFormat[], options?: { overwrite?: boolean }) => Promise<boolean>;
   uninstall: (formats: PluginFormat[], options?: { unmanaged?: boolean }) => Promise<boolean>;
   move?: (formats: PluginFormat[], options?: { overwrite?: boolean }) => Promise<boolean>;
 }) {
   const latestPreferredTag = (latestAvailableRelease(plugin) ?? plugin.releases[0])?.tag ?? '';
   const [tag, setTag] = useState(latestPreferredTag);
+  const savedPluginOverride = (state.settings.pluginFormats?.[plugin.id] ?? []).filter(f => plugin.formats.includes(f));
+  const [hasCustomFormats, setHasCustomFormats] = useState(savedPluginOverride.length > 0);
   const [formats, setFormats] = useState<PluginFormat[]>(() => {
-    const detected = plugin.installed.map(item => item.format);
+    if (savedPluginOverride.length > 0) return savedPluginOverride;
+    const detected = plugin.installed.map(item => item.format).filter(f => plugin.formats.includes(f));
     if (detected.length) return [...new Set(detected)];
-    const preferred = state.settings.preferredFormats || ['VST3'];
-    const candidates = plugin.formats.filter(f => preferred.includes(f));
-    if (candidates.length) return candidates;
-    return plugin.formats.includes('VST3') ? ['VST3'] : plugin.formats.slice(0, 1);
+    return resolveDesiredFormats(plugin, state.settings);
   });
-  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removeTargets, setRemoveTargets] = useState<PluginFormat[] | null>(null);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [showScreenshotModal, setShowScreenshotModal] = useState(false);
   const bundledScreenshot = bundledScreenshotSrc(plugin.id);
@@ -770,7 +826,23 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
             ? 'Install version'
             : 'Install plugin';
 
-  const toggleFormat = (format: PluginFormat) => setFormats(current => current.includes(format) ? current.filter(item => item !== format) : [...current, format]);
+  const toggleFormat = (format: PluginFormat) => {
+    const withoutFormat = formats.filter(item => item !== format);
+    const withFormat = [...formats, format];
+    const next = formats.includes(format) ? withoutFormat : withFormat;
+    setFormats(next);
+    if (next.length > 0) {
+      setHasCustomFormats(true);
+      onSavePluginFormats?.(plugin.id, next);
+    }
+  };
+
+  const resetFormatsToGlobal = () => {
+    const globalFormats = resolveDesiredFormats(plugin, { ...state.settings, pluginFormats: {} });
+    setHasCustomFormats(false);
+    setFormats(globalFormats);
+    onSavePluginFormats?.(plugin.id, null);
+  };
 
   const handleInstallClick = () => {
     if (!release) return;
@@ -884,7 +956,38 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
     })}
     <div className="version-label"><label htmlFor={`release-${plugin.id}`}>Release</label>{releaseMeta && <span>{releaseMeta}</span>}</div>
     <div className="release-select"><select id={`release-${plugin.id}`} value={release?.tag ?? ''} onChange={event => setTag(event.target.value)} disabled={!plugin.releases.length || Boolean(busy)}>{plugin.releases.length ? plugin.releases.map((item, index) => <option key={item.tag} value={item.tag}>Version {formatVersion(item.tag)}{item.prerelease ? ' (pre-release)' : index === 0 ? ' (latest)' : ''}</option>) : <option value="">No releases yet</option>}</select><ChevronDown size={15} /></div>
-    <fieldset className="format-fieldset" disabled={Boolean(busy) || !available}><legend>Plugin formats</legend><div className="format-options">{plugin.formats.map(format => <label className={`format-option ${formats.includes(format) ? 'checked' : ''}`} key={format}><input type="checkbox" checked={formats.includes(format)} onChange={() => toggleFormat(format)} /><span className="checkbox-mark">{formats.includes(format) && <Check size={11} strokeWidth={2.4} />}</span><span>{format}</span></label>)}</div>{available && formats.length === 0 && <p className="inline-hint">Select at least one format above to continue.</p>}</fieldset>
+    <fieldset className="format-fieldset" disabled={Boolean(busy) || !available}>
+      <legend>Plugin formats</legend>
+      <span className="format-fieldset-scope">
+        <span className={`path-badge ${hasCustomFormats ? 'badge-custom' : 'badge-default'}`}>
+          {hasCustomFormats ? 'Custom' : 'Global'}
+        </span>
+        {hasCustomFormats && (
+          <button
+            type="button"
+            className="notes-toggle format-reset-button"
+            disabled={Boolean(busy)}
+            onClick={resetFormatsToGlobal}
+          >
+            Use global
+          </button>
+        )}
+      </span>
+      <div className="format-options">
+        {plugin.formats.map(format => {
+          const formatLabel = format === 'Standalone' ? (STANDALONE_LABELS[state.platform] ?? 'Standalone') : format;
+          const isSelected = formats.includes(format);
+          return (
+            <label className={`format-option ${isSelected ? 'checked' : ''}`} key={format}>
+              <input type="checkbox" checked={isSelected} onChange={() => toggleFormat(format)} />
+              <span className="checkbox-mark">{isSelected && <Check size={11} strokeWidth={2.4} />}</span>
+              <span>{formatLabel}</span>
+            </label>
+          );
+        })}
+      </div>
+      {available && formats.length === 0 && <p className="inline-hint">Select at least one format above to continue.</p>}
+    </fieldset>
     {available ? (
       <div className="install-actions">
         <button className="button button-primary install-button" disabled={Boolean(busy) || formats.length === 0 || sameVersion} onClick={handleInstallClick}>
@@ -911,10 +1014,71 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
     {working && <div className="install-progress" role="status"><div className={`progress-track ${percent === undefined ? 'indeterminate' : ''}`} role="progressbar" aria-label="Installation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={percent === undefined ? undefined : { width: `${percent}%` }} /></div><p>{(progress?.id === plugin.id && progress?.message) ? progress.message : busy?.action ? `${busy.action}…` : 'Preparing…'}</p></div>}
     {hasOldLocation && <p className="unmanaged-note"><CircleAlert size={14} /><span>Installed in a previous folder. Click "{action}" to move it to your current folder.</span></p>}
     {unmanaged.length > 0 && <p className="unmanaged-note"><CircleAlert size={14} /><span>{unmanaged.map(item => item.format).join(', ')} found outside this manager. You can replace it with a managed copy or remove it.</span></p>}
-    {plugin.installed.length > 0 && <div className="installed-details"><div className="installed-details-heading"><Check size={13} /><span>On this computer</span>{onOpenFolder && <button className="icon-button open-folder-button" onClick={() => void onOpenFolder(plugin.installed[0].path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} folder`} title="Open plugin folder"><FolderOpen size={14} /></button>}<button className="icon-button remove-button" onClick={() => setConfirmRemove(true)} disabled={Boolean(busy)} aria-label={`Remove ${plugin.name}`} title="Remove plugin"><Trash2 size={14} /></button></div>{plugin.installed.map(item => { const itemSizeLabel = formatBytes(item.size ?? 0); return <div className="installed-version" key={item.path} title={item.path}><span>{item.format}{!item.managed ? ' (outside manager)' : item.locationMismatch ? ' (previous folder)' : ''}</span><span className="installed-version-meta">{itemSizeLabel && <span className="installed-size-tag">{itemSizeLabel} ·</span>}<span>{item.version ? formatVersion(item.version) : 'installed'}</span><button type="button" className="icon-button inline-copy-button" onClick={() => { void (async () => { try { await navigator.clipboard.writeText(item.path); onNotice?.({ kind: 'success', message: 'Copied path to clipboard.' }); } catch { onNotice?.({ kind: 'error', message: 'Could not copy path to clipboard.' }); } })(); }} aria-label={`Copy ${plugin.name} ${item.format} path`} title={`Copy ${item.path}`}><Copy size={12} /></button>{onOpenFolder && plugin.installed.length > 1 && <button type="button" className="icon-button inline-folder-button" onClick={() => void onOpenFolder(item.path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} ${item.format} folder`} title={`Open ${item.path}`}><FolderOpen size={12} /></button>}</span></div>; })}</div>}
+    {plugin.installed.length > 0 && (
+      <div className="installed-details">
+        <div className="installed-details-heading">
+          <Check size={13} />
+          <span>On this computer</span>
+          {onOpenFolder && (
+            <button className="icon-button open-folder-button" onClick={() => void onOpenFolder(plugin.installed[0].path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} folder`} title="Open plugin folder">
+              <FolderOpen size={14} />
+            </button>
+          )}
+          <button className="icon-button remove-button" onClick={() => setRemoveTargets(plugin.installed.map(item => item.format))} disabled={Boolean(busy)} aria-label={`Remove ${plugin.name}`} title="Remove plugin">
+            <Trash2 size={14} />
+          </button>
+        </div>
+        {plugin.installed.map(item => {
+          const itemSizeLabel = formatBytes(item.size ?? 0);
+          const standaloneName = STANDALONE_LABELS[state.platform] ?? 'Standalone';
+          const installedLabel = item.format === 'Standalone' ? standaloneName : item.format;
+          const mismatchSuffix = item.locationMismatch ? ' (previous folder)' : '';
+          const statusSuffix = !item.managed ? ' (outside manager)' : mismatchSuffix;
+          const formattedItemVersion = formatVersion(item.version || '');
+          const versionLabel = item.version ? formattedItemVersion : 'installed';
+          return (
+            <div className="installed-version" key={item.path} title={item.path}>
+              <span>{installedLabel}{statusSuffix}</span>
+              <span className="installed-version-meta">
+                {itemSizeLabel && <span className="installed-size-tag">{itemSizeLabel} ·</span>}
+                <span>{versionLabel}</span>
+                <button
+                  type="button"
+                  className="icon-button inline-copy-button"
+                  onClick={() => {
+                    void (async () => {
+                      try {
+                        await navigator.clipboard.writeText(item.path);
+                        onNotice?.({ kind: 'success', message: 'Copied path to clipboard.' });
+                      } catch {
+                        onNotice?.({ kind: 'error', message: 'Could not copy path to clipboard.' });
+                      }
+                    })();
+                  }}
+                  aria-label={`Copy ${plugin.name} ${item.format} path`}
+                  title={`Copy ${item.path}`}
+                >
+                  <Copy size={12} />
+                </button>
+                {onOpenFolder && plugin.installed.length > 1 && (
+                  <button type="button" className="icon-button inline-folder-button" onClick={() => void onOpenFolder(item.path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} ${item.format} folder`} title={`Open ${item.path}`}>
+                    <FolderOpen size={12} />
+                  </button>
+                )}
+                {plugin.installed.length > 1 && (
+                  <button type="button" className="icon-button inline-remove-button" onClick={() => setRemoveTargets([item.format])} disabled={Boolean(busy)} aria-label={`Remove ${plugin.name} ${item.format}`} title={`Remove ${installedLabel}`}>
+                    <Trash2 size={12} />
+                  </button>
+                )}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    )}
     <div className="detail-links"><button onClick={() => void openExternal(plugin.url)}><Github size={14} /><span>Release page</span><ArrowUpRight size={13} /></button>{release && <button onClick={() => void openExternal(release.url)}><ExternalLink size={14} /><span>Release notes</span><ArrowUpRight size={13} /></button>}</div>
     </div>
-    {confirmRemove && <ConfirmDialog title={`Remove ${plugin.name}?`} description={`This removes ${plugin.name} (${plugin.installed.map(item => item.format).join(' and ')}) from your computer.`} cancelLabel="Keep plugin" actionLabel="Remove plugin" danger={true} busy={Boolean(busy)} onCancel={() => setConfirmRemove(false)} onConfirm={async () => { if (await uninstall(plugin.installed.map(item => item.format), { unmanaged: true })) setConfirmRemove(false); }} />}
+    {removeTargets && <ConfirmDialog title={`Remove ${plugin.name}?`} description={`This removes ${plugin.name} (${removeTargets.join(' and ')}) from your computer.`} cancelLabel="Keep plugin" actionLabel="Remove plugin" danger={true} busy={Boolean(busy)} onCancel={() => setRemoveTargets(null)} onConfirm={async () => { if (await uninstall(removeTargets, { unmanaged: true })) setRemoveTargets(null); }} />}
     {confirmReplace && <ConfirmDialog title={`Replace existing ${plugin.name}?`} description={`An unmanaged ${formats.join(', ')} plugin already exists in your installation folder. OpenVST Manager will replace it with version ${formatVersion(release?.tag ?? '')} and manage it.`} cancelLabel="Keep existing" actionLabel="Replace and install" danger={false} busy={Boolean(busy)} onCancel={() => setConfirmReplace(false)} onConfirm={async () => { if (release && await install(release.tag, formats, { overwrite: true })) setConfirmReplace(false); }} />}
     {showScreenshotModal && shotSrc && !imageFailed && <ScreenshotDialog name={plugin.name} src={shotSrc} onClose={() => setShowScreenshotModal(false)} />}
   </aside>;
@@ -1062,19 +1226,45 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
       : trimmed.startsWith('/');
   };
 
+  const formats: PluginFormat[] = state.platform === 'darwin' ? ['VST3', 'AU', 'Standalone'] : ['VST3', 'Standalone'];
+  const platformFallbacks = FALLBACK_PATHS_BY_PLATFORM[state.platform] ?? FALLBACK_PATHS_BY_PLATFORM.linux;
+  const resolveSavedPath = (format: PluginFormat) =>
+    state.settings.paths?.[format] || state.defaultPaths?.[format] || platformFallbacks[format];
+
   const getOptions = (format: PluginFormat): PathOption[] => {
     if (state.pathOptions?.[format]?.length) return state.pathOptions[format]!;
     if (state.platform === 'win32') {
-      const userPath = draft.paths[format]?.toLowerCase().includes('appdata') ? draft.paths[format] : 'C:\\Users\\User\\AppData\\Local\\Programs\\Common\\VST3';
+      if (format === 'Standalone') {
+        const hasAppDataStandalone = Boolean(draft.paths.Standalone?.toLowerCase().includes('appdata'));
+        const userStandalone = hasAppDataStandalone ? draft.paths.Standalone! : 'C:\\Users\\User\\AppData\\Local\\Programs\\OpenVST Standalone';
+        return [
+          { label: 'User folder', path: userStandalone },
+          { label: 'Program Files', path: 'C:\\Program Files\\OpenVST Standalone' },
+        ];
+      }
+      const hasAppDataPath = Boolean(draft.paths[format]?.toLowerCase().includes('appdata'));
+      const userPath = hasAppDataPath ? draft.paths[format]! : 'C:\\Users\\User\\AppData\\Local\\Programs\\Common\\VST3';
       return [
         { label: 'User folder', path: userPath },
         { label: 'Program Files', path: 'C:\\Program Files\\Common Files\\VST3' },
       ];
     }
     if (state.platform === 'darwin') {
+      if (format === 'Standalone') {
+        return [
+          { label: 'User folder (~/Applications)', path: '~/Applications' },
+          { label: 'System folder (/Applications)', path: '/Applications' },
+        ];
+      }
       return [
         { label: 'User folder (~/Library)', path: format === 'AU' ? '~/Library/Audio/Plug-Ins/Components' : '~/Library/Audio/Plug-Ins/VST3' },
         { label: 'System folder (/Library)', path: format === 'AU' ? '/Library/Audio/Plug-Ins/Components' : '/Library/Audio/Plug-Ins/VST3' },
+      ];
+    }
+    if (format === 'Standalone') {
+      return [
+        { label: 'User folder (~/.local/bin)', path: '~/.local/bin' },
+        { label: 'System folder (/usr/local/bin)', path: '/usr/local/bin' },
       ];
     }
     return [
@@ -1083,12 +1273,21 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
     ];
   };
 
+  const buildInitialPaths = (): Partial<Record<PluginFormat, string>> => {
+    const initial: Partial<Record<PluginFormat, string>> = { ...state.settings.paths };
+    formats.forEach(format => {
+      if (!initial[format]) initial[format] = resolveSavedPath(format);
+    });
+    return initial;
+  };
+
   const [draft, setDraft] = useState<Settings>(() => ({
     includePrereleases: state.settings.includePrereleases ?? false,
     autoCheckAppUpdates: state.settings.autoCheckAppUpdates ?? true,
-    paths: { ...state.settings.paths },
+    paths: buildInitialPaths(),
     backupFolder: state.settings.backupFolder || state.defaultBackupFolder || '',
     preferredFormats: Array.isArray(state.settings.preferredFormats) ? [...state.settings.preferredFormats] : (state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3']),
+    pluginFormats: { ...(state.settings.pluginFormats ?? {}) },
     githubToken: '',
   }));
 
@@ -1102,20 +1301,23 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
   const initialDraft = (): Settings => ({
     includePrereleases: state.settings.includePrereleases ?? false,
     autoCheckAppUpdates: state.settings.autoCheckAppUpdates ?? true,
-    paths: { ...state.settings.paths },
+    paths: buildInitialPaths(),
     backupFolder: state.settings.backupFolder || state.defaultBackupFolder || '',
     preferredFormats: Array.isArray(state.settings.preferredFormats) ? [...state.settings.preferredFormats] : (state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3']),
+    pluginFormats: { ...(state.settings.pluginFormats ?? {}) },
     githubToken: '',
   });
-  const formats: PluginFormat[] = state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3'];
+  const savedPluginFormatsJson = JSON.stringify(state.settings.pluginFormats ?? {});
+  const draftPluginFormatsJson = JSON.stringify(draft.pluginFormats ?? {});
   const changed =
     draft.includePrereleases !== (state.settings.includePrereleases ?? false) ||
     draft.autoCheckAppUpdates !== (state.settings.autoCheckAppUpdates ?? true) ||
     (draft.backupFolder || '') !== (state.settings.backupFolder || state.defaultBackupFolder || '') ||
     Boolean((draft.githubToken || '').trim()) ||
     clearGithubToken ||
+    draftPluginFormatsJson !== savedPluginFormatsJson ||
     JSON.stringify(draft.preferredFormats) !== JSON.stringify(state.settings.preferredFormats ?? (state.platform === 'darwin' ? ['VST3', 'AU'] : ['VST3'])) ||
-    formats.some(format => (draft.paths[format] || '') !== (state.settings.paths?.[format] || ''));
+    formats.some(format => (draft.paths[format] || '') !== resolveSavedPath(format));
 
   const strayInstalls = state.plugins.flatMap(plugin =>
     plugin.installed
@@ -1220,15 +1422,19 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
         {formats.map(format => {
           const options = getOptions(format);
           const currentPath = draft.paths[format] || '';
-          const defaultPath = state.defaultPaths?.[format] || '';
+          const defaultPath = state.defaultPaths?.[format] || platformFallbacks[format];
           const isDefault = normalize(currentPath) === normalize(defaultPath);
           const matchingOption = options.find(opt => normalize(opt.path) === normalize(currentPath));
           const selectValue = matchingOption ? matchingOption.path : '__custom__';
+          const folderHeading = format === 'AU'
+            ? 'Audio Units (AU)'
+            : (format === 'Standalone' ? (STANDALONE_LABELS[state.platform] ?? 'Standalone') : 'VST3');
+          const ariaPrefix = FORMAT_ARIA_NAMES[format];
 
           return (
             <div className="path-setting" key={format}>
               <div className="path-header">
-                <label htmlFor={`path-select-${format}`}>{format === 'AU' ? 'Audio Units (AU)' : 'VST3'}</label>
+                <label htmlFor={`path-select-${format}`}>{folderHeading}</label>
                 <span className={`path-badge ${isDefault ? 'badge-default' : 'badge-custom'}`}>
                   {isDefault ? 'Default' : 'Custom'}
                 </span>
@@ -1236,7 +1442,7 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
               <div className="path-preset-select">
                 <select
                   id={`path-select-${format}`}
-                  aria-label={`${format === 'AU' ? 'Audio Units' : 'VST3'} location`}
+                  aria-label={`${ariaPrefix} location`}
                   value={selectValue}
                   onChange={event => {
                     const next = event.target.value;
@@ -1255,8 +1461,8 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
                 <Folder size={17} />
                 <input
                   id={`path-${format}`}
-                  aria-label={`${format === 'AU' ? 'Audio Units' : 'VST3'} path`}
-                  value={draft.paths[format]}
+                  aria-label={`${ariaPrefix} path`}
+                  value={draft.paths[format] || ''}
                   onChange={event => setDraft(current => ({ ...current, paths: { ...current.paths, [format]: event.target.value } }))}
                   spellCheck={false}
                   autoComplete="off"
@@ -1277,8 +1483,8 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
                   <button
                     type="button"
                     className="button button-secondary button-small"
-                    title={normalize(currentPath) === normalize(state.settings.paths?.[format] || '') ? `Open ${format} folder` : 'Save changes before opening folder'}
-                    disabled={Boolean(busy) || choosing || !currentPath.trim() || normalize(currentPath) !== normalize(state.settings.paths?.[format] || '')}
+                    title={normalize(currentPath) === normalize(resolveSavedPath(format)) ? `Open ${format} folder` : 'Save changes before opening folder'}
+                    disabled={Boolean(busy) || choosing || !currentPath.trim() || normalize(currentPath) !== normalize(resolveSavedPath(format))}
                     onClick={() => void onOpenFolder(currentPath)}
                   >
                     <FolderOpen size={12} />Open
@@ -1417,30 +1623,83 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
             </button>
           )}
         </div>
-        <p>Choose which plugin formats are selected by default when installing.</p>
+        <p>Choose which formats are selected globally by default when installing. Individual plugins can also override these formats in their detail panel.</p>
         <div className="format-options">
-          {formats.map(format => (
-            <label className={`format-option ${draft.preferredFormats.includes(format) ? 'checked' : ''}`} key={format}>
-              <input
-                type="checkbox"
-                checked={draft.preferredFormats.includes(format)}
-                onChange={() => {
-                  setDraft(current => {
-                    const exists = current.preferredFormats.includes(format);
-                    const next = exists
-                      ? current.preferredFormats.filter(f => f !== format)
-                      : [...current.preferredFormats, format];
-                    return { ...current, preferredFormats: next.length ? next : [format] };
-                  });
-                }}
-              />
-              <span className="checkbox-mark">
-                {draft.preferredFormats.includes(format) && <Check size={11} strokeWidth={2.4} />}
-              </span>
-              <span>{format === 'AU' ? 'Audio Units (AU)' : 'VST3'}</span>
-            </label>
-          ))}
+          {formats.map(format => {
+            const optionLabels: Record<PluginFormat, string> = {
+              VST3: 'VST3',
+              AU: 'Audio Units (AU)',
+              Standalone: STANDALONE_LABELS[state.platform] ?? 'Standalone',
+            };
+            const optionLabel = optionLabels[format];
+            const isPreferred = draft.preferredFormats.includes(format);
+            return (
+              <label className={`format-option ${isPreferred ? 'checked' : ''}`} key={format}>
+                <input
+                  type="checkbox"
+                  checked={isPreferred}
+                  onChange={() => {
+                    setDraft(current => {
+                      const withoutFormat = current.preferredFormats.filter(f => f !== format);
+                      const withFormat = [...current.preferredFormats, format];
+                      const next = current.preferredFormats.includes(format) ? withoutFormat : withFormat;
+                      return { ...current, preferredFormats: next.length ? next : [format] };
+                    });
+                  }}
+                />
+                <span className="checkbox-mark">
+                  {isPreferred && <Check size={11} strokeWidth={2.4} />}
+                </span>
+                <span>{optionLabel}</span>
+              </label>
+            );
+          })}
         </div>
+        {(() => {
+          const customFormatCount = Object.keys(draft.pluginFormats ?? {}).length;
+          if (customFormatCount === 0) return null;
+          return (
+            <div className="plugin-format-overrides-note">
+              <span>
+                {customFormatCount} {customFormatCount === 1 ? 'plugin uses' : 'plugins use'} a custom per-plugin format selection.
+              </span>
+              <button
+                type="button"
+                className="button button-secondary button-small"
+                disabled={Boolean(busy)}
+                onClick={() => setDraft(current => ({ ...current, pluginFormats: {} }))}
+              >
+                <RotateCcw size={12} />Reset all to global
+              </button>
+            </div>
+          );
+        })()}
+        {(() => {
+          if (!manager.installAll || changed) return null;
+          const missingPlugins = state.plugins.filter(plugin => {
+            if (plugin.installed.length === 0) return false;
+            const release = latestAvailableRelease(plugin);
+            if (!release) return false;
+            const desired = resolveDesiredFormats(plugin, state.settings).filter(f => releaseSupportsFormat(release, f));
+            return desired.some(f => !plugin.installed.some(item => item.format === f));
+          });
+          if (missingPlugins.length === 0) return null;
+          return (
+            <div className="plugin-format-overrides-note">
+              <span>
+                {missingPlugins.length} installed {missingPlugins.length === 1 ? 'plugin is' : 'plugins are'} missing one or more selected formats.
+              </span>
+              <button
+                type="button"
+                className="button button-secondary button-small"
+                disabled={Boolean(busy)}
+                onClick={() => void operate('all', 'Installing missing formats', () => manager.installAll!({ missingOnly: true }), 'Selected formats installed.')}
+              >
+                <Download size={12} />Install missing formats
+              </button>
+            </div>
+          );
+        })()}
       </section>
 
       {/* 5. GitHub API Token (From TUS Logins/Credentials) */}
@@ -1608,13 +1867,20 @@ function SettingsPanel({ state, manager, busy, save, onError, onNotice, openExte
             }
             onClick={() => {
               const trimmedToken = (draft.githubToken || '').trim();
+              const nextPaths: Partial<Record<PluginFormat, string>> = {};
+              formats.forEach(format => {
+                const value = (draft.paths[format] || '').trim();
+                if (value && (state.settings.paths?.[format] || value !== resolveSavedPath(format))) {
+                  nextPaths[format] = value;
+                }
+              });
+              const hasNextPaths = Object.keys(nextPaths).length > 0;
               const payload: Partial<Settings> = {
                 includePrereleases: draft.includePrereleases,
                 autoCheckAppUpdates: draft.autoCheckAppUpdates,
                 preferredFormats: draft.preferredFormats,
-                paths: Object.fromEntries(
-                  Object.entries(draft.paths).map(([format, folder]) => [format, (folder || '').trim()])
-                ) as Record<PluginFormat, string>,
+                pluginFormats: draft.pluginFormats,
+                ...(hasNextPaths ? { paths: nextPaths } : {}),
                 backupFolder: (draft.backupFolder || '').trim(),
                 ...(trimmedToken ? { githubToken: trimmedToken } : clearGithubToken ? { githubToken: '' } : {}),
               };

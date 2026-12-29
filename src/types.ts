@@ -1,4 +1,4 @@
-export type PluginFormat = 'VST3' | 'AU';
+export type PluginFormat = 'VST3' | 'AU' | 'Standalone';
 export type PluginType = 'drum' | 'synth' | 'fx';
 
 export interface ReleaseAsset {
@@ -41,7 +41,7 @@ export interface Plugin {
   repo: string;
   url: string;
   aliases?: string[];
-  bundleNames: { VST3: string | string[]; AU?: string | string[] };
+  bundleNames: { VST3: string | string[]; AU?: string | string[]; Standalone?: string | string[] };
   formats: PluginFormat[];
   installed: InstalledPlugin[];
   releases: PluginRelease[];
@@ -60,9 +60,10 @@ export interface PathOption {
 export interface Settings {
   includePrereleases: boolean;
   autoCheckAppUpdates: boolean;
-  paths: Record<PluginFormat, string>;
+  paths: Partial<Record<PluginFormat, string>>;
   backupFolder: string;
   preferredFormats: PluginFormat[];
+  pluginFormats?: Record<string, PluginFormat[]>;
   hasGithubToken?: boolean;
   githubToken?: string;
 }
@@ -119,7 +120,7 @@ export interface ManagerAPI {
   getState(): Promise<ManagerState>;
   refresh(): Promise<ManagerState>;
   install(options: { id: string; tag: string; formats: PluginFormat[]; overwrite?: boolean }): Promise<ManagerState>;
-  installAll?(options?: { overwrite?: boolean }): Promise<ManagerState>;
+  installAll?(options?: { overwrite?: boolean; missingOnly?: boolean }): Promise<ManagerState>;
   manageAll?(): Promise<ManagerState>;
   uninstall(options: { id: string; formats: PluginFormat[]; unmanaged?: boolean }): Promise<ManagerState>;
   uninstallAll?(options?: { unmanaged?: boolean }): Promise<ManagerState>;

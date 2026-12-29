@@ -25,14 +25,16 @@ const initialState: ManagerState = {
   settings: {
     includePrereleases: false,
     autoCheckAppUpdates: true,
-    paths: { VST3: '/tmp/openvst-test/VST3', AU: '/tmp/openvst-test/Components' },
+    paths: { VST3: '/tmp/openvst-test/VST3', AU: '/tmp/openvst-test/Components', Standalone: '/tmp/openvst-test/Applications' },
     backupFolder: '/tmp/openvst-test/backups',
     preferredFormats: ['VST3', 'AU'],
+    pluginFormats: {},
     hasGithubToken: false,
   },
   pathOptions: {
     VST3: [{ label: 'User folder', path: '/tmp/openvst-test/VST3' }, { label: 'System folder', path: '/Library/Audio/Plug-Ins/VST3' }],
     AU: [{ label: 'User folder', path: '/tmp/openvst-test/Components' }, { label: 'System folder', path: '/Library/Audio/Plug-Ins/Components' }],
+    Standalone: [{ label: 'User folder', path: '/tmp/openvst-test/Applications' }, { label: 'System folder', path: '/Applications' }],
   },
   plugins: catalog.map(plugin => ({
     ...plugin,
@@ -76,7 +78,18 @@ const test = base.extend({
         clearCache: async () => snapshot(),
         chooseDirectory: async () => '/tmp/openvst-test/chosen',
         saveSettings: async patch => {
-          fixture.state.settings = { ...fixture.state.settings, ...patch, paths: { ...fixture.state.settings.paths, ...patch.paths } };
+          const cleanedPluginFormats: Record<string, PluginFormat[]> = {};
+          const rawPluginFormats = patch.pluginFormats !== undefined ? patch.pluginFormats : (fixture.state.settings.pluginFormats ?? {});
+          Object.keys(rawPluginFormats).forEach(pluginId => {
+            const list = rawPluginFormats[pluginId];
+            if (Array.isArray(list) && list.length > 0) cleanedPluginFormats[pluginId] = list;
+          });
+          fixture.state.settings = {
+            ...fixture.state.settings,
+            ...patch,
+            paths: { ...fixture.state.settings.paths, ...patch.paths },
+            pluginFormats: cleanedPluginFormats,
+          };
           return snapshot();
         },
         install: async request => {
@@ -570,5 +583,60 @@ test('keeps the right-side plugin description visible while scrolling through th
   await page.setViewportSize({ width: 860, height: 620 });
   await page.evaluate(() => window.scrollTo(0, 1200));
   await expectDescriptionInViewport();
+  await expectSeparatedControls(page);
+});
+
+test('allows selecting VST3, AU, and Standalone globally and overriding or removing formats per plugin', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const standaloneSelect = page.getByRole('combobox', { name: 'Standalone location' });
+  await expect(standaloneSelect).toBeVisible();
+  await standaloneSelect.selectOption('/Applications');
+  await expect(page.locator('#path-Standalone')).toHaveValue('/Applications');
+
+  const standaloneGlobal = page.locator('.settings-section').filter({ hasText: 'Install formats' }).getByLabel('Standalone (.app)');
+  await standaloneGlobal.click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
+
+  const savedGlobal = await page.evaluate(() => window.__managerTest.state.settings.preferredFormats);
+  expect(savedGlobal).toEqual(['VST3', 'AU', 'Standalone']);
+
+  // Navigate back to Library and customize openWallLimiter to VST3 only (no Standalone)
+  await page.getByRole('button', { name: 'All plugins', exact: true }).click();
+  await page.getByRole('button', { name: /^openWallLimiter\s+Mastering/ }).click();
+  const detail = page.locator('.plugin-detail');
+  await expect(detail.locator('.format-fieldset-scope')).toContainText('Global');
+  await expect(detail.getByLabel('Standalone (.app)')).toBeChecked();
+
+  await detail.getByLabel('Standalone (.app)').click();
+  await detail.getByLabel('AU').click();
+  await expect(detail.locator('.format-fieldset-scope')).toContainText('Custom');
+  await expect(detail.getByRole('button', { name: 'Use global', exact: true })).toBeVisible();
+
+  // Switch to OpenAM-R2 (follows global: VST3 + AU + Standalone) and back to openWallLimiter (remembers Custom: VST3)
+  await page.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).click();
+  await expect(detail.locator('.format-fieldset-scope')).toContainText('Global');
+  await expect(detail.getByLabel('Standalone (.app)')).toBeChecked();
+  await detail.getByRole('button', { name: 'Install plugin', exact: true }).click();
+  await expect(detail.getByRole('button', { name: 'Installed', exact: true })).toBeDisabled();
+
+  // Per-format removal on OpenAM-R2 removes Standalone while keeping VST3 and AU
+  await detail.getByRole('button', { name: 'Remove OpenAM-R2 Standalone', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove plugin', exact: true }).click();
+  const r2Formats = await page.evaluate(() =>
+    window.__managerTest.state.plugins.find(p => p.id === 'OpenAM-R2')!.installed.map(i => i.format)
+  );
+  expect(r2Formats).toEqual(['VST3', 'AU']);
+
+  // Verify openWallLimiter retained its per-plugin Custom override and can reset to Global
+  await page.getByRole('button', { name: /^openWallLimiter\s+Mastering/ }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /^openWallLimiter\s+Mastering/ }).click();
+  await expect(detail.locator('.format-fieldset-scope')).toContainText('Custom');
+  await expect(detail.getByLabel('Standalone (.app)')).not.toBeChecked();
+  await detail.getByRole('button', { name: 'Use global', exact: true }).click();
+  await expect(detail.locator('.format-fieldset-scope')).toContainText('Global');
+  await expect(detail.getByLabel('Standalone (.app)')).toBeChecked();
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
   await expectSeparatedControls(page);
 });

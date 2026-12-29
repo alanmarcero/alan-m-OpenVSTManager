@@ -2,7 +2,7 @@ import {mkdtemp,mkdir,readdir,readFile,rm,appendFile,stat,writeFile} from 'node:
 import path from 'node:path';
 import semver from 'semver';
 import {readJSON,writeJSON} from './storage.mjs';
-import {validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
+import {FORMATS,platformFormats,validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
 import {downloadAsset} from './download.mjs';
 import {bundleSizeBytes,standardPathOptions,defaultPaths} from './installer.mjs';
 import {findAppUpdate,downloadAppUpdate,applyAppUpdate} from './updater.mjs';
@@ -46,18 +46,31 @@ export class ManagerService {
     return {token:'',migratedLegacy:false};
   }
   async #persistSettings(settings,token){
+    const hasPluginFormats=Object.keys(settings.pluginFormats || {}).length>0;
     const diskSettings={
       includePrereleases:settings.includePrereleases,
       autoCheckAppUpdates:settings.autoCheckAppUpdates,
       paths:settings.paths,
       backupFolder:settings.backupFolder,
       preferredFormats:settings.preferredFormats,
+      ...(hasPluginFormats ? {pluginFormats:settings.pluginFormats} : {}),
     };
     if(token){
       if(!this.tokenCipher?.isAvailable?.())throw new Error('Secure credential storage is unavailable on this system.');
       diskSettings.githubTokenEncrypted=this.tokenCipher.encrypt(token);
     }
     await writeJSON(path.join(this.dataDir,'settings.json'),diskSettings);
+  }
+  #normalizePluginFormats(raw){
+    if(!raw || typeof raw!=='object' || Array.isArray(raw))return {};
+    const cleaned={};
+    Object.keys(raw).forEach(pluginId=>{
+      const list=raw[pluginId];
+      if(Array.isArray(list) && list.length){
+        cleaned[pluginId]=[...new Set(list.filter(f=>FORMATS.includes(f)))];
+      }
+    });
+    return cleaned;
   }
   async init(){
     if(this.settings)return;
@@ -72,12 +85,14 @@ export class ManagerService {
       const {token:resolvedToken,migratedLegacy}=this.#resolveInitialToken(saved);
       this.#githubToken=resolvedToken;
       if(this.client.setToken) this.client.setToken(resolvedToken);
+      const defaultFormats=this.platform==='darwin'?['VST3','AU']:['VST3'];
       this.settings={
         includePrereleases:saved.includePrereleases ?? false,
         autoCheckAppUpdates:saved.autoCheckAppUpdates ?? true,
         paths:{...this.installer.paths},
         backupFolder:resolvedBackup,
-        preferredFormats:Array.isArray(saved.preferredFormats) ? saved.preferredFormats : (this.platform==='darwin'?['VST3','AU']:['VST3']),
+        preferredFormats:Array.isArray(saved.preferredFormats) ? saved.preferredFormats : defaultFormats,
+        pluginFormats:this.#normalizePluginFormats(saved.pluginFormats),
         hasGithubToken:Boolean(resolvedToken),
       };
       if(migratedLegacy){
@@ -102,7 +117,8 @@ export class ManagerService {
         const size=await bundleSizeBytes(item.path);
         return size>0?{...item,size}:item;
       }));
-      return {...plugin,formats:Object.keys(plugin.bundleNames).filter(f=>f==='VST3'||this.platform==='darwin'),
+      const allowedFormats=platformFormats(this.platform);
+      return {...plugin,formats:Object.keys(plugin.bundleNames).filter(f=>allowedFormats.includes(f)),
         installed,
         releases:normalizeReleases(result?.data || [],{platform:this.platform,arch:this.arch,repo:plugin.repo,includePrereleases:this.settings.includePrereleases}),
         ...(screenshotUrl ? {screenshotUrl} : {}),
@@ -149,6 +165,7 @@ export class ManagerService {
           ...(fallback.cpuPercent!==undefined?{cpuPercent:fallback.cpuPercent}:{}),
           ...(fallback.installSize!==undefined?{installSize:fallback.installSize}:{}),
           ...entry,
+          bundleNames:{...fallback.bundleNames,...entry.bundleNames},
         };
       });
       this.catalogError=result.stale && result.error && (Number.isInteger(result.httpStatus) || /GitHub/i.test(result.error)) ? result.error : null;
@@ -233,28 +250,42 @@ export class ManagerService {
     if(patch.backupFolder!==undefined && (typeof patch.backupFolder!=='string'||patch.backupFolder.includes('\0')||(patch.backupFolder.trim() && !path.isAbsolute(patch.backupFolder.trim()))))throw new Error('Choose an absolute backup folder.');
     if(patch.githubToken!==undefined && typeof patch.githubToken!=='string')throw new Error('GitHub token must be a string.');
     if(patch.preferredFormats!==undefined){
-      if(!Array.isArray(patch.preferredFormats) || patch.preferredFormats.some(f=>!['VST3','AU'].includes(f)))throw new Error('Invalid preferred formats.');
+      if(!Array.isArray(patch.preferredFormats) || !patch.preferredFormats.length || patch.preferredFormats.some(f=>!FORMATS.includes(f)))throw new Error('Invalid preferred formats.');
+    }
+    if(patch.pluginFormats!==undefined){
+      if(!patch.pluginFormats || typeof patch.pluginFormats!=='object' || Array.isArray(patch.pluginFormats))throw new Error('Invalid per-plugin formats.');
+      Object.keys(patch.pluginFormats).forEach(pluginId=>{
+        if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(pluginId) || pluginId.includes('..'))throw new Error('Invalid per-plugin formats.');
+        const value=patch.pluginFormats[pluginId];
+        if(value===null)return;
+        if(!Array.isArray(value) || value.some(f=>!FORMATS.includes(f)) || new Set(value).size!==value.length)throw new Error('Invalid per-plugin formats.');
+      });
     }
     if(patch.paths!==undefined){
       if(!patch.paths || typeof patch.paths!=='object' || Array.isArray(patch.paths))throw new Error('Invalid plugin folders.');
-      for(const [format,folder] of Object.entries(patch.paths)){
-        if(!['VST3','AU'].includes(format)||typeof folder!=='string'||!folder.trim()||!path.isAbsolute(folder.trim())||folder.includes('\0'))throw new Error('Choose an absolute plugin folder.');
-      }
+      Object.keys(patch.paths).forEach(format=>{
+        const folder=patch.paths[format];
+        if(!FORMATS.includes(format)||typeof folder!=='string'||!folder.trim()||!path.isAbsolute(folder.trim())||folder.includes('\0'))throw new Error('Choose an absolute plugin folder.');
+      });
     }
   }
   async saveSettings(patch){
     if(this.busy)throw new Error('Wait for the current installation to finish before changing folders.');
     await this.init();this.validateSettings(patch);
-    const trimmedPaths=patch.paths?Object.fromEntries(Object.entries(patch.paths).map(([f,p])=>[f,p.trim()])):{};
+    const trimmedPaths={};
+    Object.keys(patch.paths ?? {}).forEach(format=>{trimmedPaths[format]=patch.paths[format].trim();});
     const defaultBackup=path.join(this.dataDir,'backups');
     const nextBackupFolder=patch.backupFolder!==undefined?(patch.backupFolder.trim()||defaultBackup):this.settings.backupFolder;
     const nextToken=patch.githubToken!==undefined?patch.githubToken.trim():this.#githubToken;
+    const normalizedPatchFormats=this.#normalizePluginFormats(patch.pluginFormats);
+    const nextPluginFormats=patch.pluginFormats!==undefined ? normalizedPatchFormats : this.settings.pluginFormats;
     const next={
       includePrereleases:patch.includePrereleases ?? this.settings.includePrereleases,
       autoCheckAppUpdates:patch.autoCheckAppUpdates ?? this.settings.autoCheckAppUpdates,
       paths:{...this.settings.paths,...trimmedPaths},
       backupFolder:nextBackupFolder,
       preferredFormats:patch.preferredFormats ?? this.settings.preferredFormats,
+      pluginFormats:nextPluginFormats,
       hasGithubToken:Boolean(nextToken),
     };
     this.installer.setPaths(next.paths);
@@ -303,7 +334,8 @@ export class ManagerService {
   selection({id,formats}){
     const plugin=this.catalog.find(p=>p.id===id);
     if(!plugin)throw new Error('Unknown plugin.');
-    if(!Array.isArray(formats)||!formats.length||formats.length>2||new Set(formats).size!==formats.length||new Set(formats).size===0||formats.some(f=>!plugin.bundleNames[f]||(f==='AU'&&this.platform!=='darwin')))throw new Error('Choose a supported plugin format.');
+    const allowed=platformFormats(this.platform);
+    if(!Array.isArray(formats)||!formats.length||formats.length>FORMATS.length||new Set(formats).size!==formats.length||formats.some(f=>!plugin.bundleNames[f]||!allowed.includes(f)))throw new Error('Choose a supported plugin format.');
     return plugin;
   }
   async log(message){
@@ -336,7 +368,9 @@ export class ManagerService {
     const temporary = await mkdtemp(path.join(tempRoot, 'install-'));
     try {
       for (const [index, { asset, formats }] of [...groups.values()].entries()) {
-        const archivePath = path.join(temporary, `${index}.zip`);
+        const extMatch = asset.name.match(/\.(?:tar\.gz|tgz|zip)$/i);
+        const archiveSuffix = extMatch ? extMatch[0].toLowerCase() : '.zip';
+        const archivePath = path.join(temporary, `${index}${archiveSuffix}`);
         this.progress(progressId, phase === 'updating' ? 'downloading' : 'downloading', statusText.downloading, basePercent);
         await downloadAsset({
           asset,
@@ -433,19 +467,26 @@ export class ManagerService {
       const candidates = [];
       for (const plugin of plugins) {
         const installed = await this.installer.detect(plugin);
-        if (installed.length > 0 && !options.overwrite) continue;
+        if (installed.length > 0 && !options.overwrite && !options.missingOnly) continue;
         const releases = normalizeReleases(this.releases.get(plugin.id)?.data || [], {
           platform: this.platform, arch: this.arch, repo: plugin.repo, includePrereleases: this.settings.includePrereleases,
         });
         const release = releases.find(r => r.assets.some(a => a.compatible));
         if (!release) continue;
-        const supported = Object.keys(plugin.bundleNames).filter(f => f === 'VST3' || this.platform === 'darwin');
-        const preferred = Array.isArray(this.settings.preferredFormats)
-          ? this.settings.preferredFormats.filter(f => supported.includes(f))
-          : [];
-        const formats = installed.length > 0
-          ? [...new Set(installed.map(i => i.format))]
-          : (preferred.length > 0 ? preferred : (supported.includes('VST3') ? ['VST3'] : supported.slice(0, 1)));
+        const allowed = platformFormats(this.platform);
+        const supported = Object.keys(plugin.bundleNames).filter(f => allowed.includes(f));
+        const perPlugin = (this.settings?.pluginFormats?.[plugin.id] ?? []).filter(f => supported.includes(f));
+        const preferred = (this.settings?.preferredFormats ?? []).filter(f => supported.includes(f));
+        const fallbackFormats = supported.includes('VST3') ? ['VST3'] : supported.slice(0, 1);
+        const baseDesired = perPlugin.length ? perPlugin : preferred;
+        const resolvedDesired = baseDesired.length ? baseDesired : fallbackFormats;
+        const desired = resolvedDesired.filter(f => hasCompatibleAssetForFormat(release, f));
+        const installedSet = new Set(installed.map(i => i.format));
+        const missingDesired = desired.filter(f => !installedSet.has(f));
+        const mergedDesired = [...new Set([...installedSet, ...desired])];
+        const installFormats = installed.length > 0 ? mergedDesired : desired;
+        const missingFormats = installed.length > 0 ? missingDesired : [];
+        const formats = options.missingOnly ? missingFormats : installFormats;
         if (!formats.length) continue;
         candidates.push({ plugin, installed, release, formats });
       }
@@ -540,17 +581,17 @@ export class ManagerService {
     return this.operate('all', async () => {
       const detected = await Promise.all(this.catalog.map(async plugin => {
         const installed = await this.installer.detect(plugin);
-        const supported = Object.keys(plugin.bundleNames).filter(f => f === 'VST3' || this.platform === 'darwin');
+        const allowed = platformFormats(this.platform);
+        const supported = Object.keys(plugin.bundleNames).filter(f => allowed.includes(f));
         const releases = normalizeReleases(this.releases.get(plugin.id)?.data || [], {
           platform: this.platform, arch: this.arch, repo: plugin.repo, includePrereleases: this.settings.includePrereleases,
         });
         const release = releases.find(r => r.assets.some(a => a.compatible));
-        const formats = release
-          ? [...new Set(installed
-              .filter(item => !item.managed && supported.includes(item.format) && hasCompatibleAssetForFormat(release, item.format))
-              .map(item => item.format))]
-          : [];
-        return formats.length && release ? { plugin, release, formats } : null;
+        if (!release) return null;
+        const formats = [...new Set(installed
+          .filter(item => !item.managed && supported.includes(item.format) && hasCompatibleAssetForFormat(release, item.format))
+          .map(item => item.format))];
+        return formats.length ? { plugin, release, formats } : null;
       }));
       const candidates = detected.filter(Boolean);
       this.progress('all', 'managing', 'Managing all unmanaged plugins', 0);

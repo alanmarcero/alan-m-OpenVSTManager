@@ -1,7 +1,22 @@
 import semver from 'semver';
 
+export const FORMATS = ['VST3', 'AU', 'Standalone'];
+export const ARCHIVE_PATTERN = /\.(?:zip|tar\.gz|tgz)$/i;
+const FORMAT_BY_UPPER = {
+  VST3: 'VST3',
+  AU: 'AU',
+  LV2: 'LV2',
+  CLAP: 'CLAP',
+  STANDALONE: 'Standalone',
+};
+
+export function platformFormats(platform = process.platform) {
+  if (platform === 'darwin') return ['VST3', 'AU', 'Standalone'];
+  return ['VST3', 'Standalone'];
+}
+
 export function compatibleAsset(name, platform, arch) {
-  if (typeof name !== 'string' || !/\.zip$/i.test(name)) return false;
+  if (typeof name !== 'string' || !ARCHIVE_PATTERN.test(name)) return false;
   const mac = /macos|darwin|(?:^|[-_])mac(?:[-_.]|$)/i.test(name);
   const windows = /windows|win64|win32|(?:^|[-_])win(?:[-_.]|$)/i.test(name);
   const linux = /linux/i.test(name);
@@ -24,20 +39,27 @@ export function trustedAssetURL(value, repo) {
 export function normalizeReleases(raw, { platform, arch, repo, includePrereleases = false }) {
   if (!Array.isArray(raw)) throw new Error('GitHub returned an invalid release list.');
   return raw.filter(r => !r.draft && (includePrereleases || !r.prerelease) && typeof r.tag_name === 'string')
-    .map(r => ({
-      tag: r.tag_name, name: r.name || r.tag_name, publishedAt: r.published_at,
-      notes: typeof r.body === 'string' ? r.body : '',
-      url: `https://github.com/alanmarcero/${repo}/releases/tag/${encodeURIComponent(r.tag_name)}`,
-      prerelease: Boolean(r.prerelease),
-      assets: (Array.isArray(r.assets) ? r.assets : []).filter(a => trustedAssetURL(a.browser_download_url, repo) && /\.zip$/i.test(a.name))
-        .map(a => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest || null, compatible: compatibleAsset(a.name, platform, arch) })),
-    })).sort((a,b) => {
+    .map(r => {
+      const rawAssets = Array.isArray(r.assets) ? r.assets : [];
+      return {
+        tag: r.tag_name, name: r.name || r.tag_name, publishedAt: r.published_at,
+        notes: typeof r.body === 'string' ? r.body : '',
+        url: `https://github.com/alanmarcero/${repo}/releases/tag/${encodeURIComponent(r.tag_name)}`,
+        prerelease: Boolean(r.prerelease),
+        assets: rawAssets.filter(a => trustedAssetURL(a.browser_download_url, repo) && ARCHIVE_PATTERN.test(a.name))
+          .map(a => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest || null, compatible: compatibleAsset(a.name, platform, arch) })),
+      };
+    }).sort((a,b) => {
       const av = semver.valid(a.tag), bv = semver.valid(b.tag);
       return av && bv ? semver.rcompare(av,bv) : (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0);
     });
 }
 
-const assetFormatOf = asset => asset.name.match(/(?:^|[-_])(VST3|AU|LV2|CLAP|Standalone)(?:[-_.]|$)/i)?.[1].toUpperCase();
+export const assetFormatOf = asset => {
+  const token = asset?.name?.match(/(?:^|[-_])(VST3|AU|LV2|CLAP|Standalone)(?:[-_.]|$)/i)?.[1];
+  if (!token) return undefined;
+  return FORMAT_BY_UPPER[token.toUpperCase()];
+};
 
 export function hasCompatibleAssetForFormat(release, format) {
   if (!release || !Array.isArray(release.assets)) return false;
@@ -47,7 +69,11 @@ export function hasCompatibleAssetForFormat(release, format) {
 
 export function selectAsset(release, format) {
   const assets = release.assets.filter(a => a.compatible);
-  const asset = assets.find(a => assetFormatOf(a) === format) || assets.find(a => !assetFormatOf(a));
+  const zipAssets = assets.filter(a => /\.zip$/i.test(a.name));
+  const asset = zipAssets.find(a => assetFormatOf(a) === format)
+    || assets.find(a => assetFormatOf(a) === format)
+    || zipAssets.find(a => !assetFormatOf(a))
+    || assets.find(a => !assetFormatOf(a));
   if (!asset) throw new Error(`No compatible ${format} download is available for this system.`);
   return asset;
 }
@@ -82,12 +108,20 @@ export function validateCatalog(value) {
     for (const key of ['name','description','category']) if (typeof p[key] !== 'string' || p[key].length > 1000) throw new Error(`Invalid catalog ${key}.`);
     if (!p.bundleNames?.VST3) throw new Error('Missing VST3 bundle name.');
     const bundleNames = {};
-    for (const [format,name] of Object.entries(p.bundleNames)) {
-      const suffix = format === 'VST3' ? '.vst3' : format === 'AU' ? '.component' : null;
+    Object.keys(p.bundleNames).forEach(format => {
+      if (!FORMATS.includes(format)) throw new Error('Invalid plugin bundle name.');
+      const name = p.bundleNames[format];
       const names = Array.isArray(name) ? name : [name];
-      if (!suffix || !names.length || names.length > 8 || names.some(value => typeof value !== 'string' || /[\\/:\x00-\x1f]/.test(value) || value.includes('..') || !value.endsWith(suffix))) throw new Error('Invalid plugin bundle name.');
+      if (!names.length || names.length > 8) throw new Error('Invalid plugin bundle name.');
+      const invalidEntry = names.some(value => {
+        if (typeof value !== 'string' || !value.trim() || /[\\/:\x00-\x1f]/.test(value) || value.includes('..')) return true;
+        if (format === 'VST3') return !value.endsWith('.vst3') || value === '.vst3';
+        if (format === 'AU') return !value.endsWith('.component') || value === '.component';
+        return /\.(?:vst3|component|lv2|clap)$/i.test(value);
+      });
+      if (invalidEntry) throw new Error('Invalid plugin bundle name.');
       bundleNames[format] = name;
-    }
+    });
     let aliases;
     if (p.aliases != null) {
       if (!Array.isArray(p.aliases) || p.aliases.length > 10 || p.aliases.some(a => typeof a !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(a) || a.includes('..'))) {

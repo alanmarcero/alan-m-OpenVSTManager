@@ -11,7 +11,8 @@
     "installSize": 7484329,
     "bundleNames": {
       "VST3": "openEDMDelay.vst3",
-      "AU": "openEDMDelay.component"
+      "AU": "openEDMDelay.component",
+      "Standalone": "openEDMDelay"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -27,7 +28,8 @@
     "installSize": 11245199,
     "bundleNames": {
       "VST3": "openWallLimiter.vst3",
-      "AU": "openWallLimiter.component"
+      "AU": "openWallLimiter.component",
+      "Standalone": "openWallLimiter"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -42,7 +44,9 @@
     "cpuPercent": 1.24,
     "installSize": 10691643,
     "bundleNames": {
-      "VST3": "openGlitchFX.vst3"
+      "VST3": "openGlitchFX.vst3",
+      "AU": "openGlitchFX.component",
+      "Standalone": "openGlitchFX"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -58,7 +62,8 @@
     "installSize": 11694910,
     "bundleNames": {
       "VST3": "openEDMFilter.vst3",
-      "AU": "openEDMFilter.component"
+      "AU": "openEDMFilter.component",
+      "Standalone": "openEDMFilter"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -83,6 +88,10 @@
       "AU": [
         "openKicker.component",
         "openEDMKick.component"
+      ],
+      "Standalone": [
+        "openKicker",
+        "openEDMKick"
       ]
     },
     "screenshotPath": "docs/screenshots/preview.png"
@@ -99,7 +108,8 @@
     "installSize": 11912980,
     "bundleNames": {
       "VST3": "openFruit.vst3",
-      "AU": "openFruit.component"
+      "AU": "openFruit.component",
+      "Standalone": "openFruit"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -115,7 +125,8 @@
     "installSize": 10706436,
     "bundleNames": {
       "VST3": "openClapper.vst3",
-      "AU": "openClapper.component"
+      "AU": "openClapper.component",
+      "Standalone": "openClapper"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -131,7 +142,8 @@
     "installSize": 8292439,
     "bundleNames": {
       "VST3": "openSmacker.vst3",
-      "AU": "openSmacker.component"
+      "AU": "openSmacker.component",
+      "Standalone": "openSmacker"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -147,7 +159,8 @@
     "installSize": 10744118,
     "bundleNames": {
       "VST3": "openHatter.vst3",
-      "AU": "openHatter.component"
+      "AU": "openHatter.component",
+      "Standalone": "openHatter"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -163,7 +176,8 @@
     "installSize": 9628787,
     "bundleNames": {
       "VST3": "openSausage.vst3",
-      "AU": "openSausage.component"
+      "AU": "openSausage.component",
+      "Standalone": "openSausage"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -179,7 +193,8 @@
     "installSize": 11453627,
     "bundleNames": {
       "VST3": "openDucker.vst3",
-      "AU": "openDucker.component"
+      "AU": "openDucker.component",
+      "Standalone": "openDucker"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -195,7 +210,8 @@
     "installSize": 10856506,
     "bundleNames": {
       "VST3": "openTunerEQ.vst3",
-      "AU": "openTunerEQ.component"
+      "AU": "openTunerEQ.component",
+      "Standalone": "openTunerEQ"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -221,6 +237,11 @@
       "AU": [
         "openBassSpace.component",
         "openMaster.component"
+      ],
+      "Standalone": [
+        "openBassSpace",
+        "openMaster",
+        "Analog Master Strip"
       ]
     },
     "screenshotPath": "docs/screenshots/preview.png"
@@ -239,7 +260,9 @@
       "OpenAM01"
     ],
     "bundleNames": {
-      "VST3": "OpenAM-01.vst3"
+      "VST3": "OpenAM-01.vst3",
+      "AU": "OpenAM-01.component",
+      "Standalone": "OpenAM-01"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -257,7 +280,9 @@
       "OpenAM08"
     ],
     "bundleNames": {
-      "VST3": "OpenAM-08.vst3"
+      "VST3": "OpenAM-08.vst3",
+      "AU": "OpenAM-08.component",
+      "Standalone": "OpenAM-08"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -276,7 +301,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-SP.vst3",
-      "AU": "OpenAM-SP.component"
+      "AU": "OpenAM-SP.component",
+      "Standalone": "OpenAM-SP"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -295,7 +321,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-R2.vst3",
-      "AU": "OpenAM-R2.component"
+      "AU": "OpenAM-R2.component",
+      "Standalone": "OpenAM-R2"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -314,7 +341,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-NL3.vst3",
-      "AU": "OpenAM-NL3.component"
+      "AU": "OpenAM-NL3.component",
+      "Standalone": "OpenAM-NL3"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -333,7 +361,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-ATC1.vst3",
-      "AU": "OpenAM-ATC1.component"
+      "AU": "OpenAM-ATC1.component",
+      "Standalone": "OpenAM-ATC1"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -352,7 +381,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-DM12.vst3",
-      "AU": "OpenAM-DM12.component"
+      "AU": "OpenAM-DM12.component",
+      "Standalone": "OpenAM-DM12"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -371,7 +401,8 @@
     ],
     "bundleNames": {
       "VST3": "openValkyrie.vst3",
-      "AU": "openValkyrie.component"
+      "AU": "openValkyrie.component",
+      "Standalone": "openValkyrie"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "bundledFallback": true
@@ -391,7 +422,8 @@
     ],
     "bundleNames": {
       "VST3": "openZeta.vst3",
-      "AU": "openZeta.component"
+      "AU": "openZeta.component",
+      "Standalone": "openZeta"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "bundledFallback": true
@@ -417,6 +449,10 @@
       "AU": [
         "OpenAM-NL3-HW.component",
         "OpenNL3.component"
+      ],
+      "Standalone": [
+        "OpenAM-NL3-HW",
+        "OpenNL3"
       ]
     },
     "screenshotPath": "docs/screenshots/preview.png",
@@ -437,7 +473,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-NL1.vst3",
-      "AU": "OpenAM-NL1.component"
+      "AU": "OpenAM-NL1.component",
+      "Standalone": "OpenAM-NL1"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
@@ -457,7 +494,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-ProphetVS.vst3",
-      "AU": "OpenAM-ProphetVS.component"
+      "AU": "OpenAM-ProphetVS.component",
+      "Standalone": "OpenAM-ProphetVS"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
@@ -483,6 +521,10 @@
       "AU": [
         "OpenAM-PSS480.component",
         "OpenPSS480.component"
+      ],
+      "Standalone": [
+        "OpenAM-PSS480",
+        "OpenPSS480"
       ]
     },
     "screenshotPath": "docs/screenshots/preview.png",
@@ -503,7 +545,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-PSS680.vst3",
-      "AU": "OpenAM-PSS680.component"
+      "AU": "OpenAM-PSS680.component",
+      "Standalone": "OpenAM-PSS680"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Plays 359 bundled FM voices out of the box via the standalone YM3420BF engine; supply your own PSS-680 ROMs for full 65C02 firmware and PCM rhythm emulation."
@@ -523,7 +566,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-Pulse.vst3",
-      "AU": "OpenAM-Pulse.component"
+      "AU": "OpenAM-Pulse.component",
+      "Standalone": "OpenAM-Pulse"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
@@ -543,7 +587,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-SX240.vst3",
-      "AU": "OpenAM-SX240.component"
+      "AU": "OpenAM-SX240.component",
+      "Standalone": "OpenAM-SX240"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
@@ -570,6 +615,10 @@
       "AU": [
         "OpenAM-TX802.component",
         "OpenAM TX802.component"
+      ],
+      "Standalone": [
+        "OpenAM-TX802",
+        "OpenAM TX802"
       ]
     },
     "screenshotPath": "docs/screenshots/preview.png",
@@ -591,7 +640,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-TX81Z.vst3",
-      "AU": "OpenAM-TX81Z.component"
+      "AU": "OpenAM-TX81Z.component",
+      "Standalone": "OpenAM-TX81Z"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Plays out of the box via the standalone YM2414 engine and bundled .syx banks; supply your own 64 KB TX81Z firmware ROM for full HD63B03XP firmware emulation."
@@ -617,6 +667,10 @@
       "AU": [
         "OpenAM-AN1x.component",
         "OpenAN1x.component"
+      ],
+      "Standalone": [
+        "OpenAM-AN1x",
+        "OpenAN1x"
       ]
     },
     "screenshotPath": "docs/screenshots/preview.png",
@@ -643,6 +697,10 @@
       "AU": [
         "OpenAM-JX8P.component",
         "OpenJX8P.component"
+      ],
+      "Standalone": [
+        "OpenAM-JX8P",
+        "OpenJX8P"
       ]
     },
     "screenshotPath": "docs/screenshots/preview.png",
@@ -664,7 +722,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-AlphaJuno2.vst3",
-      "AU": "OpenAM-AlphaJuno2.component"
+      "AU": "OpenAM-AlphaJuno2.component",
+      "Standalone": "OpenAM-AlphaJuno2"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Plays 1,284 bundled tones out of the box via the standalone engine; supply your own 16 KB Alpha Juno-2 EPROM for cycle-timed Intel 8032 firmware emulation."
@@ -685,7 +744,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-SQ80.vst3",
-      "AU": "OpenAM-SQ80.component"
+      "AU": "OpenAM-SQ80.component",
+      "Standalone": "OpenAM-SQ80"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Includes a 75-wave synthesized fallback engine and bundled Alan M Bank A + factory v1.80 banks out of the box; supply your own SQ-80 OS and wave ROMs for authentic ES5503 / 68B09E hardware emulation."
@@ -706,7 +766,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-K3.vst3",
-      "AU": "OpenAM-K3.component"
+      "AU": "OpenAM-K3.component",
+      "Standalone": "OpenAM-K3"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "bundledFallback": true,
@@ -728,7 +789,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-CZ1.vst3",
-      "AU": "OpenAM-CZ1.component"
+      "AU": "OpenAM-CZ1.component",
+      "Standalone": "OpenAM-CZ1"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "bundledFallback": true,
@@ -750,7 +812,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-QS61.vst3",
-      "AU": "OpenAM-QS61.component"
+      "AU": "OpenAM-QS61.component",
+      "Standalone": "OpenAM-QS61"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
@@ -770,7 +833,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-VirusClassic.vst3",
-      "AU": "OpenAM-VirusClassic.component"
+      "AU": "OpenAM-VirusClassic.component",
+      "Standalone": "OpenAM-VirusClassic"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -789,7 +853,8 @@
     ],
     "bundleNames": {
       "VST3": "OpenAM-VirusA.vst3",
-      "AU": "OpenAM-VirusA.component"
+      "AU": "OpenAM-VirusA.component",
+      "Standalone": "OpenAM-VirusA"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -804,7 +869,9 @@
     "cpuPercent": 0.33,
     "installSize": 6080075,
     "bundleNames": {
-      "VST3": "openClassicEQ.vst3"
+      "VST3": "openClassicEQ.vst3",
+      "AU": "openClassicEQ.component",
+      "Standalone": "openClassicEQ"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   },
@@ -819,7 +886,9 @@
     "cpuPercent": 0.04,
     "installSize": 5931990,
     "bundleNames": {
-      "VST3": "openClassicVis.vst3"
+      "VST3": "openClassicVis.vst3",
+      "AU": "openClassicVis.component",
+      "Standalone": "openClassicVis"
     },
     "screenshotPath": "docs/screenshots/preview.png"
   }

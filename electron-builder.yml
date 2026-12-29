@@ -37,4 +37,8 @@ nsis:
 linux:
   category: AudioVideo
   icon: assets/icon.png
-  target: [AppImage, tar.gz]
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: tar.gz
+      arch: [x64]

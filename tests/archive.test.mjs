@@ -119,3 +119,54 @@ test('rejects a symlink used as the extraction root', async (t) => {
   await assert.rejects(extractArchive(f.archive, f.destination), /symlink/i);
   await assert.rejects(stat(path.join(outside, 'escape')), { code: 'ENOENT' });
 });
+
+
+test('extracts .tar.gz archives with executable modes and blocks unsafe tar paths or symlinks', async (t) => {
+  const { gzipSync } = await import('node:zlib');
+  const buildTarGz = (entries) => {
+    const blocks = entries.flatMap(({ name, content = '', mode = 0o644, type = '0' }) => {
+      const body = Buffer.from(content);
+      const header = Buffer.alloc(512, 0);
+      header.write(name, 0, Math.min(100, Buffer.byteLength(name)), 'utf8');
+      header.write(`${mode.toString(8).padStart(7, '0')}\0`, 100, 8, 'ascii');
+      header.write('0000000\0', 108, 8, 'ascii');
+      header.write('0000000\0', 116, 8, 'ascii');
+      const entrySize = type === '5' ? 0 : body.length;
+      header.write(`${entrySize.toString(8).padStart(11, '0')}\0`, 124, 12, 'ascii');
+      header.write('00000000000\0', 136, 12, 'ascii');
+      header.fill(0x20, 148, 156);
+      header.write(type, 156, 1, 'ascii');
+      header.write('ustar\0', 257, 6, 'ascii');
+      header.write('00', 263, 2, 'ascii');
+      const sum = header.reduce((acc, byte) => acc + byte, 0);
+      header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii');
+      if (type === '5' || body.length === 0) return [header];
+      const pad = (512 - (body.length % 512)) % 512;
+      const paddedBlocks = [header, body, Buffer.alloc(pad, 0)];
+      return pad ? paddedBlocks : [header, body];
+    });
+    return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024, 0)]));
+  };
+
+  const root = await mkdtemp(path.join(tmpdir(), 'openvst-targz-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const archive = path.join(root, 'plugin-Linux.tar.gz');
+  const stage = path.join(root, 'stage');
+  await writeFile(archive, buildTarGz([
+    { name: './OpenAM-R2/', type: '5', mode: 0o755 },
+    { name: './OpenAM-R2/OpenAM-R2', content: 'elf-binary', mode: 0o755 },
+    { name: 'OpenAM-R2/OpenAM-R2.vst3/Contents/x86_64-linux/OpenAM-R2.so', content: 'vst3-so', mode: 0o755 },
+  ]));
+  await extractArchive(archive, stage);
+  const standalone = path.join(stage, 'OpenAM-R2', 'OpenAM-R2');
+  assert.equal(await readFile(standalone, 'utf8'), 'elf-binary');
+  if (process.platform !== 'win32') assert.equal((await stat(standalone)).mode & 0o777, 0o755);
+
+  const traversal = path.join(root, 'traversal.tar.gz');
+  await writeFile(traversal, buildTarGz([{ name: '../escape', content: 'bad' }]));
+  await assert.rejects(extractArchive(traversal, path.join(root, 'stage2')), /unsafe archive path/i);
+
+  const sym = path.join(root, 'symlink.tar.gz');
+  await writeFile(sym, buildTarGz([{ name: 'OpenAM-R2/link', type: '2' }]));
+  await assert.rejects(extractArchive(sym, path.join(root, 'stage3')), /symlink|special/i);
+});

@@ -8,8 +8,10 @@ import {readJSON} from '../core/storage.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const temporary=await mkdtemp(path.join(tmpdir(),'openvst-desktop-'));
 const pluginDir=path.join(temporary,'plugins');
+const standaloneDir=path.join(temporary,'standalone');
 await mkdir(pluginDir);
-await writeFile(path.join(temporary,'settings.json'),JSON.stringify({includePrereleases:false,paths:{VST3:pluginDir,AU:path.join(temporary,'components')}}));
+await mkdir(standaloneDir);
+await writeFile(path.join(temporary,'settings.json'),JSON.stringify({includePrereleases:false,paths:{VST3:pluginDir,AU:path.join(temporary,'components'),Standalone:standaloneDir}}));
 const app=await electron.launch({args:[root],env:{...process.env,OPENVST_DATA_DIR:temporary},timeout:30000});
 try{
  const page=await app.firstWindow();

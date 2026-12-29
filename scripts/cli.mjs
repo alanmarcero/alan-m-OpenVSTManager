@@ -15,7 +15,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {values,positionals}=parseArgs({allowPositionals:true,options:{format:{type:'string',default:'VST3'},version:{type:'string'},'data-dir':{type:'string'},overwrite:{type:'boolean'},json:{type:'boolean'},help:{type:'boolean'}}});
 const [command='list',id,folder]=positionals;
 if(values.help){
-  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU] [--overwrite]\ninstall-all [--overwrite]\nmanage-all\nupdate-all [--overwrite]\nmove <plugin> [--format VST3|AU] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU]\nuninstall-all\npaths [VST3|AU <folder>] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
+  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-all [--overwrite]\nmanage-all\nupdate-all [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
   process.exit(0);
 }
 const config=process.platform==='darwin'?path.join(homedir(),'Library','Application Support'):process.platform==='win32'?(process.env.APPDATA||path.join(homedir(),'AppData','Roaming')):(process.env.XDG_CONFIG_HOME||path.join(homedir(),'.config'));
@@ -31,6 +31,25 @@ const manager=new ManagerService({dataDir,client:new GitHubClient({cacheDir:path
 try{
   if(command==='manage-all'){
     await manager.manageAll();
+    process.exit(0);
+  }
+  if(command==='formats'){
+    const state=await manager.getState();
+    const parsed=id?id.split(',').map(s=>s.trim()).filter(Boolean):null;
+    const result=parsed?await manager.saveSettings({preferredFormats:parsed}):state;
+    console.log(JSON.stringify(result.settings.preferredFormats,null,2));
+    process.exit(0);
+  }
+  if(command==='plugin-formats'){
+    const state=await manager.getState();
+    const plugin=findPlugin(state.plugins,id);
+    if(!plugin)throw new Error('Unknown plugin. Run list to see plugin IDs.');
+    const nextMap={...(state.settings.pluginFormats||{})};
+    if(folder){
+      nextMap[plugin.id]=folder.toLowerCase()==='default'?null:folder.split(',').map(s=>s.trim()).filter(Boolean);
+    }
+    const result=folder?await manager.saveSettings({pluginFormats:nextMap}):state;
+    console.log(JSON.stringify(result.settings.pluginFormats?.[plugin.id]||null,null,2));
     process.exit(0);
   }
   if(command==='log'){
@@ -73,18 +92,21 @@ try{
     }else if(command==='install'){
       const plugin=findPlugin(state.plugins,id);
       if(!plugin)throw new Error('Unknown plugin. Run list to see plugin IDs.');
-      await manager.install({id:plugin.id,tag:values.version||plugin.releases[0]?.tag,formats:[values.format],overwrite:Boolean(values.overwrite)});
+      const requestedFormats=values.format.split(',').map(s=>s.trim()).filter(Boolean);
+      await manager.install({id:plugin.id,tag:values.version||plugin.releases[0]?.tag,formats:requestedFormats,overwrite:Boolean(values.overwrite)});
     }else if(command==='install-all')await manager.installAll({overwrite:Boolean(values.overwrite)});
     else if(command==='update-all')await manager.updateAll({overwrite:Boolean(values.overwrite)});
     else if(command==='move'){
       const plugin=findPlugin(state.plugins,id);
       if(!plugin)throw new Error('Unknown plugin. Run list to see plugin IDs.');
-      await manager.move({id:plugin.id,formats:[values.format],overwrite:Boolean(values.overwrite)});
+      const requestedFormats=values.format.split(',').map(s=>s.trim()).filter(Boolean);
+      await manager.move({id:plugin.id,formats:requestedFormats,overwrite:Boolean(values.overwrite)});
     }else if(command==='move-all')await manager.moveAll();
     else if(command==='uninstall'){
       const plugin=findPlugin(state.plugins,id);
       if(!plugin)throw new Error('Unknown plugin. Run list to see plugin IDs.');
-      await manager.uninstall({id:plugin.id,formats:[values.format]});
+      const requestedFormats=values.format.split(',').map(s=>s.trim()).filter(Boolean);
+      await manager.uninstall({id:plugin.id,formats:requestedFormats});
     }
     else if(command==='uninstall-all')await manager.uninstallAll();
     else throw new Error('Unknown command. Use --help.');

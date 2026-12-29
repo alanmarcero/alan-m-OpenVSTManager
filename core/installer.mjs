@@ -5,20 +5,30 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import semver from 'semver';
 import { extractArchive } from './archive.mjs';
+import { FORMATS, platformFormats } from './releases.mjs';
 
-const FORMATS = ['VST3', 'AU'];
 const BUNDLE_BINARY_DIRS = {
   win32: ['x86_64-win', 'arm64-win', 'x86-win'],
   darwin: ['MacOS'],
   linux: ['x86_64-linux', 'aarch64-linux', 'i386-linux', 'armv7l-linux'],
 };
+const STANDALONE_SUFFIX = { win32: '.exe', darwin: '.app' };
+const PE_VERSION_KEYS = [
+  Buffer.from('ProductVersion\0', 'utf16le'),
+  Buffer.from('FileVersion\0', 'utf16le'),
+];
 
 export function standardPathOptions({ platform = process.platform, home = homedir(), env = process.env } = {}) {
   if (platform === 'win32') {
+    const localBase = env.LOCALAPPDATA || path.win32.join(home, 'AppData/Local');
     return {
       VST3: [
-        { label: 'User folder', path: path.win32.join(env.LOCALAPPDATA || path.win32.join(home, 'AppData/Local'), 'Programs/Common/VST3') },
+        { label: 'User folder', path: path.win32.join(localBase, 'Programs/Common/VST3') },
         { label: 'Program Files', path: 'C:\\Program Files\\Common Files\\VST3' },
+      ],
+      Standalone: [
+        { label: 'User folder', path: path.win32.join(localBase, 'Programs/OpenVST Standalone') },
+        { label: 'Program Files', path: 'C:\\Program Files\\OpenVST Standalone' },
       ],
     };
   }
@@ -32,6 +42,10 @@ export function standardPathOptions({ platform = process.platform, home = homedi
         { label: 'User folder (~/Library)', path: path.posix.join(home, 'Library/Audio/Plug-Ins/Components') },
         { label: 'System folder (/Library)', path: '/Library/Audio/Plug-Ins/Components' },
       ],
+      Standalone: [
+        { label: 'User folder (~/Applications)', path: path.posix.join(home, 'Applications') },
+        { label: 'System folder (/Applications)', path: '/Applications' },
+      ],
     };
   }
   return {
@@ -39,13 +53,32 @@ export function standardPathOptions({ platform = process.platform, home = homedi
       { label: 'User folder (~/.vst3)', path: path.posix.join(home, '.vst3') },
       { label: 'System folder (/usr/lib/vst3)', path: '/usr/lib/vst3' },
     ],
+    Standalone: [
+      { label: 'User folder (~/.local/bin)', path: path.posix.join(home, '.local/bin') },
+      { label: 'System folder (/usr/local/bin)', path: '/usr/local/bin' },
+    ],
   };
 }
 
 export function defaultPaths({ platform = process.platform, home = homedir(), env = process.env } = {}) {
-  if (platform === 'darwin') return { VST3: path.posix.join(home, 'Library/Audio/Plug-Ins/VST3'), AU: path.posix.join(home, 'Library/Audio/Plug-Ins/Components') };
-  if (platform === 'win32') return { VST3: path.win32.join(env.LOCALAPPDATA || path.win32.join(home, 'AppData/Local'), 'Programs/Common/VST3') };
-  return { VST3: path.posix.join(home, '.vst3') };
+  if (platform === 'darwin') {
+    return {
+      VST3: path.posix.join(home, 'Library/Audio/Plug-Ins/VST3'),
+      AU: path.posix.join(home, 'Library/Audio/Plug-Ins/Components'),
+      Standalone: path.posix.join(home, 'Applications'),
+    };
+  }
+  if (platform === 'win32') {
+    const localBase = env.LOCALAPPDATA || path.win32.join(home, 'AppData/Local');
+    return {
+      VST3: path.win32.join(localBase, 'Programs/Common/VST3'),
+      Standalone: path.win32.join(localBase, 'Programs/OpenVST Standalone'),
+    };
+  }
+  return {
+    VST3: path.posix.join(home, '.vst3'),
+    Standalone: path.posix.join(home, '.local/bin'),
+  };
 }
 
 async function exists(filename) {
@@ -83,9 +116,23 @@ function validIdentityPart(value) {
 // NTFS file IDs can exceed Number precision; JSON stores their exact decimal representation.
 function identity(info) { return { dev: String(info.dev), ino: String(info.ino) }; }
 
-function bundleNames(plugin, format) {
+function bundleNames(plugin, format, platform = process.platform) {
   const value = plugin.bundleNames?.[format];
-  const names = value == null ? [] : Array.isArray(value) ? value : [value];
+  const rawList = Array.isArray(value) ? value : [value];
+  const names = value == null ? [] : rawList;
+  if (format === 'Standalone') {
+    const suffix = STANDALONE_SUFFIX[platform] ?? '';
+    return names.map((raw) => {
+      if (typeof raw !== 'string' || raw.includes('/') || raw.includes('\\') || raw.includes(':') || raw.includes('..') || /[\x00-\x1f]/.test(raw)) {
+        throw new Error('Invalid catalog bundle name for Standalone');
+      }
+      const stem = raw.replace(/\.(?:exe|app)$/i, '');
+      if (!stem || /\.(?:vst3|component|lv2|clap)$/i.test(stem)) {
+        throw new Error('Invalid catalog bundle name for Standalone');
+      }
+      return `${stem}${suffix}`;
+    });
+  }
   const extension = format === 'VST3' ? '.vst3' : '.component';
   if (names.some((name) => typeof name !== 'string' || name.includes('/') || name.includes('\\') || name.includes(':') || !name.endsWith(extension) || name === extension || /[\x00-\x1f]/.test(name))) throw new Error(`Invalid catalog bundle name for ${format}`);
   return names;
@@ -103,6 +150,35 @@ function normalizeBundleVersion(raw) {
 
 async function detectBundleVersion(bundlePath, format) {
   try {
+    if (format === 'Standalone' && /\.exe$/i.test(bundlePath)) {
+      const handle = await fs.open(bundlePath, 'r');
+      try {
+        const info = await handle.stat();
+        if (info.isFile() && info.size > 0 && info.size <= 128 * 1024 * 1024) {
+          const windowBytes = Math.min(info.size, 2 * 1024 * 1024);
+          const buffer = Buffer.alloc(windowBytes);
+          await handle.read(buffer, 0, windowBytes, info.size - windowBytes);
+          const extracted = PE_VERSION_KEYS.reduce((found, key) => {
+            if (found) return found;
+            const idx = buffer.indexOf(key);
+            if (idx < 0) return null;
+            const afterKey = idx + key.length;
+            const valueStart = [0, 2, 4, 6].map((off) => afterKey + off)
+              .find((pos) => pos + 1 < buffer.length && buffer.readUInt16LE(pos) !== 0);
+            if (valueStart === undefined) return null;
+            const maxChars = Math.min(64, Math.floor((buffer.length - valueStart) / 2));
+            const charCount = Array.from({ length: maxChars }, (_, i) => i)
+              .find((i) => buffer.readUInt16LE(valueStart + i * 2) === 0);
+            if (!charCount) return null;
+            return normalizeBundleVersion(buffer.subarray(valueStart, valueStart + charCount * 2).toString('utf16le'));
+          }, null);
+          if (extracted) return extracted;
+        }
+      } finally {
+        await handle.close();
+      }
+      return null;
+    }
     if (format === 'VST3') {
       const moduleInfoPath = path.join(bundlePath, 'Contents', 'Resources', 'moduleinfo.json');
       const text = await fs.readFile(moduleInfoPath, 'utf8').catch(() => null);
@@ -130,17 +206,17 @@ async function detectBundleVersion(bundlePath, format) {
   return null;
 }
 
-function validatePlugin(plugin) {
+function validatePlugin(plugin, platform = process.platform) {
   if (!plugin || typeof plugin.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,100}$/i.test(plugin.id)) throw new Error('Invalid plugin identity');
   if (plugin.aliases != null) {
     if (!Array.isArray(plugin.aliases) || plugin.aliases.some((a) => typeof a !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,100}$/i.test(a))) throw new Error('Invalid plugin aliases');
   }
-  for (const format of FORMATS) bundleNames(plugin, format);
+  FORMATS.forEach((format) => bundleNames(plugin, format, platform));
 }
 
-function validateRecord(record, plugin, format) {
+function validateRecord(record, plugin, format, platform = process.platform) {
   const validId = record && (record.pluginId === plugin.id || (Array.isArray(plugin.aliases) && plugin.aliases.includes(record.pluginId)));
-  if (!record || !validId || record.format !== format || !bundleNames(plugin, format).includes(record.bundleName)
+  if (!record || !validId || record.format !== format || !bundleNames(plugin, format, platform).includes(record.bundleName)
     || typeof record.path !== 'string' || typeof record.root !== 'string' || !path.isAbsolute(record.path) || !path.isAbsolute(record.root)
     || path.normalize(record.path) !== record.path || path.normalize(record.root) !== record.root
     || record.path !== path.join(record.root, record.bundleName) || typeof record.version !== 'string'
@@ -165,15 +241,24 @@ async function verifyDigest(filename, digest) {
   if (hash.digest('hex') !== digest.slice(7).toLowerCase()) throw new Error('Archive checksum mismatch; download the release again');
 }
 
-async function findBundles(root, names) {
+async function findBundles(root, names, format, platform) {
   const found = [];
   async function visit(directory) {
-    for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+    const entries = await fs.readdir(directory, { withFileTypes: true });
+    await Promise.all(entries.map(async (entry) => {
       const filename = path.join(directory, entry.name);
       if (entry.isSymbolicLink()) throw new Error('Unexpected symlink in extracted archive');
-      if (names.includes(entry.name) && (entry.isDirectory() || entry.isFile())) found.push(filename);
-      else if (entry.isDirectory() && !/\.(vst3|component)$/i.test(entry.name)) await visit(filename);
-    }
+      const isDir = entry.isDirectory();
+      const isFile = entry.isFile();
+      const matchesKind = (format === 'AU' && isDir)
+        || (format === 'Standalone' && ((platform === 'darwin' && isDir) || (platform !== 'darwin' && isFile)))
+        || (format === 'VST3' && (isDir || isFile));
+      if (names.includes(entry.name) && matchesKind) {
+        found.push(filename);
+        return;
+      }
+      if (isDir && !/\.(vst3|component|app|lv2|clap)$/i.test(entry.name)) await visit(filename);
+    }));
   }
   await visit(root);
   return found;
@@ -190,39 +275,41 @@ export class Installer {
     this.paths = defaultPaths({ platform, home });
     this.setPaths(paths);
     this.setBackupFolder(backupFolder);
-    for (const plugin of plugins) {
-      validatePlugin(plugin);
+    plugins.forEach((plugin) => {
+      validatePlugin(plugin, this.platform);
       this.#plugins.set(plugin.id, plugin);
-      if (plugin.aliases) {
-        for (const alias of plugin.aliases) this.#plugins.set(alias, plugin);
-      }
-    }
+      (plugin.aliases ?? []).forEach((alias) => this.#plugins.set(alias, plugin));
+    });
   }
 
   setBackupFolder(backupFolder) {
     if (typeof backupFolder === 'string' && backupFolder.trim()) {
       this.backupFolder = path.resolve(backupFolder.trim());
-    } else {
-      this.backupFolder = path.join(this.dataDir, 'backups');
+      return;
     }
+    this.backupFolder = path.join(this.dataDir, 'backups');
   }
 
   setPaths(paths) {
     if (!paths || typeof paths !== 'object' || Array.isArray(paths)) throw new Error('Invalid plugin paths');
     const updated = { ...this.paths };
-    for (const [format, directory] of Object.entries(paths)) {
+    Object.keys(paths).forEach((format) => {
+      const directory = paths[format];
       if (!FORMATS.includes(format) || typeof directory !== 'string' || !directory.trim() || !path.isAbsolute(directory.trim()) || directory.includes('\0')) throw new Error(`Invalid installation path for ${format}`);
       updated[format] = path.resolve(directory.trim());
-    }
+    });
     this.paths = updated;
   }
 
   #formats(plugin, formats) {
-    validatePlugin(plugin);
+    validatePlugin(plugin, this.platform);
     if (!Array.isArray(formats) || !formats.length || new Set(formats).size !== formats.length) throw new Error('Select at least one plugin format');
-    for (const format of formats) {
-      if (!FORMATS.includes(format) || !bundleNames(plugin, format).length || (format === 'AU' && this.platform !== 'darwin')) throw new Error(`Unsupported plugin format ${format}; AU requires macOS`);
-    }
+    const allowed = platformFormats(this.platform);
+    formats.forEach((format) => {
+      if (!allowed.includes(format) || !bundleNames(plugin, format, this.platform).length) {
+        throw new Error(`Unsupported plugin format ${format}${format === 'AU' ? '; AU requires macOS' : ''}`);
+      }
+    });
     return formats;
   }
 
@@ -249,11 +336,9 @@ export class Installer {
   }
 
   async #ensureRecovery(plugin) {
-    validatePlugin(plugin);
+    validatePlugin(plugin, this.platform);
     this.#plugins.set(plugin.id, plugin);
-    if (plugin.aliases) {
-      for (const alias of plugin.aliases) this.#plugins.set(alias, plugin);
-    }
+    (plugin.aliases ?? []).forEach((alias) => this.#plugins.set(alias, plugin));
     if (!this.#recovering) {
       this.#recovering = (async () => {
         let journal;
@@ -271,8 +356,8 @@ export class Installer {
 
   async #validateJournal(journal) {
     if (!journal || journal.version !== 1 || !/^[a-f0-9-]{36}$/.test(journal.id)
-      || !Array.isArray(journal.changes) || !journal.changes.length || journal.changes.length > 2
-      || !Array.isArray(journal.directories) || journal.directories.length > 4) throw new Error('Invalid installation recovery journal');
+      || !Array.isArray(journal.changes) || !journal.changes.length || journal.changes.length > FORMATS.length
+      || !Array.isArray(journal.directories) || journal.directories.length > FORMATS.length * 2) throw new Error('Invalid installation recovery journal');
     const roots = new Set(), keys = new Set();
     for (const change of journal.changes) {
       const record = change.next || change.previous;
@@ -281,7 +366,7 @@ export class Installer {
       if (!FORMATS.includes(record.format) || keys.has(change.key) || change.key !== `${plugin.id}:${record.format}`) throw new Error('Invalid journal plugin identity');
       keys.add(change.key);
       for (const item of [change.next, change.previous].filter(Boolean)) {
-        validateRecord(item, plugin, record.format);
+        validateRecord(item, plugin, record.format, this.platform);
         const realRoot = await fs.realpath(item.root).catch((error) => {
           if (error.code === 'ENOENT' && item === change.previous && !change.backup) return null;
           throw error;
@@ -354,34 +439,34 @@ export class Installer {
     const canonicalKey = `${plugin.id}:${format}`;
     if (receipts.installs[canonicalKey]) return { key: canonicalKey, record: receipts.installs[canonicalKey] };
     const aliases = plugin.aliases || [];
-    for (const alias of aliases) {
-      const aliasKey = `${alias}:${format}`;
-      if (receipts.installs[aliasKey]) return { key: aliasKey, record: receipts.installs[aliasKey] };
+    const matchedAlias = aliases.find((alias) => Boolean(receipts.installs[`${alias}:${format}`]));
+    if (matchedAlias) {
+      const aliasKey = `${matchedAlias}:${format}`;
+      return { key: aliasKey, record: receipts.installs[aliasKey] };
     }
-    for (const [key, candidate] of Object.entries(receipts.installs)) {
-      if (candidate.format === format && bundleNames(plugin, format).includes(candidate.bundleName)) {
-        if (candidate.pluginId === plugin.id || (plugin.aliases && plugin.aliases.includes(candidate.pluginId))) {
-          return { key, record: candidate };
-        }
-      }
-    }
-    return null;
+    const allowedNames = bundleNames(plugin, format, this.platform);
+    const matchedKey = Object.keys(receipts.installs).find((key) => {
+      const candidate = receipts.installs[key];
+      if (candidate.format !== format || !allowedNames.includes(candidate.bundleName)) return false;
+      return candidate.pluginId === plugin.id || Boolean(plugin.aliases?.includes(candidate.pluginId));
+    });
+    return matchedKey ? { key: matchedKey, record: receipts.installs[matchedKey] } : null;
   }
 
   async #detect(plugin) {
-    validatePlugin(plugin);
+    validatePlugin(plugin, this.platform);
     const receipts = await this.#loadReceipts().catch(() => ({ installs: {} }));
     let receiptsModified = false;
     const installed = [];
-    for (const format of FORMATS) {
-      if (format === 'AU' && this.platform !== 'darwin') continue;
+    await platformFormats(this.platform).reduce(async (prevFormat, format) => {
+      await prevFormat;
       const canonicalKey = `${plugin.id}:${format}`;
       const found = this.#findRecord(receipts, plugin, format);
       const record = found?.record;
       const seen = new Set();
       if (record) {
         try {
-          validateRecord(record, plugin, format);
+          validateRecord(record, plugin, format, this.platform);
           if (await exists(record.path)) {
             const managed = await ownsRecord(record);
             if (managed && found.key !== canonicalKey) {
@@ -400,15 +485,18 @@ export class Installer {
       }
       if (this.paths[format]) {
         const root = await fs.realpath(this.paths[format]).catch((error) => { if (error.code === 'ENOENT') return null; throw error; });
-        if (root) for (const name of bundleNames(plugin, format)) {
-          const filename = path.join(root, name);
-          if (!seen.has(filename) && await exists(filename)) {
-            const detectedVersion = await detectBundleVersion(filename, format);
-            installed.push({ format, version: detectedVersion, path: filename, managed: false });
-          }
+        if (root) {
+          await bundleNames(plugin, format, this.platform).reduce(async (prevName, name) => {
+            await prevName;
+            const filename = path.join(root, name);
+            if (!seen.has(filename) && await exists(filename)) {
+              const detectedVersion = await detectBundleVersion(filename, format);
+              installed.push({ format, version: detectedVersion, path: filename, managed: false });
+            }
+          }, Promise.resolve());
         }
       }
-    }
+    }, Promise.resolve());
     if (receiptsModified) {
       await this.#writeState('receipts.json', receipts).catch(() => {});
     }
@@ -437,19 +525,29 @@ export class Installer {
         const changes = [];
         const extraCleanups = [];
         for (const format of formats) {
-          const candidates = await findBundles(stage, bundleNames(plugin, format));
+          const candidates = await findBundles(stage, bundleNames(plugin, format, this.platform), format, this.platform);
           if (candidates.length !== 1) throw new Error(candidates.length ? `Multiple matching ${format} bundles in the archive` : `Archive is missing the expected ${format} bundle`);
           const source = candidates[0], bundleName = path.basename(source);
           const sourceInfo = await fs.lstat(source);
           if (sourceInfo.isFile() && sourceInfo.size === 0) {
             throw new Error(`Archive contains an empty ${format} bundle (${bundleName})`);
           }
+          if (sourceInfo.isFile() && this.platform !== 'win32') {
+            await fs.chmod(source, 0o755);
+          }
           if (sourceInfo.isDirectory()) {
             const binaryDirs = BUNDLE_BINARY_DIRS[this.platform] ?? BUNDLE_BINARY_DIRS.linux;
             const hasBinary = (await Promise.all(binaryDirs.map(async (archDir) => {
               const dirPath = path.join(source, 'Contents', archDir);
               const names = await fs.readdir(dirPath).catch(() => []);
-              const stats = await Promise.all(names.map((name) => fs.lstat(path.join(dirPath, name)).catch(() => null)));
+              const stats = await Promise.all(names.map(async (name) => {
+                const binaryPath = path.join(dirPath, name);
+                const entry = await fs.lstat(binaryPath).catch(() => null);
+                if (entry?.isFile() && entry.size > 0 && this.platform !== 'win32') {
+                  await fs.chmod(binaryPath, 0o755).catch(() => {});
+                }
+                return entry;
+              }));
               return stats.some((entry) => entry && entry.isFile() && entry.size > 0);
             }))).some(Boolean);
             if (!hasBinary) {
@@ -464,7 +562,7 @@ export class Installer {
           const oldAliasKey = found && found.key !== key ? found.key : null;
           let previousOwned = false;
           if (previous) {
-            validateRecord(previous, plugin, format);
+            validateRecord(previous, plugin, format, this.platform);
             if (await exists(previous.path)) {
               previousOwned = await ownsRecord(previous);
               if (!previousOwned && !overwrite) throw new Error(`Installation ownership changed externally: ${previous.path}`);
@@ -515,7 +613,7 @@ export class Installer {
         const oldAliasKey = found && found.key !== key ? found.key : null;
         await fs.mkdir(this.paths[format], { recursive: true });
         const root = await fs.realpath(this.paths[format]);
-        const bundleName = previous?.bundleName || bundleNames(plugin, format)[0];
+        const bundleName = previous?.bundleName || bundleNames(plugin, format, this.platform)[0];
         const target = path.join(root, bundleName);
 
         if (previous && sameFsPath(previous.path, target, this.platform) && await exists(target)) {
@@ -592,34 +690,33 @@ export class Installer {
         const oldAliasKey = found && found.key !== key ? found.key : null;
         let changePrevious = null;
         if (previous) {
-          validateRecord(previous, plugin, format);
+          validateRecord(previous, plugin, format, this.platform);
           if (await exists(previous.path) && !await ownsRecord(previous)) throw new Error(`Installation ownership or path changed externally: ${previous.path}`);
           changePrevious = previous;
         }
         if (unmanaged && this.paths[format]) {
           const root = await fs.realpath(this.paths[format]).catch(() => null);
           if (root) {
-            for (const name of bundleNames(plugin, format)) {
+            await bundleNames(plugin, format, this.platform).reduce(async (prevName, name) => {
+              await prevName;
               const filename = path.join(root, name);
               const info = await exists(filename);
-              if (info) {
-                if (!changePrevious || changePrevious.path !== filename) {
-                  if (!changePrevious) {
-                    changePrevious = {
-                      pluginId: plugin.id,
-                      format,
-                      bundleName: name,
-                      path: filename,
-                      root,
-                      version: 'unmanaged',
-                      identity: identity(info),
-                    };
-                  } else {
-                    extraCleanups.push(filename);
-                  }
+              if (info && (!changePrevious || changePrevious.path !== filename)) {
+                if (!changePrevious) {
+                  changePrevious = {
+                    pluginId: plugin.id,
+                    format,
+                    bundleName: name,
+                    path: filename,
+                    root,
+                    version: 'unmanaged',
+                    identity: identity(info),
+                  };
+                  return;
                 }
+                extraCleanups.push(filename);
               }
-            }
+            }, Promise.resolve());
           }
         }
         if (changePrevious) {

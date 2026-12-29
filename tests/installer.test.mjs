@@ -10,7 +10,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Installer, defaultPaths, standardPathOptions } from '../core/installer.mjs';
 
-const plugin = { id: 'test-plugin', bundleNames: { VST3: 'Test.vst3', AU: 'Test.component' } };
+const plugin = { id: 'test-plugin', bundleNames: { VST3: 'Test.vst3', AU: 'Test.component', Standalone: 'Test' } };
 
 function zip(entries) {
   const parts = [], records = [];
@@ -33,7 +33,8 @@ function zip(entries) {
 async function fixture(t, { platform = 'darwin' } = {}) {
   const root = await realpath(await mkdtemp(path.join(tmpdir(), 'openvst-installer-')));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const dataDir = path.join(root, 'data'), paths = { VST3: path.join(root, 'vst3'), AU: path.join(root, 'au') };
+  const dataDir = path.join(root, 'data');
+  const paths = { VST3: path.join(root, 'vst3'), AU: path.join(root, 'au'), Standalone: path.join(root, 'standalone') };
   const installer = new Installer({ dataDir, paths, platform, home: root, plugins: [plugin] });
   const archivePath = path.join(root, 'plugins.zip');
   async function archive(version = 'v1', entries = null) {
@@ -45,25 +46,40 @@ async function fixture(t, { platform = 'darwin' } = {}) {
 }
 
 test('provides per-user paths for supported operating systems', () => {
-  assert.deepEqual(defaultPaths({ platform: 'darwin', home: '/home/test' }), { VST3: '/home/test/Library/Audio/Plug-Ins/VST3', AU: '/home/test/Library/Audio/Plug-Ins/Components' });
-  assert.deepEqual(defaultPaths({ platform: 'linux', home: '/home/test' }), { VST3: '/home/test/.vst3' });
-  assert.equal(defaultPaths({ platform: 'win32', home: 'C:\\Users\\Test', env: { LOCALAPPDATA: 'C:\\Users\\Test\\AppData\\Local' } }).VST3, 'C:\\Users\\Test\\AppData\\Local\\Programs\\Common\\VST3');
+  assert.deepEqual(defaultPaths({ platform: 'darwin', home: '/home/test' }), {
+    VST3: '/home/test/Library/Audio/Plug-Ins/VST3',
+    AU: '/home/test/Library/Audio/Plug-Ins/Components',
+    Standalone: '/home/test/Applications',
+  });
+  assert.deepEqual(defaultPaths({ platform: 'linux', home: '/home/test' }), {
+    VST3: '/home/test/.vst3',
+    Standalone: '/home/test/.local/bin',
+  });
+  const winDefaults = defaultPaths({ platform: 'win32', home: 'C:\\Users\\Test', env: { LOCALAPPDATA: 'C:\\Users\\Test\\AppData\\Local' } });
+  assert.equal(winDefaults.VST3, 'C:\\Users\\Test\\AppData\\Local\\Programs\\Common\\VST3');
+  assert.equal(winDefaults.Standalone, 'C:\\Users\\Test\\AppData\\Local\\Programs\\OpenVST Standalone');
 });
 
-test('provides standard install folder options including system VST3 folder', () => {
+test('provides standard install folder options including system VST3 and Standalone folders', () => {
   const win = standardPathOptions({ platform: 'win32', home: 'C:\\Users\\Test', env: { LOCALAPPDATA: 'C:\\Users\\Test\\AppData\\Local' } });
   assert.equal(win.VST3[0].path, 'C:\\Users\\Test\\AppData\\Local\\Programs\\Common\\VST3');
   assert.equal(win.VST3[1].path, 'C:\\Program Files\\Common Files\\VST3');
+  assert.equal(win.Standalone[0].path, 'C:\\Users\\Test\\AppData\\Local\\Programs\\OpenVST Standalone');
+  assert.equal(win.Standalone[1].path, 'C:\\Program Files\\OpenVST Standalone');
 
   const mac = standardPathOptions({ platform: 'darwin', home: '/home/test' });
   assert.equal(mac.VST3[0].path, '/home/test/Library/Audio/Plug-Ins/VST3');
   assert.equal(mac.VST3[1].path, '/Library/Audio/Plug-Ins/VST3');
   assert.equal(mac.AU[0].path, '/home/test/Library/Audio/Plug-Ins/Components');
   assert.equal(mac.AU[1].path, '/Library/Audio/Plug-Ins/Components');
+  assert.equal(mac.Standalone[0].path, '/home/test/Applications');
+  assert.equal(mac.Standalone[1].path, '/Applications');
 
   const linux = standardPathOptions({ platform: 'linux', home: '/home/test' });
   assert.equal(linux.VST3[0].path, '/home/test/.vst3');
   assert.equal(linux.VST3[1].path, '/usr/lib/vst3');
+  assert.equal(linux.Standalone[0].path, '/home/test/.local/bin');
+  assert.equal(linux.Standalone[1].path, '/usr/local/bin');
 });
 
 test('installs selected formats, persists versions, replaces them and removes only managed bundles', async (t) => {
@@ -556,4 +572,61 @@ test('rejects stub or empty VST3 bundles missing a compiled binary', async (t) =
   });
   assert.equal(installed.length, 1);
   assert.equal(installed[0].version, 'v1.0.1');
+});
+
+test('installs, updates, detects, and removes Standalone across Windows (.exe), macOS (.app), and Linux (binary)', async (t) => {
+  const win = await fixture(t, { platform: 'win32' });
+  const winInstall = await win.installer.install({
+    plugin,
+    tag: 'v1.2.0',
+    formats: ['VST3', 'Standalone'],
+    ...await win.archive('v1.2.0', [
+      ['Test-Windows/Test.vst3/Contents/x86_64-win/Test.vst3', 'vst3-bin'],
+      ['Test-Windows/Test.exe', 'mz-standalone'],
+    ]),
+  });
+  assert.deepEqual(winInstall.map((i) => i.format), ['VST3', 'Standalone']);
+  assert.equal(await readFile(path.join(win.paths.Standalone, 'Test.exe'), 'utf8'), 'mz-standalone');
+
+  // Unmanaged Windows .exe PE ProductVersion introspection
+  await win.installer.uninstall({ plugin, formats: ['Standalone'] });
+  const pePayload = Buffer.concat([
+    Buffer.from('MZ-stub'),
+    Buffer.from('ProductVersion\0\0', 'utf16le'),
+    Buffer.from('2.3.4\0', 'utf16le'),
+  ]);
+  await writeFile(path.join(win.paths.Standalone, 'Test.exe'), pePayload);
+  const winDetected = await win.installer.detect(plugin);
+  const unmanagedExe = winDetected.find((i) => i.format === 'Standalone');
+  assert.equal(unmanagedExe.managed, false);
+  assert.equal(unmanagedExe.version, 'v2.3.4');
+
+  // macOS 3-format atomic transaction (VST3 + AU + Standalone .app)
+  const mac = await fixture(t, { platform: 'darwin' });
+  const macInstall = await mac.installer.install({
+    plugin,
+    tag: 'v1.3.0',
+    formats: ['VST3', 'AU', 'Standalone'],
+    ...await mac.archive('v1.3.0', [
+      ['Test-macOS/Test.vst3/Contents/MacOS/Test', 'vst3-mac'],
+      ['Test-macOS/Test.component/Contents/MacOS/Test', 'au-mac'],
+      ['Test-macOS/Test.app/Contents/MacOS/Test', 'app-mac'],
+    ]),
+  });
+  assert.deepEqual(macInstall.map((i) => i.format), ['VST3', 'AU', 'Standalone']);
+  assert.equal(await readFile(path.join(mac.paths.Standalone, 'Test.app/Contents/MacOS/Test'), 'utf8'), 'app-mac');
+
+  // Linux standalone binary ignoring outer folder sharing the same stem name
+  const linux = await fixture(t, { platform: 'linux' });
+  const linuxInstall = await linux.installer.install({
+    plugin,
+    tag: 'v1.4.0',
+    formats: ['VST3', 'Standalone'],
+    ...await linux.archive('v1.4.0', [
+      ['Test/Test.vst3/Contents/x86_64-linux/Test.so', 'vst3-so'],
+      ['Test/Test', 'elf-standalone'],
+    ]),
+  });
+  assert.deepEqual(linuxInstall.map((i) => i.format), ['VST3', 'Standalone']);
+  assert.equal(await readFile(path.join(linux.paths.Standalone, 'Test'), 'utf8'), 'elf-standalone');
 });

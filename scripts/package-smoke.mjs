@@ -1,12 +1,17 @@
 import {_electron as electron} from '@playwright/test';
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {mkdtemp,realpath,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {readJSON} from '../core/storage.mjs';
-const executablePath=process.platform==='win32'
-  ? path.resolve('release/win-unpacked/OpenVST Manager.exe')
-  : path.resolve(`release/mac${process.arch==='arm64'?'-arm64':''}/OpenVST Manager.app/Contents/MacOS/OpenVST Manager`);
+function resolvePackagedBinary(){
+  if(process.platform==='win32')return path.resolve('release/win-unpacked/OpenVST Manager.exe');
+  if(process.platform==='darwin')return path.resolve(`release/mac${process.arch==='arm64'?'-arm64':''}/OpenVST Manager.app/Contents/MacOS/OpenVST Manager`);
+  const linuxDefault=path.resolve('release/linux-unpacked/alan-m-openvstmanager');
+  return existsSync(linuxDefault)?linuxDefault:path.resolve('release/linux-unpacked/OpenVST Manager');
+}
+const executablePath=resolvePackagedBinary();
 const temporary=await realpath(await mkdtemp(path.join(tmpdir(),'openvst-package-')));
 let application;
 try{
