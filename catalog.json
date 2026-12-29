@@ -62,11 +62,11 @@
     "id": "openKicker",
     "repo": "openKicker",
     "name": "openKicker",
-    "description": "24-voice 12-model tuned kick drum synth across Kick and Effects pages with note-snapped 3-band EQ, velocity HP/LP filters, drag-out WAV export, and Beat-4 reverse.",
+    "description": "24-voice 15-model tuned kick drum synth across Kick and Effects pages with 6 transient sources, 375 Hz box-cut sculpting, note-snapped 3-band EQ, velocity HP/LP filters, 144 factory presets, drag-out WAV export, and Beat-4 reverse.",
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 5,
-    "installSize": 8299698,
+    "installSize": 8314034,
     "aliases": [
       "openEDMKick"
     ],
@@ -101,11 +101,11 @@
     "id": "openClapper",
     "repo": "openClapper",
     "name": "openClapper",
-    "description": "24-voice pitched EDM and trance clap synth with up-to-16-hand ensemble crowd flam, pre-beat shift lead-in, dual-cavity body formant, impact distortion, gated reverb, Patch Library, and lookahead brickwall limiter.",
+    "description": "24-voice pitched EDM and trance clap synth with up-to-16-hand ensemble crowd flam, 0-85 ms pre-beat shift lead-in, dual-cavity body formant, granular noise and snap transient layers, impact distortion, gated reverb, 88 factory presets, Patch Library, and lookahead brickwall limiter.",
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 5,
-    "installSize": 10698756,
+    "installSize": 10706436,
     "bundleNames": {
       "VST3": "openClapper.vst3",
       "AU": "openClapper.component"
@@ -116,11 +116,11 @@
     "id": "openSmacker",
     "repo": "openSmacker",
     "name": "openSmacker",
-    "description": "24-voice tunable percussion synthesizer (v3) with four dedicated synthesis engines (Snare, Tom, Bell, Rim), 56 factory presets, 5-stage master chain, and WAV lock-in.",
+    "description": "24-voice tunable percussion synthesizer (v3) with four dedicated synthesis engines (Snare, Tom, Bell, Rim), 6 body shell voicings, 6 wire sources, key-tracked box cut, pre-shift scoop, 84 factory presets, 5-stage master chain, and WAV lock-in.",
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 4,
-    "installSize": 8277079,
+    "installSize": 8292439,
     "bundleNames": {
       "VST3": "openSmacker.vst3",
       "AU": "openSmacker.component"
@@ -131,11 +131,11 @@
     "id": "openHatter",
     "repo": "openHatter",
     "name": "openHatter",
-    "description": "24-voice tunable spun-bronze and air hi-hat synth for electronic and trance drums with a 14-model air engine, color/density/grain shaping, modal bronze shell resonators, pitch-tracking multi-bounce stick strikes, Hold notes ADSR, gated shimmer reverb, dotted-sixteenth echo, reverse swell, Patch Library, and Extended Setup.",
+    "description": "24-voice tunable spun-bronze and air hi-hat and cymbal synth for electronic and trance drums with a 14-model air engine, 2.5 s reverse-cymbal riser attack, color/density/grain shaping, modal bronze shell resonators, pitch-tracking multi-bounce stick strikes, Hold notes ADSR, gated shimmer reverb, dotted-sixteenth echo, 136 factory presets, Patch Library, and Extended Setup.",
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 5,
-    "installSize": 10738998,
+    "installSize": 10744118,
     "bundleNames": {
       "VST3": "openHatter.vst3",
       "AU": "openHatter.component"
