@@ -41,10 +41,10 @@ Download availability depends on each repository's published releases and your p
 | `openGlitchFX` | Creative | FX | 3/10 | 10.2 MB | VST3 | [openGlitchFX](https://github.com/alanmarcero/openGlitchFX) |
 | `openEDMFilter` | Filter | FX | 8/10 | 11.2 MB | VST3, AU | [openEDMFilter](https://github.com/alanmarcero/openEDMFilter) |
 | `openKicker` | Instrument | Drum | 5/10 | 7.9 MB | VST3, AU | [openKicker](https://github.com/alanmarcero/openKicker) |
-| `openFruit` | Instrument | Drum | 4/10 | 9.0 MB | VST3, AU | [openFruit](https://github.com/alanmarcero/openFruit) |
-| `openClapper` | Instrument | Drum | 7/10 | 7.8 MB | VST3, AU | [openClapper](https://github.com/alanmarcero/openClapper) |
+| `openFruit` | Instrument | Drum | 3/10 | 11.4 MB | VST3, AU | [openFruit](https://github.com/alanmarcero/openFruit) |
+| `openClapper` | Instrument | Drum | 5/10 | 10.2 MB | VST3, AU | [openClapper](https://github.com/alanmarcero/openClapper) |
 | `openSmacker` | Instrument | Drum | 4/10 | 7.9 MB | VST3, AU | [openSmacker](https://github.com/alanmarcero/openSmacker) |
-| `openHatter` | Instrument | Drum | 7/10 | 7.8 MB | VST3, AU | [openHatter](https://github.com/alanmarcero/openHatter) |
+| `openHatter` | Instrument | Drum | 5/10 | 10.3 MB | VST3, AU | [openHatter](https://github.com/alanmarcero/openHatter) |
 | `openSausage` | Creative | FX | 6/10 | 9.2 MB | VST3, AU | [openSausage](https://github.com/alanmarcero/openSausage) |
 | `openDucker` | Dynamics | FX | 4/10 | 10.9 MB | VST3, AU | [openDucker](https://github.com/alanmarcero/openDucker) |
 | `openTunerEQ` | Equalizer | FX | 5/10 | 10.4 MB | VST3, AU | [openTunerEQ](https://github.com/alanmarcero/openTunerEQ) |

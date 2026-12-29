@@ -89,8 +89,8 @@
     "description": "16-track drum sampler and step sequencer (defaulting to 4 MIDI Input tracks) with inline sample-stepping arrows, pitch detection, per-track key tuning, MIDI root note tracking, root-tone sample browser filtering, and four pattern pages.",
     "category": "Instrument",
     "type": "drum",
-    "cpuGrade": 4,
-    "installSize": 9477908,
+    "cpuGrade": 3,
+    "installSize": 11954452,
     "bundleNames": {
       "VST3": "openFruit.vst3",
       "AU": "openFruit.component"
@@ -101,11 +101,11 @@
     "id": "openClapper",
     "repo": "openClapper",
     "name": "openClapper",
-    "description": "24-voice pitched EDM and trance clap synth with multi-burst up-to-5-hand flam, impact distortion, gated reverb, Patch Library, and lookahead brickwall limiter.",
+    "description": "24-voice pitched EDM and trance clap synth with up-to-16-hand ensemble crowd flam, pre-beat shift lead-in, dual-cavity body formant, impact distortion, gated reverb, Patch Library, and lookahead brickwall limiter.",
     "category": "Instrument",
     "type": "drum",
-    "cpuGrade": 7,
-    "installSize": 8193028,
+    "cpuGrade": 5,
+    "installSize": 10746884,
     "bundleNames": {
       "VST3": "openClapper.vst3",
       "AU": "openClapper.component"
@@ -131,11 +131,11 @@
     "id": "openHatter",
     "repo": "openHatter",
     "name": "openHatter",
-    "description": "24-voice tunable spun-bronze and air hi-hat synth for electronic and trance drums with a 10-model air engine, modal bronze shell resonators, pitch-tracking multi-bounce stick strikes, Hold notes ADSR, gated shimmer reverb, dotted-sixteenth echo, reverse swell, Patch Library, and Extended Setup.",
+    "description": "24-voice tunable spun-bronze and air hi-hat synth for electronic and trance drums with a 14-model air engine, color/density/grain shaping, modal bronze shell resonators, pitch-tracking multi-bounce stick strikes, Hold notes ADSR, gated shimmer reverb, dotted-sixteenth echo, reverse swell, Patch Library, and Extended Setup.",
     "category": "Instrument",
     "type": "drum",
-    "cpuGrade": 7,
-    "installSize": 8223542,
+    "cpuGrade": 5,
+    "installSize": 10790198,
     "bundleNames": {
       "VST3": "openHatter.vst3",
       "AU": "openHatter.component"
