@@ -268,11 +268,11 @@
     "id": "OpenAM-R2",
     "repo": "OpenAM-R2",
     "name": "OpenAM-R2",
-    "description": "24-voice bi-timbral Prophet '08 and Rev2 virtual-analog polysynth pre-loaded with Alan Marcero's 128-patch Prophet '08 bank (with '08 mode), Analog Unison Models, and Prophet '08 / Rev2 SysEx patch loading and saving.",
+    "description": "24-voice hardware-calibrated bi-timbral Prophet '08 and Rev2 virtual-analog polysynth pre-loaded with Alan Marcero's 128-patch Prophet '08 bank (with '08 mode), Curtis 4-pole ladder and 8-voice tolerances, Analog Unison Models, and Prophet '08 / Rev2 SysEx patch loading and saving.",
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 9,
-    "installSize": 9027053,
+    "installSize": 9000941,
     "aliases": [
       "OpenAMR2"
     ],
