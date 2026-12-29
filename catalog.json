@@ -325,7 +325,7 @@
     "description": "Clean-room 36-voice DeepMind 12 analog-modeled polyphonic synthesizer pre-loaded with 5 banks (640 preset slots including Alan M Bank A, Factory, Synth Wizards, Retro Electro, and AA1 Classic Analog), front-panel Analog Unison, dual AC-coupled DCOs, 12/24 dB ZDF VCF, smooth exponential envelopes, phase-locked LCD scope, 8-slot mod matrix, 32-step control sequencer, arpeggiator, and bit-exact .syx bank loading.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 9,
+    "cpuGrade": 10,
     "installSize": 9406333,
     "aliases": [
       "OpenAMDM12"
@@ -381,8 +381,8 @@
     "description": "Hardware-calibrated Lead 3 synthesizer emulator executing genuine OS v1.20 firmware on emulated MC68331 and 6x DSP56362 silicon, with Analog Unison and 256 bundled Alan M Lead 3 programs.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 10,
-    "installSize": 12523969,
+    "cpuGrade": 7,
+    "installSize": 12642753,
     "aliases": [
       "OpenNL3"
     ],
