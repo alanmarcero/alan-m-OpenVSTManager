@@ -1,9 +1,10 @@
-import {app,BrowserWindow,ipcMain,dialog,shell,session,Menu,protocol,net,screen,safeStorage} from 'electron';
+import {app,BrowserWindow,ipcMain,dialog,shell,session,Menu,protocol,net,screen,safeStorage,nativeImage} from 'electron';
 import {existsSync} from 'node:fs';
 import {mkdir,readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {Installer,createDesktopShortcuts} from '../core/installer.mjs';
+import {encodeIco} from '../core/win-icon.mjs';
 import {GitHubClient} from '../core/github.mjs';
 import {FORMATS,findPlugin} from '../core/releases.mjs';
 import {ManagerService} from '../core/service.mjs';
@@ -39,7 +40,18 @@ else {
   const desktopShortcuts=createDesktopShortcuts({
     platform:process.platform,
     desktopDir:app.getPath('desktop'),
-    writeShortcut:(shortcutPath,options)=>shell.writeShortcutLink(shortcutPath,'replace',options),
+    iconCacheDir:path.join(dataDir,'shortcut-icons'),
+    buildShortcutIcon:(pngBuffer,sizes)=>{
+      const source=nativeImage.createFromBuffer(pngBuffer);
+      if(source.isEmpty())throw new Error('Could not decode plugin icon');
+      const {width,height}=source.getSize();
+      const frames=sizes.map(size=>{
+        if(size===width && size===height)return {size,data:pngBuffer};
+        return {size,data:source.resize({width:size,height:size,quality:'best'}).toPNG()};
+      });
+      return encodeIco(frames);
+    },
+    writeShortcut:(shortcutPath,options)=>shell.writeShortcutLink(shortcutPath,'create',options),
     readShortcut:shortcutPath=>shell.readShortcutLink(shortcutPath),
   });
   const manager=new ManagerService({dataDir,

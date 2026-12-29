@@ -231,6 +231,15 @@ export class ManagerService {
       ...(this.settings.autoCheckAppUpdates ? [this.checkAppUpdate({force}).catch(()=>{})] : []),
     ]);
     this.loaded=true;
+    if(!force && this.platform==='win32' && typeof this.desktopShortcuts?.upgradeExisting==='function'){
+      await Promise.all(this.catalog.map(async plugin=>{
+        const detected=await this.installer.detect(plugin).catch(()=>[]);
+        const standalone=detected.find(item=>item.format==='Standalone');
+        if(standalone){
+          await this.desktopShortcuts.upgradeExisting({plugin, targetPath:standalone.path}).catch(()=>{});
+        }
+      }));
+    }
     return this.getState();
   }
   async checkAppUpdate({force=false}={}){

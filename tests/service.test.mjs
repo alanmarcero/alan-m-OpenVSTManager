@@ -709,10 +709,14 @@ test('manages Windows Desktop shortcuts globally and per plugin across install, 
     }),
   };
 
-  const detectedById = { openSynth: [], openFX: [] };
+  const detectedById = {
+    openSynth: [{ format: 'Standalone', version: 'v1.0.0', path: path.join(path.resolve(dataDir, 'standalone'), 'openSynth.exe'), managed: true }],
+    openFX: [],
+  };
   const shortcutOps = [];
   const desktopShortcuts = {
     ensure: async ({ plugin: target, targetPath }) => { shortcutOps.push({ op: 'ensure', id: target.id, targetPath }); },
+    upgradeExisting: async ({ plugin: target, targetPath }) => { shortcutOps.push({ op: 'upgrade', id: target.id, targetPath }); return true; },
     remove: async ({ plugin: target }) => { shortcutOps.push({ op: 'remove', id: target.id }); },
   };
   const standaloneDir = path.resolve(dataDir, 'standalone');
@@ -748,6 +752,16 @@ test('manages Windows Desktop shortcuts globally and per plugin across install, 
     dataDir, client, installer, desktopShortcuts, platform: 'win32', arch: 'x64',
     appVersion: '1.7.4', bundledCatalog: catalog,
   });
+
+  // Initial library load upgrades existing Standalone shortcuts once, not on subsequent refreshes
+  await service.getState();
+  assert.deepEqual(shortcutOps, [
+    { op: 'upgrade', id: 'openSynth', targetPath: path.join(standaloneDir, 'openSynth.exe') },
+  ]);
+  shortcutOps.length = 0;
+  await service.refresh();
+  assert.deepEqual(shortcutOps, []);
+  detectedById.openSynth = [];
 
   // Enable Standalone + Desktop shortcuts globally, disable shortcut for openFX only
   await service.saveSettings({

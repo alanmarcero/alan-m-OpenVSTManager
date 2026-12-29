@@ -6,6 +6,7 @@ import path from 'node:path';
 import semver from 'semver';
 import { extractArchive } from './archive.mjs';
 import { FORMATS, platformFormats } from './releases.mjs';
+import { removeCachedShortcutIcons, resolveShortcutIcon } from './win-icon.mjs';
 
 const BUNDLE_BINARY_DIRS = {
   win32: ['x86_64-win', 'arm64-win', 'x86-win'],
@@ -805,12 +806,17 @@ export class Installer {
 const RESERVED_WIN_NAMES = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
 const INVALID_WIN_FILENAME = /[\\/:*?"<>|\x00-\x1f]/;
 
-export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut, platform = 'win32' }) {
+export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut, iconCacheDir = null, buildShortcutIcon = null, platform = 'win32' }) {
   if (platform !== 'win32') return null;
   if (typeof desktopDir !== 'string' || !desktopDir.trim() || !path.isAbsolute(desktopDir)) {
     throw new Error('Desktop directory must be an absolute path');
   }
+  if (iconCacheDir !== null && (typeof iconCacheDir !== 'string' || !iconCacheDir.trim() || !path.isAbsolute(iconCacheDir))) {
+    throw new Error('Shortcut icon cache directory must be an absolute path');
+  }
   const resolvedDesktop = path.resolve(desktopDir.trim());
+  const resolvedIconDir = iconCacheDir && path.resolve(iconCacheDir.trim());
+
   return {
     async ensure({ plugin, targetPath }) {
       if (typeof plugin?.name !== 'string') throw new Error('Invalid plugin name for desktop shortcut');
@@ -823,16 +829,54 @@ export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut
       }
       const resolvedTarget = path.resolve(targetPath);
       const shortcutPath = path.join(resolvedDesktop, `${rawName}.lnk`);
+      const iconPath = await resolveShortcutIcon({
+        pluginId: plugin.id,
+        targetPath: resolvedTarget,
+        iconCacheDir: resolvedIconDir,
+        buildShortcutIcon,
+      });
       await fs.mkdir(resolvedDesktop, { recursive: true });
       const created = writeShortcut(shortcutPath, {
         target: resolvedTarget,
         cwd: path.dirname(resolvedTarget),
-        icon: resolvedTarget,
+        icon: iconPath,
         iconIndex: 0,
         description: rawName,
       });
       if (created === false) throw new Error(`Could not write desktop shortcut for ${rawName}`);
       return shortcutPath;
+    },
+    async upgradeExisting({ plugin, targetPath }) {
+      if (!resolvedIconDir || typeof buildShortcutIcon !== 'function') return false;
+      if (typeof plugin?.name !== 'string') return false;
+      const rawName = plugin.name.trim();
+      if (!rawName || INVALID_WIN_FILENAME.test(rawName) || rawName.includes('..') || /[. ]$/.test(rawName) || RESERVED_WIN_NAMES.test(rawName)) {
+        return false;
+      }
+      if (typeof targetPath !== 'string' || !path.isAbsolute(targetPath) || !/\.exe$/i.test(targetPath)) return false;
+      const shortcutPath = path.join(resolvedDesktop, `${rawName}.lnk`);
+      const info = await exists(shortcutPath);
+      if (!info || info.isSymbolicLink() || !info.isFile()) return false;
+      const link = readShortcut(shortcutPath);
+      if (typeof link?.target !== 'string' || !link.target) return false;
+      const resolvedTarget = path.resolve(targetPath);
+      if (!sameFsPath(path.resolve(link.target), resolvedTarget, 'win32')) return false;
+      const desiredIcon = await resolveShortcutIcon({
+        pluginId: plugin.id,
+        targetPath: resolvedTarget,
+        iconCacheDir: resolvedIconDir,
+        buildShortcutIcon,
+      });
+      const currentIcon = typeof link.icon === 'string' && link.icon && path.resolve(link.icon);
+      if (currentIcon && sameFsPath(currentIcon, desiredIcon, 'win32') && await exists(currentIcon)) return false;
+      const updated = writeShortcut(shortcutPath, {
+        target: resolvedTarget,
+        cwd: path.dirname(resolvedTarget),
+        icon: desiredIcon,
+        iconIndex: 0,
+        description: rawName,
+      });
+      return updated !== false;
     },
     async remove({ plugin, targetPath = null }) {
       if (typeof plugin?.name !== 'string') throw new Error('Invalid plugin name for desktop shortcut');
@@ -842,7 +886,10 @@ export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut
       }
       const shortcutPath = path.join(resolvedDesktop, `${rawName}.lnk`);
       const info = await exists(shortcutPath);
-      if (!info || info.isSymbolicLink() || !info.isFile()) return false;
+      if (!info || info.isSymbolicLink() || !info.isFile()) {
+        await removeCachedShortcutIcons(plugin?.id, resolvedIconDir);
+        return false;
+      }
       const link = readShortcut(shortcutPath);
       if (typeof link?.target !== 'string' || !link.target) return false;
       const linkedTarget = path.resolve(link.target);
@@ -851,6 +898,7 @@ export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut
       const matchesBundle = expectedExeNames.includes(path.basename(linkedTarget).toLowerCase());
       if (!matchesTarget && !matchesBundle) return false;
       await fs.rm(shortcutPath, { force: true });
+      await removeCachedShortcutIcons(plugin?.id, resolvedIconDir);
       return true;
     },
   };
