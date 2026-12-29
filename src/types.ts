@@ -36,6 +36,7 @@ export interface Plugin {
   category: string;
   type?: PluginType;
   cpuGrade?: number;
+  cpuPercent?: number;
   installSize?: number;
   repo: string;
   url: string;

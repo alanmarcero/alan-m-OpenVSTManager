@@ -56,6 +56,7 @@ test('bundled catalog.json is valid and grades every plugin by type, CPU 1-10, a
  assert.equal(catalog.every(item => PLUGIN_TYPES.includes(item.type)), true);
  assert.equal(validated.every(item => PLUGIN_TYPES.includes(item.type)), true);
  assert.equal(validated.every(item => Number.isInteger(item.cpuGrade) && item.cpuGrade >= 1 && item.cpuGrade <= 10), true);
+ assert.equal(validated.every(item => typeof item.cpuPercent === 'number' && Number.isFinite(item.cpuPercent) && item.cpuPercent > 0), true);
  assert.equal(validated.every(item => Number.isInteger(item.installSize) && item.installSize > 0), true);
  assert.equal(Math.min(...validated.map(item => item.cpuGrade)), 1);
  assert.equal(Math.max(...validated.map(item => item.cpuGrade)), 10);
@@ -64,6 +65,8 @@ test('bundled catalog.json is valid and grades every plugin by type, CPU 1-10, a
  assert.throws(() => validateCatalog([{ ...base, type: 'effect' }]), /plugin type/);
  assert.throws(() => validateCatalog([{ ...base, cpuGrade: 0 }]), /cpuGrade/);
  assert.throws(() => validateCatalog([{ ...base, cpuGrade: 11 }]), /cpuGrade/);
+ assert.throws(() => validateCatalog([{ ...base, cpuPercent: -0.1 }]), /cpuPercent/);
+ assert.throws(() => validateCatalog([{ ...base, cpuPercent: Number.NaN }]), /cpuPercent/);
  assert.throws(() => validateCatalog([{ ...base, installSize: 0 }]), /installSize/);
 });
 test('catalog supports explicit historical bundle aliases but still rejects unsafe names',()=>{

@@ -105,6 +105,9 @@ export function validateCatalog(value) {
     if (p.cpuGrade !== undefined && (!Number.isInteger(p.cpuGrade) || p.cpuGrade < 1 || p.cpuGrade > 10)) {
       throw new Error('Invalid catalog cpuGrade.');
     }
+    if (p.cpuPercent !== undefined && (typeof p.cpuPercent !== 'number' || !Number.isFinite(p.cpuPercent) || p.cpuPercent < 0 || p.cpuPercent > 1000)) {
+      throw new Error('Invalid catalog cpuPercent.');
+    }
     if (p.installSize !== undefined && (!Number.isInteger(p.installSize) || p.installSize <= 0)) {
       throw new Error('Invalid catalog installSize.');
     }
@@ -112,6 +115,7 @@ export function validateCatalog(value) {
     return { id:p.id,repo:p.repo,name:p.name,description:p.description,category:p.category,bundleNames,screenshotPath,
       ...(normalizedType ? { type: normalizedType } : {}),
       ...(p.cpuGrade !== undefined ? { cpuGrade: p.cpuGrade } : {}),
+      ...(p.cpuPercent !== undefined ? { cpuPercent: p.cpuPercent } : {}),
       ...(p.installSize !== undefined ? { installSize: p.installSize } : {}),
       ...(aliases ? { aliases } : {}),
       ...(p.bundledFallback ? { bundledFallback: true } : {}),

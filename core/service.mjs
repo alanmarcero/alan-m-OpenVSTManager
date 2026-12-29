@@ -146,6 +146,7 @@ export class ManagerService {
         return {
           ...(fallback.type?{type:fallback.type}:{}),
           ...(fallback.cpuGrade!==undefined?{cpuGrade:fallback.cpuGrade}:{}),
+          ...(fallback.cpuPercent!==undefined?{cpuPercent:fallback.cpuPercent}:{}),
           ...(fallback.installSize!==undefined?{installSize:fallback.installSize}:{}),
           ...entry,
         };

@@ -24,6 +24,11 @@ const formatBytes = (bytes: number) => {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
+const formatCpuPercent = (percent?: number) => {
+  if (percent === undefined || !Number.isFinite(percent) || percent < 0) return '';
+  if (percent < 1) return `${percent.toFixed(2)}%`;
+  return `${percent.toFixed(1)}%`;
+};
 const isAvailable = (release?: PluginRelease) => Boolean(release?.assets.some(asset => asset.compatible));
 const latestAvailableRelease = (plugin: Plugin) => plugin.releases.find(isAvailable);
 const canInstallPlugin = (plugin: Plugin) => plugin.installed.length === 0 && Boolean(latestAvailableRelease(plugin));
@@ -259,6 +264,7 @@ export function App() {
       plugin.category,
       PLUGIN_TYPE_LABELS[pluginType],
       plugin.cpuGrade ? `cpu ${plugin.cpuGrade}` : '',
+      formatCpuPercent(plugin.cpuPercent),
       ...(plugin.aliases ?? []),
       ...plugin.installed.map(item => item.format),
     ].join(' ').toLowerCase();
@@ -268,8 +274,8 @@ export function App() {
     ? visible
     : [...visible].sort((a, b) => {
         if (sortBy === 'name') return a.name.localeCompare(b.name);
-        if (sortBy === 'cpu-asc') return (a.cpuGrade ?? 0) - (b.cpuGrade ?? 0) || a.name.localeCompare(b.name);
-        if (sortBy === 'cpu-desc') return (b.cpuGrade ?? 0) - (a.cpuGrade ?? 0) || a.name.localeCompare(b.name);
+        if (sortBy === 'cpu-asc') return (a.cpuGrade ?? 0) - (b.cpuGrade ?? 0) || (a.cpuPercent ?? 0) - (b.cpuPercent ?? 0) || a.name.localeCompare(b.name);
+        if (sortBy === 'cpu-desc') return (b.cpuGrade ?? 0) - (a.cpuGrade ?? 0) || (b.cpuPercent ?? 0) - (a.cpuPercent ?? 0) || a.name.localeCompare(b.name);
         const aTime = Date.parse(a.releases[0]?.publishedAt || '') || 0;
         const bTime = Date.parse(b.releases[0]?.publishedAt || '') || 0;
         return bTime - aTime || a.name.localeCompare(b.name);
@@ -654,6 +660,8 @@ function PluginRow({ plugin, selected, busy, progress, showUpdateNotes = false, 
   const notesId = `row-notes-${plugin.id}`;
   const resolvedType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
   const cpuTier = plugin.cpuGrade ? (CPU_TIER_BY_GRADE[plugin.cpuGrade] ?? 'mid') : 'mid';
+  const cpuPercentLabel = formatCpuPercent(plugin.cpuPercent);
+  const cpuTitleSuffix = cpuPercentLabel ? ` · ${cpuPercentLabel}` : '';
   const sizeLabel = formatBytes(resolveInstallBytes(plugin));
   return <>
   <button
@@ -666,7 +674,7 @@ function PluginRow({ plugin, selected, busy, progress, showUpdateNotes = false, 
     aria-pressed={selected}
   >
     <PluginGlyph id={plugin.id} />
-    <span className="plugin-row-copy"><span className="plugin-name">{plugin.name}</span><span className="plugin-meta-row"><span className="plugin-category">{plugin.category}</span><span className="plugin-type-pill">{PLUGIN_TYPE_LABELS[resolvedType]}</span>{plugin.cpuGrade !== undefined && <span className={`cpu-badge cpu-${cpuTier}`} title={`High-load CPU grade: ${plugin.cpuGrade} of 10 (${CPU_TIER_LABELS[cpuTier]})`}>CPU {plugin.cpuGrade}/10</span>}{sizeLabel && <span className="plugin-size">{sizeLabel}</span>}</span>{updateSummary && <span className="plugin-update-summary">{updateSummary}</span>}</span>
+    <span className="plugin-row-copy"><span className="plugin-name">{plugin.name}</span><span className="plugin-meta-row"><span className="plugin-category">{plugin.category}</span><span className="plugin-type-pill">{PLUGIN_TYPE_LABELS[resolvedType]}</span>{plugin.cpuGrade !== undefined && <span className={`cpu-badge cpu-${cpuTier}`} title={`Usage CPU load: ${plugin.cpuGrade} of 10 (${CPU_TIER_LABELS[cpuTier]}${cpuTitleSuffix})`}>CPU {plugin.cpuGrade}/10</span>}{sizeLabel && <span className="plugin-size">{sizeLabel}</span>}</span>{updateSummary && <span className="plugin-update-summary">{updateSummary}</span>}</span>
     <span className="plugin-row-status"><span className="plugin-version">{versionText}</span><span className={`status-label ${update ? 'status-update' : installed ? 'status-installed' : ''}`}>{isWorking ? <><LoaderCircle size={11} className="spin" />{workingAction}</> : update ? <><span className="status-dot" />Update available</> : installed ? <><Check size={12} />Installed</> : plugin.error && !release ? 'Release unavailable' : isAvailable(release) ? plugin.formats.join(' / ') : 'Source available'}</span></span>
     <ChevronRight className="row-chevron" size={14} />
   </button>
@@ -791,6 +799,9 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
   const releaseMeta = [release?.prerelease ? 'Pre-release' : '', releaseDateLabel, releaseSizeLabel].filter(Boolean).join(' · ');
   const resolvedType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
   const cpuTier = plugin.cpuGrade ? (CPU_TIER_BY_GRADE[plugin.cpuGrade] ?? 'mid') : 'mid';
+  const cpuPercentLabel = formatCpuPercent(plugin.cpuPercent);
+  const cpuBadgeDetail = cpuPercentLabel || CPU_TIER_LABELS[cpuTier];
+  const cpuTitleSuffix = cpuPercentLabel ? ` · ${cpuPercentLabel}` : '';
   const installSizeLabel = formatBytes(resolveInstallBytes(plugin, release, formats));
 
   return <aside className="plugin-detail" aria-label={`${plugin.name} details`}>
@@ -834,7 +845,7 @@ function PluginDetail({ plugin, state, busy, progress, openExternal, onOpenFolde
         <div className="detail-spec-item">
           <span className="detail-spec-label"><Cpu size={11} />CPU load</span>
           <span className="detail-spec-value detail-cpu-value">
-            <span className={`cpu-badge cpu-${cpuTier}`}>{plugin.cpuGrade}/10 · {CPU_TIER_LABELS[cpuTier]}</span>
+            <span className={`cpu-badge cpu-${cpuTier}`} title={`Usage CPU load: ${plugin.cpuGrade} of 10 (${CPU_TIER_LABELS[cpuTier]}${cpuTitleSuffix})`}>{plugin.cpuGrade}/10 · {cpuBadgeDetail}</span>
             <span className={`cpu-meter cpu-${cpuTier}`} aria-hidden="true">
               {CPU_SEGMENTS.map(seg => <i key={seg} className={seg <= plugin.cpuGrade! ? 'filled' : ''} />)}
             </span>

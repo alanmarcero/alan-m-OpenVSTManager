@@ -7,6 +7,7 @@
     "category": "Delay",
     "type": "fx",
     "cpuGrade": 4,
+    "cpuPercent": 3.94,
     "installSize": 7484329,
     "bundleNames": {
       "VST3": "openEDMDelay.vst3",
@@ -22,6 +23,7 @@
     "category": "Mastering",
     "type": "fx",
     "cpuGrade": 6,
+    "cpuPercent": 12.9,
     "installSize": 11245199,
     "bundleNames": {
       "VST3": "openWallLimiter.vst3",
@@ -37,6 +39,7 @@
     "category": "Creative",
     "type": "fx",
     "cpuGrade": 3,
+    "cpuPercent": 1.24,
     "installSize": 10691643,
     "bundleNames": {
       "VST3": "openGlitchFX.vst3"
@@ -51,6 +54,7 @@
     "category": "Filter",
     "type": "fx",
     "cpuGrade": 9,
+    "cpuPercent": 27.93,
     "installSize": 11694910,
     "bundleNames": {
       "VST3": "openEDMFilter.vst3",
@@ -66,6 +70,7 @@
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 5,
+    "cpuPercent": 5.52,
     "installSize": 8314034,
     "aliases": [
       "openEDMKick"
@@ -90,6 +95,7 @@
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 3,
+    "cpuPercent": 0.45,
     "installSize": 11912980,
     "bundleNames": {
       "VST3": "openFruit.vst3",
@@ -105,6 +111,7 @@
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 5,
+    "cpuPercent": 4.52,
     "installSize": 10706436,
     "bundleNames": {
       "VST3": "openClapper.vst3",
@@ -120,6 +127,7 @@
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 4,
+    "cpuPercent": 3.04,
     "installSize": 8292439,
     "bundleNames": {
       "VST3": "openSmacker.vst3",
@@ -135,6 +143,7 @@
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 5,
+    "cpuPercent": 4.94,
     "installSize": 10744118,
     "bundleNames": {
       "VST3": "openHatter.vst3",
@@ -150,6 +159,7 @@
     "category": "Creative",
     "type": "fx",
     "cpuGrade": 6,
+    "cpuPercent": 8.69,
     "installSize": 9628787,
     "bundleNames": {
       "VST3": "openSausage.vst3",
@@ -165,6 +175,7 @@
     "category": "Dynamics",
     "type": "fx",
     "cpuGrade": 4,
+    "cpuPercent": 2.11,
     "installSize": 11453627,
     "bundleNames": {
       "VST3": "openDucker.vst3",
@@ -180,6 +191,7 @@
     "category": "Equalizer",
     "type": "fx",
     "cpuGrade": 5,
+    "cpuPercent": 5.01,
     "installSize": 10856506,
     "bundleNames": {
       "VST3": "openTunerEQ.vst3",
@@ -195,6 +207,7 @@
     "category": "Mastering",
     "type": "fx",
     "cpuGrade": 3,
+    "cpuPercent": 0.86,
     "installSize": 8986545,
     "aliases": [
       "openMaster"
@@ -220,6 +233,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 6,
+    "cpuPercent": 15.22,
     "installSize": 8913105,
     "aliases": [
       "OpenAM01"
@@ -237,6 +251,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 8,
+    "cpuPercent": 22.72,
     "installSize": 8868630,
     "aliases": [
       "OpenAM08"
@@ -254,6 +269,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 5,
+    "cpuPercent": 6.44,
     "installSize": 9009693,
     "aliases": [
       "OpenAMSP"
@@ -272,6 +288,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
+    "cpuPercent": 21.05,
     "installSize": 8112621,
     "aliases": [
       "OpenAMR2"
@@ -290,6 +307,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 9,
+    "cpuPercent": 30.88,
     "installSize": 9410452,
     "aliases": [
       "OpenAMNL3"
@@ -308,6 +326,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 6,
+    "cpuPercent": 10.51,
     "installSize": 9137231,
     "aliases": [
       "OpenAMATC1"
@@ -326,6 +345,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
+    "cpuPercent": 15.51,
     "installSize": 11958141,
     "aliases": [
       "OpenAMDM12"
@@ -344,6 +364,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 8,
+    "cpuPercent": 24.55,
     "installSize": 9701318,
     "aliases": [
       "OpenValkyrie"
@@ -363,6 +384,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 6,
+    "cpuPercent": 11.03,
     "installSize": 10262596,
     "aliases": [
       "OpenZeta"
@@ -382,6 +404,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 8,
+    "cpuPercent": 24.54,
     "installSize": 12755905,
     "aliases": [
       "OpenNL3"
@@ -407,6 +430,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 10,
+    "cpuPercent": 41.67,
     "installSize": 11747004,
     "aliases": [
       "OpenAMNL1"
@@ -426,6 +450,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
+    "cpuPercent": 20.46,
     "installSize": 12502317,
     "aliases": [
       "OpenAMProphetVS"
@@ -445,6 +470,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 4,
+    "cpuPercent": 2.87,
     "installSize": 11123370,
     "aliases": [
       "OpenPSS480"
@@ -470,6 +496,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 4,
+    "cpuPercent": 3.12,
     "installSize": 11756151,
     "aliases": [
       "OpenAMPSS680"
@@ -489,6 +516,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 9,
+    "cpuPercent": 29.87,
     "installSize": 10836521,
     "aliases": [
       "OpenAMPulse"
@@ -508,6 +536,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 5,
+    "cpuPercent": 7.9,
     "installSize": 10758054,
     "aliases": [
       "OpenAMSX240"
@@ -527,6 +556,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 6,
+    "cpuPercent": 9.69,
     "installSize": 10789215,
     "aliases": [
       "OpenAM_TX802",
@@ -553,6 +583,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 5,
+    "cpuPercent": 6.59,
     "installSize": 11675841,
     "aliases": [
       "OpenAMTX81Z",
@@ -573,6 +604,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
+    "cpuPercent": 19.72,
     "installSize": 11876546,
     "aliases": [
       "OpenAN1x"
@@ -598,6 +630,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 6,
+    "cpuPercent": 11.87,
     "installSize": 11708412,
     "aliases": [
       "OpenJX8P"
@@ -623,6 +656,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 6,
+    "cpuPercent": 13.61,
     "installSize": 11504126,
     "aliases": [
       "OpenAlphaJuno2",
@@ -643,6 +677,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 4,
+    "cpuPercent": 2.09,
     "installSize": 12072338,
     "aliases": [
       "OpenAMSQ80",
@@ -663,6 +698,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
+    "cpuPercent": 16.9,
     "installSize": 12275006,
     "aliases": [
       "OpenAMK3",
@@ -684,6 +720,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
+    "cpuPercent": 16.14,
     "installSize": 11396874,
     "aliases": [
       "OpenAMCZ1",
@@ -705,6 +742,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 6,
+    "cpuPercent": 11.6,
     "installSize": 11105574,
     "aliases": [
       "OpenAMQS61",
@@ -725,6 +763,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
+    "cpuPercent": 19.69,
     "installSize": 13652627,
     "aliases": [
       "OpenAMVirusClassic"
@@ -743,6 +782,7 @@
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 8,
+    "cpuPercent": 22.55,
     "installSize": 13439007,
     "aliases": [
       "OpenAMVirusA"
@@ -761,6 +801,7 @@
     "category": "Equalizer",
     "type": "fx",
     "cpuGrade": 2,
+    "cpuPercent": 0.33,
     "installSize": 6080075,
     "bundleNames": {
       "VST3": "openClassicEQ.vst3"
@@ -775,6 +816,7 @@
     "category": "Analyzer",
     "type": "fx",
     "cpuGrade": 1,
+    "cpuPercent": 0.04,
     "installSize": 5931990,
     "bundleNames": {
       "VST3": "openClassicVis.vst3"
