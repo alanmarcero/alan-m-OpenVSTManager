@@ -85,7 +85,7 @@ Public open-source emulators executing hardware firmware on emulated CPUs and DS
 | `OpenAM-TX802` | TX802 (HD63B03Y + YM3609/YM2604) | 6/10 | 10.3 MB | VST3, AU | [OpenAM-TX802](https://github.com/alanmarcero/OpenAM-TX802) |
 | `OpenAM-TX81Z` | TX81Z + DT-81Z (HD63B03XP + YM2414 OPZ; standalone zero-ROM engine included) | 5/10 | 11.1 MB | VST3, AU | [OpenAM-TX81Z](https://github.com/alanmarcero/OpenAM-TX81Z) |
 | `OpenAM-AN1x` | AN1x (H8/3002 + dual YSS236-F VOP3 + YSS233-F, Analog Unison) | 9/10 | 10.9 MB | VST3, AU | [OpenAM-AN1x](https://github.com/alanmarcero/OpenAM-AN1x) |
-| `OpenAM-JX8P` | JX-8P + PG-800 (HD6303R + Intel 8031 + IR3R05, Analog Unison; standalone engine included) | 6/10 | 11.1 MB | VST3, AU | [OpenAM-JX8P](https://github.com/alanmarcero/OpenAM-JX8P) |
+| `OpenAM-JX8P` | JX-8P + integrated PG-800 programmer (HD6303R + Intel 8031 + IR3R05, Analog Unison; standalone engine included) | 6/10 | 11.2 MB | VST3, AU | [OpenAM-JX8P](https://github.com/alanmarcero/OpenAM-JX8P) |
 | `OpenAM-AlphaJuno2` | Alpha Juno-2 + PG-300 (Intel 8032 + MB87123 DCO + IR3R05, Analog Unison; standalone engine included) | 6/10 | 11.0 MB | VST3, AU | [OpenAM-AlphaJuno2](https://github.com/alanmarcero/OpenAM-AlphaJuno2) |
 | `OpenAM-QS61` | QS6.1 (Hitachi H8/510 + SG/FX/Keyscan ASICs) | 6/10 | 10.6 MB | VST3, AU | [OpenAM-QS61](https://github.com/alanmarcero/OpenAM-QS61) |
 | `OpenAM-VirusClassic` | Virus Classic Keyboard (SAB 80C535-N + DSP56362, Analog Unison; ROM bundled (OS 4.90 Build 061)) | 7/10 | 13.0 MB | VST3, AU | [OpenAM-VirusClassic](https://github.com/alanmarcero/OpenAM-VirusClassic) |
