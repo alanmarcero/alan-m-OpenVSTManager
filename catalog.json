@@ -86,7 +86,7 @@
     "id": "openFruit",
     "repo": "openFruit",
     "name": "openFruit",
-    "description": "16-track sample sequencer and Song arranger with pitch detection, per-track key tuning, MIDI root note tracking, root-tone sample browser filtering, and four pattern pages.",
+    "description": "16-track drum sampler and step sequencer (defaulting to 4 MIDI Input tracks) with inline sample-stepping arrows, pitch detection, per-track key tuning, MIDI root note tracking, root-tone sample browser filtering, and four pattern pages.",
     "category": "Instrument",
     "type": "drum",
     "cpuGrade": 4,
