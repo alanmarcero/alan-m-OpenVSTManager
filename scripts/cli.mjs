@@ -12,10 +12,10 @@ import {findPlugin} from '../core/releases.mjs';
 import {ManagerService} from '../core/service.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const {values,positionals}=parseArgs({allowPositionals:true,options:{format:{type:'string',default:'VST3'},version:{type:'string'},'data-dir':{type:'string'},overwrite:{type:'boolean'},json:{type:'boolean'},help:{type:'boolean'}}});
+const {values,positionals}=parseArgs({allowPositionals:true,options:{format:{type:'string',default:'VST3'},type:{type:'string'},version:{type:'string'},'data-dir':{type:'string'},overwrite:{type:'boolean'},json:{type:'boolean'},help:{type:'boolean'}}});
 const [command='list',id,folder]=positionals;
 if(values.help){
-  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-all [--overwrite]\nmanage-all\nupdate-all [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
+  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-all [--type drum|synth|fx] [--overwrite]\nmanage-all\nupdate-all [--type drum|synth|fx] [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\nshortcuts [global|drum|synth|fx] [on|off|default] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
   process.exit(0);
 }
 const config=process.platform==='darwin'?path.join(homedir(),'Library','Application Support'):process.platform==='win32'?(process.env.APPDATA||path.join(homedir(),'AppData','Roaming')):(process.env.XDG_CONFIG_HOME||path.join(homedir(),'.config'));
@@ -50,6 +50,29 @@ try{
     }
     const result=folder?await manager.saveSettings({pluginFormats:nextMap}):state;
     console.log(JSON.stringify(result.settings.pluginFormats?.[plugin.id]||null,null,2));
+    process.exit(0);
+  }
+  if(command==='shortcuts'){
+    const state=await manager.getState();
+    const scope=(id||'').toLowerCase();
+    const mode=(folder||'').toLowerCase();
+    if(!scope){
+      console.log(JSON.stringify({global:Boolean(state.settings.createDesktopShortcuts),groups:state.settings.groupDesktopShortcuts||{}},null,2));
+      process.exit(0);
+    }
+    if(scope==='global'){
+      if(mode!=='on' && mode!=='off')throw new Error('Use on or off for global shortcuts.');
+      const next=await manager.saveSettings({createDesktopShortcuts:mode==='on'});
+      console.log(JSON.stringify({global:Boolean(next.settings.createDesktopShortcuts),groups:next.settings.groupDesktopShortcuts||{}},null,2));
+      process.exit(0);
+    }
+    if(!['drum','synth','fx'].includes(scope))throw new Error('Choose global, drum, synth, or fx.');
+    if(!['on','off','default'].includes(mode))throw new Error('Use on, off, or default for group shortcuts.');
+    const nextGroups={...(state.settings.groupDesktopShortcuts||{})};
+    if(mode==='default')delete nextGroups[scope];
+    if(mode!=='default')nextGroups[scope]=mode==='on';
+    const next=await manager.saveSettings({groupDesktopShortcuts:nextGroups});
+    console.log(JSON.stringify({global:Boolean(next.settings.createDesktopShortcuts),groups:next.settings.groupDesktopShortcuts||{}},null,2));
     process.exit(0);
   }
   if(command==='log'){
@@ -94,9 +117,12 @@ try{
       if(!plugin)throw new Error('Unknown plugin. Run list to see plugin IDs.');
       const requestedFormats=values.format.split(',').map(s=>s.trim()).filter(Boolean);
       await manager.install({id:plugin.id,tag:values.version||plugin.releases[0]?.tag,formats:requestedFormats,overwrite:Boolean(values.overwrite)});
-    }else if(command==='install-all')await manager.installAll({overwrite:Boolean(values.overwrite)});
-    else if(command==='update-all')await manager.updateAll({overwrite:Boolean(values.overwrite)});
-    else if(command==='move'){
+    }else if(command==='install-all'||command==='update-all'){
+      const filterType=(values.type||'').toLowerCase();
+      const opts={overwrite:Boolean(values.overwrite),...(filterType?{type:filterType}:{})};
+      if(command==='install-all')await manager.installAll(opts);
+      if(command==='update-all')await manager.updateAll(opts);
+    }else if(command==='move'){
       const plugin=findPlugin(state.plugins,id);
       if(!plugin)throw new Error('Unknown plugin. Run list to see plugin IDs.');
       const requestedFormats=values.format.split(',').map(s=>s.trim()).filter(Boolean);

@@ -1,8 +1,8 @@
-import {mkdtemp,mkdir,readdir,readFile,rm,appendFile,stat,writeFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,readdir,readFile,rm,appendFile,lstat,stat,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import semver from 'semver';
 import {readJSON,writeJSON} from './storage.mjs';
-import {FORMATS,platformFormats,validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
+import {FORMATS,PLUGIN_TYPES,platformFormats,validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
 import {downloadAsset} from './download.mjs';
 import {bundleSizeBytes,standardPathOptions,defaultPaths} from './installer.mjs';
 import {findAppUpdate,downloadAppUpdate,applyAppUpdate} from './updater.mjs';
@@ -21,6 +21,7 @@ async function mapWithConcurrency(items, limit, worker) {
 
 export class ManagerService {
   #githubToken = '';
+  #activeAbort = null;
   constructor({dataDir,client,installer,platform=process.platform,arch=process.arch,appVersion,bundledCatalog,screenshotBaseUrl=null,tokenCipher=null,desktopShortcuts=null,onProgress=()=>{}}) {
     Object.assign(this,{dataDir,client,installer,platform,arch,appVersion,screenshotBaseUrl,tokenCipher,desktopShortcuts,onProgress});
     this.catalog=validateCatalog(bundledCatalog);this.bundledById=new Map(this.catalog.map(item=>[item.id,item]));this.releases=new Map();this.screenshots=new Map();this.settings=null;this.loaded=false;this.busy=false;
@@ -47,15 +48,18 @@ export class ManagerService {
   }
   async #persistSettings(settings,token){
     const hasPluginFormats=Object.keys(settings.pluginFormats || {}).length>0;
+    const hasGroupDesktopShortcuts=Object.keys(settings.groupDesktopShortcuts || {}).length>0;
     const hasPluginDesktopShortcuts=Object.keys(settings.pluginDesktopShortcuts || {}).length>0;
     const diskSettings={
       includePrereleases:settings.includePrereleases,
       autoCheckAppUpdates:settings.autoCheckAppUpdates,
+      showNotesAfterUpdate:settings.showNotesAfterUpdate ?? true,
       paths:settings.paths,
       backupFolder:settings.backupFolder,
       preferredFormats:settings.preferredFormats,
       ...(hasPluginFormats ? {pluginFormats:settings.pluginFormats} : {}),
       createDesktopShortcuts:Boolean(settings.createDesktopShortcuts),
+      ...(hasGroupDesktopShortcuts ? {groupDesktopShortcuts:settings.groupDesktopShortcuts} : {}),
       ...(hasPluginDesktopShortcuts ? {pluginDesktopShortcuts:settings.pluginDesktopShortcuts} : {}),
     };
     if(token){
@@ -74,15 +78,18 @@ export class ManagerService {
     if(supported.includes('VST3'))return ['VST3'];
     return supported.slice(0, 1);
   }
-  #wantsDesktopShortcut(pluginId, settings){
-    const override=settings?.pluginDesktopShortcuts?.[pluginId];
+  #wantsDesktopShortcut(plugin, settings){
+    const override=settings?.pluginDesktopShortcuts?.[plugin.id];
     if(typeof override==='boolean')return override;
+    const pluginType=plugin.type || (plugin.category==='Instrument' ? 'synth' : 'fx');
+    const groupOverride=settings?.groupDesktopShortcuts?.[pluginType];
+    if(typeof groupOverride==='boolean')return groupOverride;
     return Boolean(settings?.createDesktopShortcuts);
   }
   async #syncDesktopShortcut(plugin, installed, {removeIfDisabled=true}={}){
-    if(this.platform!=='win32' || !this.desktopShortcuts)return;
+    if((this.platform!=='win32' && this.platform!=='linux') || !this.desktopShortcuts)return;
     const standalone=installed.find(item=>item.format==='Standalone');
-    const wants=this.#wantsDesktopShortcut(plugin.id, this.settings);
+    const wants=this.#wantsDesktopShortcut(plugin, this.settings);
     if(standalone && wants){
       await this.desktopShortcuts.ensure({plugin, targetPath:standalone.path})
         .catch(error=>this.log(`${plugin.id}: desktop shortcut skipped (${error.message})`).catch(()=>{}));
@@ -117,6 +124,14 @@ export class ManagerService {
       this.#githubToken=resolvedToken;
       if(this.client.setToken) this.client.setToken(resolvedToken);
       const defaultFormats=this.platform==='darwin'?['VST3','AU']:['VST3'];
+      const savedGroupShortcuts={};
+      if(saved.groupDesktopShortcuts && typeof saved.groupDesktopShortcuts==='object' && !Array.isArray(saved.groupDesktopShortcuts)){
+        Object.keys(saved.groupDesktopShortcuts).forEach(groupType=>{
+          if(PLUGIN_TYPES.includes(groupType) && typeof saved.groupDesktopShortcuts[groupType]==='boolean'){
+            savedGroupShortcuts[groupType]=saved.groupDesktopShortcuts[groupType];
+          }
+        });
+      }
       const savedShortcuts={};
       if(saved.pluginDesktopShortcuts && typeof saved.pluginDesktopShortcuts==='object' && !Array.isArray(saved.pluginDesktopShortcuts)){
         Object.keys(saved.pluginDesktopShortcuts).forEach(pluginId=>{
@@ -126,11 +141,13 @@ export class ManagerService {
       this.settings={
         includePrereleases:saved.includePrereleases ?? false,
         autoCheckAppUpdates:saved.autoCheckAppUpdates ?? true,
+        showNotesAfterUpdate:saved.showNotesAfterUpdate ?? true,
         paths:{...this.installer.paths},
         backupFolder:resolvedBackup,
         preferredFormats:Array.isArray(saved.preferredFormats) ? saved.preferredFormats : defaultFormats,
         pluginFormats:this.#normalizePluginFormats(saved.pluginFormats),
         createDesktopShortcuts:saved.createDesktopShortcuts ?? false,
+        groupDesktopShortcuts:savedGroupShortcuts,
         pluginDesktopShortcuts:savedShortcuts,
         hasGithubToken:Boolean(resolvedToken),
       };
@@ -295,6 +312,7 @@ export class ManagerService {
     if(!patch || typeof patch!=='object' || Array.isArray(patch))throw new Error('Invalid settings.');
     if(patch.includePrereleases!==undefined && typeof patch.includePrereleases!=='boolean')throw new Error('Prerelease setting must be boolean.');
     if(patch.autoCheckAppUpdates!==undefined && typeof patch.autoCheckAppUpdates!=='boolean')throw new Error('Auto check app updates setting must be boolean.');
+    if(patch.showNotesAfterUpdate!==undefined && typeof patch.showNotesAfterUpdate!=='boolean')throw new Error('Show release notes after updates setting must be boolean.');
     if(patch.backupFolder!==undefined && (typeof patch.backupFolder!=='string'||patch.backupFolder.includes('\0')||(patch.backupFolder.trim() && !path.isAbsolute(patch.backupFolder.trim()))))throw new Error('Choose an absolute backup folder.');
     if(patch.githubToken!==undefined && typeof patch.githubToken!=='string')throw new Error('GitHub token must be a string.');
     if(patch.preferredFormats!==undefined){
@@ -310,6 +328,14 @@ export class ManagerService {
       });
     }
     if(patch.createDesktopShortcuts!==undefined && typeof patch.createDesktopShortcuts!=='boolean')throw new Error('Desktop shortcuts setting must be boolean.');
+    if(patch.groupDesktopShortcuts!==undefined){
+      if(!patch.groupDesktopShortcuts || typeof patch.groupDesktopShortcuts!=='object' || Array.isArray(patch.groupDesktopShortcuts))throw new Error('Invalid per-group desktop shortcuts.');
+      Object.keys(patch.groupDesktopShortcuts).forEach(groupType=>{
+        if(!PLUGIN_TYPES.includes(groupType))throw new Error('Invalid per-group desktop shortcuts.');
+        const value=patch.groupDesktopShortcuts[groupType];
+        if(value!==null && typeof value!=='boolean')throw new Error('Invalid per-group desktop shortcuts.');
+      });
+    }
     if(patch.pluginDesktopShortcuts!==undefined){
       if(!patch.pluginDesktopShortcuts || typeof patch.pluginDesktopShortcuts!=='object' || Array.isArray(patch.pluginDesktopShortcuts))throw new Error('Invalid per-plugin desktop shortcuts.');
       Object.keys(patch.pluginDesktopShortcuts).forEach(pluginId=>{
@@ -336,6 +362,15 @@ export class ManagerService {
     const nextToken=patch.githubToken!==undefined?patch.githubToken.trim():this.#githubToken;
     const normalizedPatchFormats=this.#normalizePluginFormats(patch.pluginFormats);
     const nextPluginFormats=patch.pluginFormats!==undefined ? normalizedPatchFormats : this.settings.pluginFormats;
+    const cleanedGroupShortcuts={};
+    if(patch.groupDesktopShortcuts && typeof patch.groupDesktopShortcuts==='object' && !Array.isArray(patch.groupDesktopShortcuts)){
+      Object.keys(patch.groupDesktopShortcuts).forEach(groupType=>{
+        if(PLUGIN_TYPES.includes(groupType) && typeof patch.groupDesktopShortcuts[groupType]==='boolean'){
+          cleanedGroupShortcuts[groupType]=patch.groupDesktopShortcuts[groupType];
+        }
+      });
+    }
+    const nextGroupShortcuts=patch.groupDesktopShortcuts!==undefined ? cleanedGroupShortcuts : this.settings.groupDesktopShortcuts;
     const cleanedPatchShortcuts={};
     if(patch.pluginDesktopShortcuts && typeof patch.pluginDesktopShortcuts==='object' && !Array.isArray(patch.pluginDesktopShortcuts)){
       Object.keys(patch.pluginDesktopShortcuts).forEach(pluginId=>{
@@ -347,11 +382,13 @@ export class ManagerService {
     const next={
       includePrereleases:patch.includePrereleases ?? this.settings.includePrereleases,
       autoCheckAppUpdates:patch.autoCheckAppUpdates ?? this.settings.autoCheckAppUpdates,
+      showNotesAfterUpdate:patch.showNotesAfterUpdate ?? this.settings.showNotesAfterUpdate ?? true,
       paths:{...this.settings.paths,...trimmedPaths},
       backupFolder:nextBackupFolder,
       preferredFormats:patch.preferredFormats ?? this.settings.preferredFormats,
       pluginFormats:nextPluginFormats,
       createDesktopShortcuts:patch.createDesktopShortcuts ?? this.settings.createDesktopShortcuts,
+      groupDesktopShortcuts:nextGroupShortcuts,
       pluginDesktopShortcuts:nextPluginShortcuts,
       hasGithubToken:Boolean(nextToken),
     };
@@ -371,24 +408,32 @@ export class ManagerService {
     this.#githubToken=nextToken;
     this.settings=next;
     const shortcutsSettingTouched=patch.createDesktopShortcuts!==undefined
+      || patch.groupDesktopShortcuts!==undefined
       || patch.pluginDesktopShortcuts!==undefined
       || patch.preferredFormats!==undefined
       || patch.pluginFormats!==undefined;
-    if(this.platform==='win32' && this.desktopShortcuts && shortcutsSettingTouched){
+    if((this.platform==='win32' || this.platform==='linux') && this.desktopShortcuts && shortcutsSettingTouched){
       await Promise.all(this.catalog.map(async plugin=>{
-        const prevActive=this.#wantsDesktopShortcut(plugin.id, previousSettings)
-          && this.#resolveDesiredFormats(plugin, previousSettings).includes('Standalone');
-        const nextActive=this.#wantsDesktopShortcut(plugin.id, next)
-          && this.#resolveDesiredFormats(plugin, next).includes('Standalone');
-        if(prevActive===nextActive)return;
         const detected=await this.installer.detect(plugin);
         const standalone=detected.find(item=>item.format==='Standalone');
-        if(nextActive && standalone){
+        const hasStandalone=Boolean(standalone);
+        const pluginType=plugin.type || (plugin.category==='Instrument' ? 'synth' : 'fx');
+        const prevActive=this.#wantsDesktopShortcut(plugin, previousSettings)
+          && (this.#resolveDesiredFormats(plugin, previousSettings).includes('Standalone') || hasStandalone);
+        const nextActive=this.#wantsDesktopShortcut(plugin, next)
+          && (this.#resolveDesiredFormats(plugin, next).includes('Standalone') || hasStandalone);
+        const explicitlyEnabled=patch.createDesktopShortcuts===true
+          || patch.groupDesktopShortcuts?.[pluginType]===true
+          || patch.pluginDesktopShortcuts?.[plugin.id]===true;
+        const explicitlyDisabled=patch.createDesktopShortcuts===false
+          || patch.groupDesktopShortcuts?.[pluginType]===false
+          || patch.pluginDesktopShortcuts?.[plugin.id]===false;
+        if(nextActive && standalone && (!prevActive || explicitlyEnabled)){
           await this.desktopShortcuts.ensure({plugin, targetPath:standalone.path})
             .catch(error=>this.log(`${plugin.id}: desktop shortcut skipped (${error.message})`).catch(()=>{}));
           return;
         }
-        if(prevActive && !nextActive){
+        if(!nextActive && (prevActive || (explicitlyDisabled && hasStandalone))){
           await this.desktopShortcuts.remove({plugin, targetPath:standalone?.path || null}).catch(()=>{});
         }
       }));
@@ -441,23 +486,77 @@ export class ManagerService {
     }
     await appendFile(file,`${new Date().toISOString()} ${message}\n`,{mode:0o600});
   }
+  cancelOperation(){
+    if(!this.#activeAbort)return false;
+    this.#activeAbort.abort();
+    return true;
+  }
+  async listBackups(){
+    await this.init();
+    const folder=this.settings.backupFolder || path.join(this.dataDir,'backups');
+    const dirEntries=await readdir(folder,{withFileTypes:true}).catch(()=>[]);
+    const items=await Promise.all(dirEntries.filter(entry=>!entry.isSymbolicLink()).map(async entry=>{
+      const fullPath=path.join(folder,entry.name);
+      const info=await lstat(fullPath).catch(()=>null);
+      if(!info || info.isSymbolicLink())return null;
+      const size=await bundleSizeBytes(fullPath);
+      return {name:entry.name,path:fullPath,size,modifiedAt:info.mtime.toISOString()};
+    }));
+    const entries=items.filter(Boolean).sort((a,b)=>Date.parse(b.modifiedAt)-Date.parse(a.modifiedAt));
+    const totalBytes=entries.reduce((sum,item)=>sum+item.size,0);
+    return {folder,totalBytes,entries};
+  }
+  async deleteBackup(name){
+    await this.init();
+    if(typeof name!=='string'||!name.trim()||name.includes('/')||name.includes('\\')||name.includes('..')||/[\x00-\x1f]/.test(name)){
+      throw new Error('Invalid backup name.');
+    }
+    const folder=path.resolve(this.settings.backupFolder || path.join(this.dataDir,'backups'));
+    const target=path.resolve(folder,name);
+    if(path.dirname(target)!==folder)throw new Error('Invalid backup path.');
+    const info=await lstat(target).catch(()=>null);
+    if(!info || info.isSymbolicLink())throw new Error('Backup not found.');
+    await rm(target,{recursive:true,force:true});
+    return this.listBackups();
+  }
+  async resolveLaunchTarget(id){
+    await this.getState();
+    const plugin=this.catalog.find(p=>p.id===id);
+    if(!plugin)throw new Error('Unknown plugin.');
+    const detected=await this.installer.detect(plugin);
+    const standalone=detected.find(item=>item.format==='Standalone');
+    if(!standalone)throw new Error(`${plugin.name} Standalone is not installed.`);
+    const info=await lstat(standalone.path).catch(()=>null);
+    if(!info || info.isSymbolicLink())throw new Error(`${plugin.name} Standalone could not be found on disk.`);
+    return {plugin,path:standalone.path};
+  }
   progress(id,phase,message,percent){this.onProgress({id,phase,message,...(percent===undefined?{}:{percent})});}
   async operate(id,action){
     if(this.busy)throw new Error('Another plugin operation is running. Wait for it to finish.');
     this.busy=true;
-    try{await action();this.progress(id,'complete','Complete',100);await this.log(`${id}: complete`).catch(()=>{});}
+    const controller=new AbortController();
+    this.#activeAbort=controller;
+    try{await action(controller.signal);this.progress(id,'complete','Complete',100);await this.log(`${id}: complete`).catch(()=>{});}
     catch(error){
-      const message=['EACCES','EPERM','EBUSY'].includes(error.code)?'Cannot change the plugin files. Close your DAW and choose a writable folder in Settings, then try again.':error.message;
-      this.progress(id,'error',message);await this.log(`${id}: ${message}`).catch(()=>{});throw new Error(message,{cause:error});
-    }finally{this.busy=false;}
+      const cancelled=controller.signal.aborted || error?.name==='AbortError' || error?.code==='ABORT_ERR';
+      const locked=['EACCES','EPERM','EBUSY'].includes(error?.code);
+      const failureMessage=locked
+        ? 'Cannot change the plugin files. Close your DAW and choose a writable folder in Settings, then try again.'
+        : error.message;
+      const message=cancelled ? 'Operation cancelled.' : failureMessage;
+      this.progress(id,cancelled?'cancelled':'error',message);
+      await this.log(`${id}: ${message}`).catch(()=>{});
+      throw new Error(message,{cause:error});
+    }finally{this.#activeAbort=null;this.busy=false;}
     return this.getState();
   }
-  async #installReleaseGroups({ plugin, release, groups, overwrite, progressId, phase, statusText, basePercent = 0, spanPercent = 100 }) {
+  async #installReleaseGroups({ plugin, release, groups, overwrite, progressId, phase, statusText, basePercent = 0, spanPercent = 100, signal = null }) {
     const tempRoot = path.join(this.dataDir, 'downloads');
     await mkdir(tempRoot, { recursive: true });
     const temporary = await mkdtemp(path.join(tempRoot, 'install-'));
     try {
       for (const [index, { asset, formats }] of [...groups.values()].entries()) {
+        if (signal?.aborted) throw Object.assign(new Error('Operation cancelled.'), { name: 'AbortError', code: 'ABORT_ERR' });
         const extMatch = asset.name.match(/\.(?:tar\.gz|tgz|zip)$/i);
         const archiveSuffix = extMatch ? extMatch[0].toLowerCase() : '.zip';
         const archivePath = path.join(temporary, `${index}${archiveSuffix}`);
@@ -467,8 +566,10 @@ export class ManagerService {
           repo: plugin.repo,
           destination: archivePath,
           appVersion: this.appVersion,
+          signal,
           onProgress: percent => this.progress(progressId, 'downloading', statusText.downloading, Math.round(basePercent + (percent * spanPercent) / 100)),
         });
+        if (signal?.aborted) throw Object.assign(new Error('Operation cancelled.'), { name: 'AbortError', code: 'ABORT_ERR' });
         this.progress(progressId, 'installing', statusText.installing, Math.min(99, Math.round(basePercent + spanPercent * 0.9)));
         const detected=await this.installer.install({
           plugin,
@@ -503,7 +604,7 @@ export class ManagerService {
     const release=releases.find(r=>r.tag===request.tag);
     if(!release)throw new Error('This release is unavailable. Refresh the library and choose a version.');
     const groups=this.#groupReleaseAssets(release, request.formats);
-    return this.operate(plugin.id,async()=>{
+    return this.operate(plugin.id,async signal=>{
       await this.#installReleaseGroups({
         plugin,
         release,
@@ -512,6 +613,7 @@ export class ManagerService {
         progressId: plugin.id,
         phase: 'installing',
         statusText: { downloading: 'Downloading from GitHub', installing: 'Verifying and installing' },
+        signal,
       });
     });
   }
@@ -557,15 +659,21 @@ export class ManagerService {
     return this.operate(plugin.id,async()=>{
       this.progress(plugin.id,'removing','Removing files');
       await this.installer.uninstall({plugin,formats:request.formats,unmanaged:Boolean(request.unmanaged)});
-      if(this.platform==='win32' && this.desktopShortcuts && request.formats.includes('Standalone')){
+      if((this.platform==='win32' || this.platform==='linux') && this.desktopShortcuts && request.formats.includes('Standalone')){
         await this.desktopShortcuts.remove({plugin}).catch(()=>{});
       }
     });
   }
   async installAll(options = {}){
     await this.getState();
-    const plugins = this.catalog;
-    return this.operate('all', async () => {
+    const filterType = options.type && PLUGIN_TYPES.includes(options.type) ? options.type : null;
+    const plugins = this.catalog.filter(plugin => {
+      if (!filterType) return true;
+      const pluginType = plugin.type || (plugin.category === 'Instrument' ? 'synth' : 'fx');
+      return pluginType === filterType;
+    });
+    const groupTitle = filterType ? { drum: 'Drum', synth: 'Synth', fx: 'FX' }[filterType] : 'all';
+    return this.operate('all', async signal => {
       const candidates = [];
       for (const plugin of plugins) {
         const installed = await this.installer.detect(plugin);
@@ -586,9 +694,10 @@ export class ManagerService {
         if (!formats.length) continue;
         candidates.push({ plugin, installed, release, formats });
       }
-      this.progress('all', 'installing', 'Installing all plugins', 0);
+      this.progress('all', 'installing', `Installing ${groupTitle} plugins`, 0);
       const failures = [];
       for (const [index, { plugin, installed, release, formats }] of candidates.entries()) {
+        if (signal?.aborted) throw Object.assign(new Error('Operation cancelled.'), { name: 'AbortError', code: 'ABORT_ERR' });
         const basePercent = Math.round((index / candidates.length) * 100);
         const spanPercent = 100 / candidates.length;
         try {
@@ -606,9 +715,11 @@ export class ManagerService {
             },
             basePercent,
             spanPercent,
+            signal,
           });
           this.progress(plugin.id, 'installing', `Installed ${plugin.name} (${index + 1} of ${candidates.length})`, Math.round(((index + 1) / candidates.length) * 100));
         } catch (error) {
+          if (signal?.aborted || error?.name === 'AbortError' || error?.code === 'ABORT_ERR') throw error;
           failures.push(`${plugin.name}: ${error.message}`);
           await this.log(`installAll (${plugin.id}): ${error.message}`).catch(() => {});
         }
@@ -621,8 +732,14 @@ export class ManagerService {
   }
   async updateAll(options = {}){
     await this.getState();
-    const plugins = this.catalog;
-    return this.operate('all', async () => {
+    const filterType = options.type && PLUGIN_TYPES.includes(options.type) ? options.type : null;
+    const plugins = this.catalog.filter(plugin => {
+      if (!filterType) return true;
+      const pluginType = plugin.type || (plugin.category === 'Instrument' ? 'synth' : 'fx');
+      return pluginType === filterType;
+    });
+    const groupTitle = filterType ? { drum: 'Drum', synth: 'Synth', fx: 'FX' }[filterType] : 'all';
+    return this.operate('all', async signal => {
       const candidates = [];
       for (const plugin of plugins) {
         const installed = await this.installer.detect(plugin);
@@ -639,9 +756,10 @@ export class ManagerService {
         }).map(item => item.format);
         if (formats.length) candidates.push({ plugin, release, formats });
       }
-      this.progress('all', 'updating', 'Updating all plugins', 0);
+      this.progress('all', 'updating', `Updating ${groupTitle} plugins`, 0);
       const failures = [];
       for (const [index, { plugin, release, formats }] of candidates.entries()) {
+        if (signal?.aborted) throw Object.assign(new Error('Operation cancelled.'), { name: 'AbortError', code: 'ABORT_ERR' });
         const basePercent = Math.round((index / candidates.length) * 100);
         const spanPercent = 100 / candidates.length;
         try {
@@ -659,9 +777,11 @@ export class ManagerService {
             },
             basePercent,
             spanPercent,
+            signal,
           });
           this.progress(plugin.id, 'updating', `Updated ${plugin.name} (${index + 1} of ${candidates.length})`, Math.round(((index + 1) / candidates.length) * 100));
         } catch (error) {
+          if (signal?.aborted || error?.name === 'AbortError' || error?.code === 'ABORT_ERR') throw error;
           failures.push(`${plugin.name}: ${error.message}`);
           await this.log(`updateAll (${plugin.id}): ${error.message}`).catch(() => {});
         }
@@ -674,7 +794,7 @@ export class ManagerService {
   }
   async manageAll(){
     await this.getState();
-    return this.operate('all', async () => {
+    return this.operate('all', async signal => {
       const detected = await Promise.all(this.catalog.map(async plugin => {
         const installed = await this.installer.detect(plugin);
         const allowed = platformFormats(this.platform);
@@ -694,6 +814,7 @@ export class ManagerService {
       const failures = [];
       await candidates.reduce(async (previous, { plugin, release, formats }, index) => {
         await previous;
+        if (signal?.aborted) throw Object.assign(new Error('Operation cancelled.'), { name: 'AbortError', code: 'ABORT_ERR' });
         const basePercent = Math.round((index / candidates.length) * 100);
         const spanPercent = 100 / candidates.length;
         try {
@@ -711,9 +832,11 @@ export class ManagerService {
             },
             basePercent,
             spanPercent,
+            signal,
           });
           this.progress(plugin.id, 'managing', `Managed ${plugin.name} (${index + 1} of ${candidates.length})`, Math.round(((index + 1) / candidates.length) * 100));
         } catch (error) {
+          if (signal?.aborted || error?.name === 'AbortError' || error?.code === 'ABORT_ERR') throw error;
           failures.push(`${plugin.name}: ${error.message}`);
           await this.log(`manageAll (${plugin.id}): ${error.message}`).catch(() => {});
         }
@@ -742,7 +865,7 @@ export class ManagerService {
               formats,
               unmanaged: Boolean(options.unmanaged ?? true),
             });
-            if (this.platform === 'win32' && this.desktopShortcuts && formats.includes('Standalone')) {
+            if ((this.platform === 'win32' || this.platform === 'linux') && this.desktopShortcuts && formats.includes('Standalone')) {
               await this.desktopShortcuts.remove({ plugin }).catch(() => {});
             }
           } catch (error) {

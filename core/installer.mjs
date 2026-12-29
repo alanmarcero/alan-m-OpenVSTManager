@@ -459,12 +459,13 @@ export class Installer {
     const receipts = await this.#loadReceipts().catch(() => ({ installs: {} }));
     let receiptsModified = false;
     const installed = [];
-    await platformFormats(this.platform).reduce(async (prevFormat, format) => {
+    const seen = new Set();
+    const supportedFormats = platformFormats(this.platform);
+    await supportedFormats.reduce(async (prevFormat, format) => {
       await prevFormat;
       const canonicalKey = `${plugin.id}:${format}`;
       const found = this.#findRecord(receipts, plugin, format);
       const record = found?.record;
-      const seen = new Set();
       if (record) {
         try {
           validateRecord(record, plugin, format, this.platform);
@@ -487,15 +488,46 @@ export class Installer {
       if (this.paths[format]) {
         const root = await fs.realpath(this.paths[format]).catch((error) => { if (error.code === 'ENOENT') return null; throw error; });
         if (root) {
-          await bundleNames(plugin, format, this.platform).reduce(async (prevName, name) => {
+          const allowedBundleNames = bundleNames(plugin, format, this.platform);
+          await allowedBundleNames.reduce(async (prevName, name) => {
             await prevName;
             const filename = path.join(root, name);
             if (!seen.has(filename) && await exists(filename)) {
               const detectedVersion = await detectBundleVersion(filename, format);
               installed.push({ format, version: detectedVersion, path: filename, managed: false });
+              seen.add(filename);
             }
           }, Promise.resolve());
         }
+      }
+    }, Promise.resolve());
+    // Also scan 1 subfolder deep for manually extracted archives (e.g., VST3/<ReleaseFolder>/Plugin.vst3).
+    const missingFormats = supportedFormats.filter((format) => this.paths[format] && !installed.some((item) => item.format === format));
+    const formatSubDirs = (await Promise.all(missingFormats.map(async (format) => {
+      const root = await fs.realpath(this.paths[format]).catch(() => null);
+      if (!root) return [];
+      const rootEntries = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
+      return rootEntries
+        .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink() && !entry.name.startsWith('.openvstmanager-') && !/\.(?:vst3|component|app|lv2|clap)$/i.test(entry.name))
+        .map((entry) => ({ format, subRoot: path.join(root, entry.name) }));
+    }))).flat();
+    await formatSubDirs.reduce(async (previous, { format, subRoot }) => {
+      await previous;
+      if (installed.some((item) => item.format === format)) return;
+      const allowedBundleNames = bundleNames(plugin, format, this.platform);
+      const matchedName = await allowedBundleNames.reduce(async (foundPromise, name) => {
+        const found = await foundPromise;
+        if (found) return found;
+        const candidate = path.join(subRoot, name);
+        if (seen.has(candidate)) return null;
+        const info = await exists(candidate);
+        if (!info || info.isSymbolicLink()) return null;
+        return candidate;
+      }, Promise.resolve(null));
+      if (matchedName) {
+        const detectedVersion = await detectBundleVersion(matchedName, format);
+        installed.push({ format, version: detectedVersion, path: matchedName, managed: false });
+        seen.add(matchedName);
       }
     }, Promise.resolve());
     if (receiptsModified) {
@@ -764,6 +796,7 @@ export class Installer {
       await this.#validateJournal(journal);
       await this.#writeState('transaction.json', journal);
       journalWritten = true;
+      const installedAt = new Date();
       for (const change of journal.changes) {
         if (change.backup) {
           if (!await ownsRecord(change.previous)) throw new Error('Installation ownership changed before replacement');
@@ -772,6 +805,8 @@ export class Installer {
         if (change.prepared) {
           if (await exists(change.next.path)) throw new Error(`An unmanaged plugin appeared at ${change.next.path}`);
           await fs.rename(change.prepared, change.next.path);
+          // Refresh mtime so DAWs that cache plugin timestamps reliably rescan newly unpacked builds.
+          await fs.utimes(change.next.path, installedAt, installedAt).catch(() => {});
         }
       }
       await this.#writeState('receipts.json', next);
@@ -806,8 +841,8 @@ export class Installer {
 const RESERVED_WIN_NAMES = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
 const INVALID_WIN_FILENAME = /[\\/:*?"<>|\x00-\x1f]/;
 
-export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut, iconCacheDir = null, buildShortcutIcon = null, platform = 'win32' }) {
-  if (platform !== 'win32') return null;
+export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut, iconCacheDir = null, buildShortcutIcon = null, linuxIconPath = null, platform = 'win32' }) {
+  if (platform !== 'win32' && platform !== 'linux') return null;
   if (typeof desktopDir !== 'string' || !desktopDir.trim() || !path.isAbsolute(desktopDir)) {
     throw new Error('Desktop directory must be an absolute path');
   }
@@ -816,6 +851,63 @@ export function createDesktopShortcuts({ desktopDir, writeShortcut, readShortcut
   }
   const resolvedDesktop = path.resolve(desktopDir.trim());
   const resolvedIconDir = iconCacheDir && path.resolve(iconCacheDir.trim());
+
+  if (platform === 'linux') {
+    const rawLinuxIcon = typeof linuxIconPath === 'string' ? linuxIconPath : '';
+    const linuxIconArg = rawLinuxIcon.trim();
+    const resolvedLinuxIcon = (linuxIconArg && path.resolve(linuxIconArg)) || 'audio-x-generic';
+    return {
+      async ensure({ plugin, targetPath }) {
+        if (typeof plugin?.name !== 'string') throw new Error('Invalid plugin name for desktop shortcut');
+        const rawName = plugin.name.trim();
+        if (!rawName || INVALID_WIN_FILENAME.test(rawName) || rawName.includes('..') || /[. ]$/.test(rawName)) {
+          throw new Error('Invalid plugin name for desktop shortcut');
+        }
+        if (typeof targetPath !== 'string' || !path.isAbsolute(targetPath) || targetPath.includes('\0') || /[\r\n"]/.test(targetPath)) {
+          throw new Error('Desktop shortcut target must be an absolute path');
+        }
+        const resolvedTarget = path.resolve(targetPath);
+        const shortcutPath = path.join(resolvedDesktop, `${rawName}.desktop`);
+        const desktopEntry = [
+          '[Desktop Entry]',
+          'Type=Application',
+          `Name=${rawName}`,
+          `Exec="${resolvedTarget}"`,
+          `Icon=${resolvedLinuxIcon}`,
+          'Terminal=false',
+          'Categories=AudioVideo;Audio;',
+          `X-OpenVSTManager-Plugin=${plugin.id}`,
+          '',
+        ].join('\n');
+        await fs.mkdir(resolvedDesktop, { recursive: true });
+        await fs.writeFile(shortcutPath, desktopEntry, { mode: 0o755 });
+        return shortcutPath;
+      },
+      async upgradeExisting() {
+        return false;
+      },
+      async remove({ plugin, targetPath = null }) {
+        if (typeof plugin?.name !== 'string') throw new Error('Invalid plugin name for desktop shortcut');
+        const rawName = plugin.name.trim();
+        if (!rawName || INVALID_WIN_FILENAME.test(rawName) || rawName.includes('..') || /[. ]$/.test(rawName)) {
+          throw new Error('Invalid plugin name for desktop shortcut');
+        }
+        const shortcutPath = path.join(resolvedDesktop, `${rawName}.desktop`);
+        const info = await exists(shortcutPath);
+        if (!info || info.isSymbolicLink() || !info.isFile()) return false;
+        const text = await fs.readFile(shortcutPath, 'utf8').catch(() => '');
+        const execMatch = text.match(/^Exec="?([^"\r\n]+)"?$/m);
+        const linkedTarget = execMatch?.[1] && path.resolve(execMatch[1]);
+        if (!linkedTarget) return false;
+        const expectedNames = bundleNames(plugin, 'Standalone', 'linux').map((name) => name.toLowerCase());
+        const matchesTarget = Boolean(targetPath) && sameFsPath(linkedTarget, path.resolve(targetPath), 'linux');
+        const matchesBundle = expectedNames.includes(path.basename(linkedTarget).toLowerCase());
+        if (!matchesTarget && !matchesBundle) return false;
+        await fs.rm(shortcutPath, { force: true });
+        return true;
+      },
+    };
+  }
 
   return {
     async ensure({ plugin, targetPath }) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import today from './fixtures/today-release-notes.json' with { type: 'json' };
-import { cleanReleaseNoteLines, hasReleaseNotesContent, releaseNoteTargets, summarizeReleaseNotes } from '../src/releaseNoteText.ts';
+import { cleanReleaseNoteLines, collectUpdatedReleaseNotes, formatUpdatesAsMarkdown, hasReleaseNotesContent, releaseNoteTargets, summarizeReleaseNotes } from '../src/releaseNoteText.ts';
 
 const expected = {
   openDucker: 'v2.7.1',
@@ -66,4 +66,39 @@ test('missing notes and raw HTML are handled without being treated as markup', (
   const hostile = 'Hello <script>alert(1)</script> <img src=x onerror=alert(1)>';
   assert.equal(cleanReleaseNoteLines(hostile).join('\n'), hostile);
   assert.equal(hasReleaseNotesContent(hostile), true);
+});
+
+test('collectUpdatedReleaseNotes gathers intermediate releases and formats Markdown', () => {
+  const before = [
+    {
+      id: 'openA',
+      name: 'OpenA',
+      installed: [{ format: 'VST3', version: 'v1.0.0' }],
+      releases: [
+        { tag: 'v1.2.0', notes: '- Added chorus mode' },
+        { tag: 'v1.1.0', notes: '- Improved filter drive' },
+        { tag: 'v1.0.0', notes: '- Initial release' },
+      ],
+    },
+    {
+      id: 'openB',
+      name: 'OpenB',
+      installed: [{ format: 'VST3', version: 'v2.0.0' }],
+      releases: [{ tag: 'v2.0.0', notes: '- Same version' }],
+    },
+  ];
+  const after = [
+    { ...before[0], installed: [{ format: 'VST3', version: 'v1.2.0' }] },
+    before[1],
+  ];
+  const updates = collectUpdatedReleaseNotes(before, after);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].fromVersion, '1.0.0');
+  assert.equal(updates[0].toVersion, '1.2.0');
+  assert.deepEqual(updates[0].releases.map(r => r.tag), ['v1.2.0', 'v1.1.0']);
+
+  const markdown = formatUpdatesAsMarkdown(updates);
+  assert.match(markdown, /^## OpenA \(1\.0\.0 → 1\.2\.0\)/);
+  assert.match(markdown, /### v1\.2\.0\n- Added chorus mode/);
+  assert.match(markdown, /### v1\.1\.0\n- Improved filter drive/);
 });

@@ -20,6 +20,8 @@ mac:
   target:
     - target: dmg
       arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
   identity: '-'
   hardenedRuntime: false
   gatekeeperAssess: false
@@ -37,8 +39,17 @@ nsis:
 linux:
   category: AudioVideo
   icon: assets/icon.png
+  maintainer: Alan Marcero <221119764+alanmarcero@users.noreply.github.com>
+  synopsis: Manage Alan Marcero audio plugins
+  desktop:
+    entry:
+      Name: OpenVST Manager
+      Comment: Browse, install, and update Alan Marcero audio plugins
+      Categories: AudioVideo;Audio;
   target:
     - target: AppImage
+      arch: [x64]
+    - target: deb
       arch: [x64]
     - target: tar.gz
       arch: [x64]

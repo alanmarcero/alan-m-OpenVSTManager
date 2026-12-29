@@ -21,6 +21,10 @@ contextBridge.exposeInMainWorld('manager',{
   getActivityLog:()=>ipcRenderer.invoke('manager:getActivityLog'),
   clearActivityLog:()=>ipcRenderer.invoke('manager:clearActivityLog'),
   clearCache:()=>ipcRenderer.invoke('manager:clearCache'),
+  cancelOperation:()=>ipcRenderer.invoke('manager:cancelOperation'),
+  listBackups:()=>ipcRenderer.invoke('manager:listBackups'),
+  deleteBackup:name=>ipcRenderer.invoke('manager:deleteBackup',name),
+  launchStandalone:id=>ipcRenderer.invoke('manager:launchStandalone',id),
   onProgress:callback=>{
     const listener=(_event,progress)=>callback(progress);
     ipcRenderer.on('manager:progress',listener);

@@ -800,3 +800,138 @@ test('manages Windows Desktop shortcuts globally and per plugin across install, 
   await assert.rejects(() => service.saveSettings({ createDesktopShortcuts: 'yes' }), /Desktop shortcuts setting must be boolean/);
   await assert.rejects(() => service.saveSettings({ pluginDesktopShortcuts: { openFX: 'yes' } }), /Invalid per-plugin desktop shortcuts/);
 });
+
+test('supports per-group Desktop shortcuts, group install/update, backup listing/deletion, standalone launch resolution, and cancellation', async t => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'openvst-service-v180-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const standaloneDir = path.resolve(dataDir, 'standalone');
+  await mkdir(standaloneDir, { recursive: true });
+  const { writeFile } = await import('node:fs/promises');
+  const synthExe = path.join(standaloneDir, 'openSynth.exe');
+  const drumExe = path.join(standaloneDir, 'openDrum.exe');
+  const fxExe = path.join(standaloneDir, 'openFX.exe');
+  await Promise.all([
+    writeFile(synthExe, 'mz-synth'),
+    writeFile(drumExe, 'mz-drum'),
+    writeFile(fxExe, 'mz-fx'),
+  ]);
+
+  const catalog = [
+    { id: 'openDrum', repo: 'openDrum', name: 'OpenDrum', description: 'Drum', category: 'Instrument', type: 'drum', bundleNames: { VST3: 'openDrum.vst3', Standalone: 'openDrum' } },
+    { id: 'openSynth', repo: 'openSynth', name: 'OpenSynth', description: 'Synth', category: 'Instrument', type: 'synth', bundleNames: { VST3: 'openSynth.vst3', Standalone: 'openSynth' } },
+    { id: 'openFX', repo: 'openFX', name: 'OpenFX', description: 'FX', category: 'Filter', type: 'fx', bundleNames: { VST3: 'openFX.vst3', Standalone: 'openFX' } },
+  ];
+  const installedById = {
+    openDrum: [{ format: 'Standalone', version: 'v1.0.0', path: drumExe, managed: true }],
+    openSynth: [{ format: 'Standalone', version: 'v1.0.0', path: synthExe, managed: true }],
+    openFX: [{ format: 'Standalone', version: 'v1.0.0', path: fxExe, managed: true }],
+  };
+  const shortcutOps = [];
+  const installOps = [];
+  const desktopShortcuts = {
+    ensure: async ({ plugin, targetPath }) => { shortcutOps.push({ op: 'ensure', id: plugin.id, targetPath }); },
+    remove: async ({ plugin }) => { shortcutOps.push({ op: 'remove', id: plugin.id }); },
+  };
+  const downloadGate = { notifyStarted: null };
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    if (downloadGate.notifyStarted) {
+      await new Promise((resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })), { once: true });
+        downloadGate.notifyStarted(resolve);
+      });
+    }
+    return new Response('zipdata');
+  });
+  const client = {
+    catalog: async () => ({ data: catalog, stale: false }),
+    releases: async repo => ({
+      data: [{
+        tag_name: 'v2.0.0',
+        published_at: '2026-12-29T00:00:00Z',
+        assets: [{
+          name: `${repo}-Windows.zip`,
+          browser_download_url: `https://github.com/alanmarcero/${repo}/releases/download/v2.0.0/${repo}-Windows.zip`,
+          size: 7,
+        }],
+      }],
+      stale: false,
+      fetchedAt: 12345,
+    }),
+  };
+  const installer = {
+    paths: { VST3: path.resolve(dataDir, 'vst3'), Standalone: standaloneDir },
+    setPaths(p) { this.paths = { ...this.paths, ...p }; },
+    detect: async plugin => installedById[plugin.id] ?? [],
+    install: async ({ plugin, tag, formats }) => {
+      installOps.push({ id: plugin.id, tag, formats });
+      const vst3Dir = path.join(dataDir, 'vst3');
+      installedById[plugin.id] = formats.map(format => {
+        const folder = format === 'Standalone' ? standaloneDir : vst3Dir;
+        const ext = format === 'Standalone' ? '.exe' : '.vst3';
+        return { format, version: tag, path: path.join(folder, `${plugin.id}${ext}`), managed: true };
+      });
+      return installedById[plugin.id];
+    },
+  };
+  const service = new ManagerService({
+    dataDir, client, installer, desktopShortcuts, platform: 'win32', arch: 'x64',
+    appVersion: '1.8.0', bundledCatalog: catalog,
+  });
+
+  await service.getState();
+
+  // Enable desktop shortcuts for synths ONLY (even when global Standalone is not selected)
+  await service.saveSettings({ groupDesktopShortcuts: { synth: true } });
+  assert.deepEqual(shortcutOps, [
+    { op: 'ensure', id: 'openSynth', targetPath: synthExe },
+  ]);
+
+  // Turn synth group shortcuts OFF -> removes only synth shortcut
+  shortcutOps.length = 0;
+  await service.saveSettings({ groupDesktopShortcuts: { synth: false } });
+  assert.deepEqual(shortcutOps, [
+    { op: 'remove', id: 'openSynth' },
+  ]);
+  await assert.rejects(() => service.saveSettings({ groupDesktopShortcuts: { bogus: true } }), /Invalid per-group desktop shortcuts/);
+
+  // Per-group updateAll updates only synths
+  await service.updateAll({ type: 'synth' });
+  assert.deepEqual(installOps, [
+    { id: 'openSynth', tag: 'v2.0.0', formats: ['Standalone'] },
+  ]);
+
+  // Per-group installAll installs only uninstalled drums
+  installOps.length = 0;
+  installedById.openDrum = [];
+  installedById.openFX = [];
+  await service.installAll({ type: 'drum' });
+  assert.deepEqual(installOps, [
+    { id: 'openDrum', tag: 'v2.0.0', formats: ['VST3'] },
+  ]);
+
+  // Launch target resolution verifies Standalone exists on disk
+  const target = await service.resolveLaunchTarget('openSynth');
+  assert.equal(target.path, synthExe);
+  await assert.rejects(() => service.resolveLaunchTarget('openFX'), /Standalone is not installed/);
+
+  // Backup listing & safe deletion
+  const backupRoot = path.join(dataDir, 'backups');
+  await mkdir(path.join(backupRoot, 'openSynth-v1.0.0'), { recursive: true });
+  await writeFile(path.join(backupRoot, 'openSynth-v1.0.0', 'openSynth.vst3'), 'backup-bytes');
+  const listed = await service.listBackups();
+  assert.equal(listed.entries.length, 1);
+  assert.equal(listed.entries[0].name, 'openSynth-v1.0.0');
+  assert.ok(listed.totalBytes >= 12);
+  await assert.rejects(() => service.deleteBackup('../escape'), /Invalid backup name/);
+  const afterDelete = await service.deleteBackup('openSynth-v1.0.0');
+  assert.equal(afterDelete.entries.length, 0);
+
+  // Cancelling an in-flight install aborts cleanly and unlocks the service
+  const startedGate = Promise.withResolvers();
+  downloadGate.notifyStarted = () => startedGate.resolve();
+  const pendingInstall = service.install({ id: 'openFX', tag: 'v2.0.0', formats: ['VST3'] });
+  await startedGate.promise;
+  assert.equal(service.cancelOperation(), true);
+  await assert.rejects(() => pendingInstall, /Operation cancelled/);
+  assert.equal(service.busy, false);
+});

@@ -60,14 +60,29 @@ export interface PathOption {
 export interface Settings {
   includePrereleases: boolean;
   autoCheckAppUpdates: boolean;
+  showNotesAfterUpdate?: boolean;
   paths: Partial<Record<PluginFormat, string>>;
   backupFolder: string;
   preferredFormats: PluginFormat[];
   pluginFormats?: Record<string, PluginFormat[]>;
   createDesktopShortcuts?: boolean;
+  groupDesktopShortcuts?: Partial<Record<PluginType, boolean>>;
   pluginDesktopShortcuts?: Record<string, boolean>;
   hasGithubToken?: boolean;
   githubToken?: string;
+}
+
+export interface BackupEntry {
+  name: string;
+  path: string;
+  size: number;
+  modifiedAt: string;
+}
+
+export interface BackupList {
+  folder: string;
+  totalBytes: number;
+  entries: BackupEntry[];
 }
 
 export interface AppUpdateInfo {
@@ -122,13 +137,17 @@ export interface ManagerAPI {
   getState(): Promise<ManagerState>;
   refresh(): Promise<ManagerState>;
   install(options: { id: string; tag: string; formats: PluginFormat[]; overwrite?: boolean }): Promise<ManagerState>;
-  installAll?(options?: { overwrite?: boolean; missingOnly?: boolean }): Promise<ManagerState>;
+  installAll?(options?: { overwrite?: boolean; missingOnly?: boolean; type?: PluginType }): Promise<ManagerState>;
   manageAll?(): Promise<ManagerState>;
   uninstall(options: { id: string; formats: PluginFormat[]; unmanaged?: boolean }): Promise<ManagerState>;
   uninstallAll?(options?: { unmanaged?: boolean }): Promise<ManagerState>;
-  updateAll?(options?: { overwrite?: boolean }): Promise<ManagerState>;
+  updateAll?(options?: { overwrite?: boolean; type?: PluginType }): Promise<ManagerState>;
   move?(options: { id: string; formats: PluginFormat[]; overwrite?: boolean }): Promise<ManagerState>;
   moveAll?(): Promise<ManagerState>;
+  cancelOperation?(): Promise<boolean>;
+  listBackups?(): Promise<BackupList>;
+  deleteBackup?(name: string): Promise<BackupList>;
+  launchStandalone?(id: string): Promise<{ launched: boolean; path: string }>;
   saveSettings(settings: Partial<Settings>): Promise<ManagerState>;
   chooseDirectory(format: PluginFormat): Promise<string | null>;
   chooseBackupDirectory?(): Promise<string | null>;

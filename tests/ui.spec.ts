@@ -25,11 +25,13 @@ const initialState: ManagerState = {
   settings: {
     includePrereleases: false,
     autoCheckAppUpdates: true,
+    showNotesAfterUpdate: true,
     paths: { VST3: '/tmp/openvst-test/VST3', AU: '/tmp/openvst-test/Components', Standalone: '/tmp/openvst-test/Applications' },
     backupFolder: '/tmp/openvst-test/backups',
     preferredFormats: ['VST3', 'AU'],
     pluginFormats: {},
     createDesktopShortcuts: false,
+    groupDesktopShortcuts: {},
     pluginDesktopShortcuts: {},
     hasGithubToken: false,
   },
@@ -65,6 +67,11 @@ const test = base.extend({
       const fixture: Window['__managerTest'] = { state, calls: [], failInstall: false };
       window.__managerTest = fixture;
       let logLines = ['2026-11-18T16:00:00Z openEDMFilter: complete'];
+      const backupStore = {
+        entries: [
+          { name: 'openEDMFilter-v0.9.0', path: '/tmp/openvst-test/backups/openEDMFilter-v0.9.0', size: 8_400_000, modifiedAt: '2026-12-28T10:00:00Z' },
+        ],
+      };
       Object.defineProperty(navigator, 'clipboard', {
         value: { writeText: async (text: string) => { (window as unknown as { __copied?: string }).__copied = text; } },
         configurable: true,
@@ -78,6 +85,27 @@ const test = base.extend({
         getActivityLog: async () => [...logLines],
         clearActivityLog: async () => { logLines = []; return []; },
         clearCache: async () => snapshot(),
+        cancelOperation: async () => true,
+        listBackups: async () => ({
+          folder: fixture.state.settings.backupFolder,
+          totalBytes: backupStore.entries.reduce((sum, item) => sum + item.size, 0),
+          entries: [...backupStore.entries],
+        }),
+        deleteBackup: async name => {
+          backupStore.entries = backupStore.entries.filter(item => item.name !== name);
+          return {
+            folder: fixture.state.settings.backupFolder,
+            totalBytes: backupStore.entries.reduce((sum, item) => sum + item.size, 0),
+            entries: [...backupStore.entries],
+          };
+        },
+        launchStandalone: async id => {
+          (window as unknown as { __launched?: string[] }).__launched = [
+            ...((window as unknown as { __launched?: string[] }).__launched ?? []),
+            id,
+          ];
+          return { launched: true, path: `/tmp/openvst-test/${id}` };
+        },
         chooseDirectory: async () => '/tmp/openvst-test/chosen',
         saveSettings: async patch => {
           const cleanedPluginFormats: Record<string, PluginFormat[]> = {};
@@ -85,6 +113,15 @@ const test = base.extend({
           Object.keys(rawPluginFormats).forEach(pluginId => {
             const list = rawPluginFormats[pluginId];
             if (Array.isArray(list) && list.length > 0) cleanedPluginFormats[pluginId] = list;
+          });
+          const cleanedGroupShortcuts: Partial<Record<PluginType, boolean>> = {};
+          const rawGroupShortcuts = patch.groupDesktopShortcuts !== undefined
+            ? patch.groupDesktopShortcuts
+            : (fixture.state.settings.groupDesktopShortcuts ?? {});
+          Object.keys(rawGroupShortcuts).forEach(groupKey => {
+            const key = groupKey as PluginType;
+            const value = rawGroupShortcuts[key];
+            if (typeof value === 'boolean') cleanedGroupShortcuts[key] = value;
           });
           const cleanedShortcuts: Record<string, boolean> = {};
           const rawShortcuts = patch.pluginDesktopShortcuts !== undefined
@@ -99,6 +136,7 @@ const test = base.extend({
             ...patch,
             paths: { ...fixture.state.settings.paths, ...patch.paths },
             pluginFormats: cleanedPluginFormats,
+            groupDesktopShortcuts: cleanedGroupShortcuts,
             pluginDesktopShortcuts: cleanedShortcuts,
           };
           return snapshot();
@@ -726,4 +764,86 @@ test('supports Windows Desktop shortcuts globally and per plugin, removes detail
   expect(optionColors.length).toBeGreaterThanOrEqual(4);
   expect(optionColors.every(item => item.colorScheme.includes('dark'))).toBe(true);
   expect(optionColors.every(item => ['rgb(18, 29, 49)', 'rgb(44, 40, 80)'].includes(item.optionBg))).toBe(true);
+});
+
+test('supports per-group Desktop shortcuts (Synth-only), group install, Standalone launch, multi-word search, post-update What’s New dialog, and backup browser', async ({ page }) => {
+  await page.evaluate(() => {
+    window.__managerTest.state.platform = 'win32';
+    window.__managerTest.state.arch = 'x64';
+    window.__managerTest.state.settings.preferredFormats = ['VST3'];
+    window.__managerTest.state.plugins.forEach(plugin => {
+      plugin.formats = ['VST3', 'Standalone'];
+    });
+    const r2 = window.__managerTest.state.plugins.find(plugin => plugin.id === 'OpenAM-R2')!;
+    r2.installed = [
+      { format: 'VST3', version: 'v1.0.0', path: 'C:\\VST3\\OpenAM-R2.vst3', managed: true },
+      { format: 'Standalone', version: 'v1.0.0', path: 'C:\\Standalone\\OpenAM-R2.exe', managed: true },
+    ];
+  });
+  await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+
+  // Toggle Synth-only desktop shortcuts directly from the Synth group header
+  const synthGroup = page.getByRole('region', { name: 'Synth plugins' });
+  const synthShortcut = synthGroup.getByLabel('Synth desktop shortcuts');
+  const drumShortcut = page.getByRole('region', { name: 'Drum plugins' }).getByLabel('Drum desktop shortcuts');
+  await expect(synthShortcut).not.toBeChecked();
+  await expect(drumShortcut).not.toBeChecked();
+
+  await synthShortcut.click();
+  await expect(synthShortcut).toBeChecked();
+  await expect(drumShortcut).not.toBeChecked();
+  expect(await page.evaluate(() => window.__managerTest.state.settings.groupDesktopShortcuts)).toEqual({ synth: true });
+
+  // OpenAM-R2 inherits Group scope and has Launch button for installed Standalone
+  const r2Card = page.locator('.plugin-row[data-plugin-id="OpenAM-R2"]');
+  await expect(r2Card.locator('.plugin-row-format-scope')).toContainText('Group');
+  await expect(r2Card.getByLabel('OpenAM-R2 desktop shortcut')).toBeChecked();
+  await r2Card.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).click();
+  await page.getByRole('button', { name: 'Launch OpenAM-R2', exact: true }).click();
+  expect(await page.evaluate(() => (window as unknown as { __launched?: string[] }).__launched)).toEqual(['OpenAM-R2']);
+
+  // Disabling one Synth shortcut makes Synth group checkbox indeterminate; clicking it restores all Synths
+  await r2Card.getByLabel('OpenAM-R2 desktop shortcut').click();
+  await expect(synthShortcut).toHaveJSProperty('indeterminate', true);
+  await synthShortcut.click();
+  await expect(synthShortcut).toBeChecked();
+  await expect(synthShortcut).toHaveJSProperty('indeterminate', false);
+
+  // Per-group bulk Install installs only Drum plugins (5 total)
+  await page.getByRole('button', { name: 'Install Drum plugins', exact: true }).click();
+  const drumCalls = await page.evaluate(() => window.__managerTest.calls.filter(c => c.kind === 'install').map(c => c.id));
+  expect(drumCalls).toHaveLength(5);
+
+  // Multi-word smart search matches non-adjacent tokens across name and description
+  const search = page.getByRole('textbox', { name: 'Search plugins' });
+  await search.fill('virus firmware');
+  await expect(page.locator('.plugin-row')).toHaveCount(2);
+  await search.press('Escape');
+
+  // Updating openEDMFilter reveals post-update What's New banner, dialog, and Markdown copy
+  await page.getByRole('button', { name: /^openEDMFilter\s+Filter/ }).click();
+  await page.getByRole('button', { name: 'Copy release notes for openEDMFilter 1.0.0' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __copied?: string }).__copied)).toContain('Adds analog drive curves');
+  await page.getByRole('button', { name: 'Update plugin', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Recent update notes' })).toBeVisible();
+  await page.getByRole('button', { name: 'What’s new', exact: true }).click();
+  const whatsNewDialog = page.getByRole('dialog', { name: 'What’s new in openEDMFilter' });
+  await expect(whatsNewDialog).toBeVisible();
+  await expect(whatsNewDialog).toContainText('0.9.0 → 1.0.0');
+  await expectSeparatedControls(page);
+  await whatsNewDialog.getByRole('button', { name: 'Copy as Markdown', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __copied?: string }).__copied)).toContain('## openEDMFilter (0.9.0 → 1.0.0)');
+  await whatsNewDialog.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(whatsNewDialog).toHaveCount(0);
+
+  // Settings displays group desktop shortcuts and backup browser with delete
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByLabel('Settings Synth desktop shortcuts')).toBeChecked();
+  await page.getByRole('button', { name: 'Show backups' }).click();
+  await expect(page.getByText('openEDMFilter-v0.9.0')).toBeVisible();
+  await expectSeparatedControls(page);
+  await page.getByRole('button', { name: 'Delete backup openEDMFilter-v0.9.0' }).click();
+  await expect(page.getByText('No backups stored yet.')).toBeVisible();
+  await page.setViewportSize({ width: 860, height: 620 });
+  await expectSeparatedControls(page);
 });

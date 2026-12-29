@@ -1,4 +1,5 @@
 import {app,BrowserWindow,ipcMain,dialog,shell,session,Menu,protocol,net,screen,safeStorage,nativeImage} from 'electron';
+import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {mkdir,readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
@@ -41,6 +42,7 @@ else {
     platform:process.platform,
     desktopDir:app.getPath('desktop'),
     iconCacheDir:path.join(dataDir,'shortcut-icons'),
+    linuxIconPath:path.join(root,'assets','icon.png'),
     buildShortcutIcon:(pngBuffer,sizes)=>{
       const source=nativeImage.createFromBuffer(pngBuffer);
       if(source.isEmpty())throw new Error('Could not decode plugin icon');
@@ -101,6 +103,20 @@ else {
     getActivityLog:()=>manager.getActivityLog(),
     clearActivityLog:()=>manager.clearActivityLog(),
     clearCache:()=>manager.clearCache(),
+    cancelOperation:()=>manager.cancelOperation(),
+    listBackups:()=>manager.listBackups(),
+    deleteBackup:name=>manager.deleteBackup(name),
+    launchStandalone:async id=>{
+      const target=await manager.resolveLaunchTarget(id);
+      if(process.platform==='linux'){
+        const child=spawn(target.path,[],{detached:true,stdio:'ignore'});
+        child.unref();
+        return {launched:true,path:target.path};
+      }
+      const openError=await shell.openPath(target.path);
+      if(openError)throw new Error(openError);
+      return {launched:true,path:target.path};
+    },
     openDataFolder:async()=>{
       await mkdir(dataDir,{recursive:true});
       const openError=await shell.openPath(dataDir);
@@ -138,7 +154,11 @@ else {
       const allowedInstalls=state.plugins.flatMap(p=>p.installed.map(i=>path.resolve(i.path)));
       const normalizeCmp=p=>process.platform==='win32'?p.toLowerCase():p;
       const targetCmp=normalizeCmp(resolved);
-      const isAllowed=allowedRoots.some(r=>normalizeCmp(r)===targetCmp)
+      const backupRootPath=state.settings.backupFolder && path.resolve(state.settings.backupFolder);
+      const backupRootCmp=backupRootPath && normalizeCmp(backupRootPath);
+      const isBackupChild=Boolean(backupRootCmp && normalizeCmp(path.dirname(resolved))===backupRootCmp);
+      const isAllowed=isBackupChild
+        || allowedRoots.some(r=>normalizeCmp(r)===targetCmp)
         || allowedInstalls.some(p=>normalizeCmp(p)===targetCmp||normalizeCmp(path.dirname(p))===targetCmp);
       if(!isAllowed)throw new Error('Only configured plugin, backup, or data folders can be opened.');
       const info=await stat(resolved).catch(()=>null);

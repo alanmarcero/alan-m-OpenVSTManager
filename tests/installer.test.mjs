@@ -673,3 +673,61 @@ test('createDesktopShortcuts writes Windows .lnk shortcuts and only removes matc
   await assert.rejects(() => shortcuts.ensure({ plugin: { ...plugin, name: '../escape' }, targetPath: exePath }));
   await assert.rejects(() => shortcuts.ensure({ plugin: namedPlugin, targetPath: path.join(root, 'Test.vst3') }));
 });
+
+test('detects unmanaged plugins nested one subfolder deep and refreshes mtime on install', async (t) => {
+  const f = await fixture(t, { platform: 'win32' });
+  const nestedResources = path.join(f.paths.VST3, 'ExtractedArchive', 'Test.vst3', 'Contents', 'Resources');
+  await mkdir(nestedResources, { recursive: true });
+  await writeFile(path.join(nestedResources, 'moduleinfo.json'), JSON.stringify({ Name: 'Test', Version: '1.6.0' }));
+
+  const detected = await f.installer.detect(plugin);
+  assert.equal(detected.length, 1);
+  assert.equal(detected[0].managed, false);
+  assert.equal(detected[0].version, 'v1.6.0');
+  assert.equal(detected[0].path, path.join(f.paths.VST3, 'ExtractedArchive', 'Test.vst3'));
+
+  const beforeInstall = Date.now() - 2000;
+  const installed = await f.installer.install({
+    plugin,
+    tag: 'v1.7.0',
+    formats: ['VST3'],
+    ...await f.archive('v1.7.0', [['package/Test.vst3/Contents/x86_64-win/Test.vst3', 'fresh-binary']]),
+  });
+  const installedInfo = await stat(installed[0].path);
+  assert.ok(installedInfo.mtimeMs >= beforeInstall, 'expected fresh mtime after install');
+});
+
+test('createDesktopShortcuts writes Linux .desktop launchers and removes only matching targets', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'openvst-linux-shortcuts-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const desktopDir = path.join(root, 'Desktop');
+  const binPath = path.join(root, 'bin', 'Test');
+  const iconPath = path.join(root, 'icon.png');
+  const shortcuts = createDesktopShortcuts({
+    platform: 'linux',
+    desktopDir,
+    linuxIconPath: iconPath,
+  });
+  const namedPlugin = { ...plugin, name: 'Test Synth' };
+
+  const shortcutPath = await shortcuts.ensure({ plugin: namedPlugin, targetPath: binPath });
+  assert.equal(shortcutPath, path.join(desktopDir, 'Test Synth.desktop'));
+  const entryText = await readFile(shortcutPath, 'utf8');
+  assert.match(entryText, /^\[Desktop Entry\]/m);
+  assert.match(entryText, /^Name=Test Synth$/m);
+  assert.equal(entryText.includes(`Exec="${path.resolve(binPath)}"`), true);
+  assert.equal(entryText.includes(`Icon=${path.resolve(iconPath)}`), true);
+  assert.match(entryText, /^X-OpenVSTManager-Plugin=test-plugin$/m);
+
+  // Unrelated .desktop file sharing the name is never removed
+  await writeFile(shortcutPath, '[Desktop Entry]\nType=Application\nName=Test Synth\nExec="/usr/bin/unrelated"\n');
+  assert.equal(await shortcuts.remove({ plugin: namedPlugin, targetPath: binPath }), false);
+
+  // Matching plugin target is removed cleanly
+  await shortcuts.ensure({ plugin: namedPlugin, targetPath: binPath });
+  assert.equal(await shortcuts.remove({ plugin: namedPlugin, targetPath: binPath }), true);
+  await assert.rejects(() => stat(shortcutPath));
+
+  // macOS returns null
+  assert.equal(createDesktopShortcuts({ platform: 'darwin', desktopDir }), null);
+});

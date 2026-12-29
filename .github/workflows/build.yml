@@ -1,8 +1,15 @@
 name: Build and release
 on:
   push:
+    branches: [main]
     tags: ['v*']
+  pull_request:
   workflow_dispatch:
+    inputs:
+      package:
+        description: 'Run cross-platform packaging jobs (Windows, macOS arm64/x64, Linux)'
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -12,8 +19,8 @@ jobs:
   check:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -26,6 +33,7 @@ jobs:
       - run: npx playwright install chromium
       - run: npm run test:ui
   package:
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.package != false)
     needs: check
     strategy:
       fail-fast: false
@@ -33,16 +41,22 @@ jobs:
         include:
           - os: windows-latest
             target: win
+            script: dist:win
+          - os: macos-15
+            target: mac-arm64
+            script: dist:mac:arm64
           - os: macos-15-intel
-            target: mac
+            target: mac-x64
+            script: dist:mac:x64
           - os: ubuntu-24.04
             target: linux
+            script: dist:linux
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -54,22 +68,27 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm ci
       - run: npm test
-      - run: npm run dist:${{ matrix.target }}
+      - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify Debian package metadata (Linux)
+        if: runner.os == 'Linux'
+        run: dpkg-deb --info release/*.deb
       - name: Verify packaged desktop app
         if: runner.os != 'Linux'
         run: npm run test:package
       - name: Verify packaged desktop app (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:package
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: manager-${{ matrix.target }}
           path: |
             release/*.exe
             release/*.dmg
+            release/*.zip
             release/*.AppImage
+            release/*.deb
             release/*.tar.gz
           if-no-files-found: error
   release:
@@ -79,13 +98,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: manager-*
           path: artifacts
@@ -94,7 +113,7 @@ jobs:
         shell: bash
         run: |
           cd artifacts
-          ls *.exe *-arm64.dmg *-x64.dmg *.AppImage *.tar.gz
+          ls *.exe *-arm64.dmg *-arm64.zip *-x64.dmg *-x64.zip *.AppImage *.deb *.tar.gz
           sha256sum --binary -- * > SHA256SUMS.txt
       - name: Sign and verify checksums
         env:
@@ -109,5 +128,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" artifacts/* --clobber
           else
-            gh release create "$TAG" artifacts/* --title "$TAG" --notes "CI release bundle"
+            gh release create "$TAG" artifacts/* --title "$TAG" --generate-notes
           fi

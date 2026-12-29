@@ -21,3 +21,22 @@ test('refuses foreign redirects and incomplete or oversized downloads without le
  await assert.rejects(()=>downloadAsset({asset:{url,size:5},repo:'openMaster',destination,fetchImpl:async()=>new Response('helloo',{headers:{'content-length':'6'}})}),/does not match/i);
  await assert.rejects(()=>access(destination));
 });
+test('aborts downloads via AbortSignal without leaving partial files',async t=>{
+ const destination=await target(t);
+ const preAborted=new AbortController();
+ preAborted.abort();
+ await assert.rejects(()=>downloadAsset({asset:{url,size:5},repo:'openMaster',destination,signal:preAborted.signal,fetchImpl:async()=>new Response('hello')}),/cancelled/i);
+ await assert.rejects(()=>access(destination));
+
+ const midStream=new AbortController();
+ const stream=new ReadableStream({
+  start(controller){
+   controller.enqueue(new TextEncoder().encode('he'));
+   midStream.abort();
+   controller.enqueue(new TextEncoder().encode('llo'));
+   controller.close();
+  },
+ });
+ await assert.rejects(()=>downloadAsset({asset:{url,size:5},repo:'openMaster',destination,signal:midStream.signal,fetchImpl:async()=>new Response(stream,{headers:{'content-length':'5'}})}),/cancelled/i);
+ await assert.rejects(()=>access(destination));
+});
