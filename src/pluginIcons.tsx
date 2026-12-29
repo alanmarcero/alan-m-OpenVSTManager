@@ -158,7 +158,7 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
-  'winamp-classic-equalizer-vst': {
+  openclassiceq: {
     variant: 13,
     render: () => (
       <>
@@ -171,7 +171,7 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
-  'winamp-classic-visualizer-vst': {
+  openclassicvis: {
     variant: 14,
     render: () => (
       <>
@@ -544,7 +544,7 @@ const PLUGIN_ICONS: Record<string, IconShape> = {
       </>
     ),
   },
-  openvanguard: {
+  openvalkyrie: {
     variant: 0,
     render: () => (
       <>
@@ -629,8 +629,8 @@ const ALIAS_KEYS: Record<string, string> = {
   openamtx802: 'openam-tx802',
   openan1x: 'openam-an1x',
   openjx8p: 'openam-jx8p',
-  'alesis-qs61-emulator': 'openam-qs61',
-  'alesis-qs6.1': 'openam-qs61',
+  openamqs61: 'openam-qs61',
+  openam_qs61: 'openam-qs61',
   openamdm12: 'openam-dm12',
   openamvirusclassic: 'openam-virusclassic',
   openamvirusa: 'openam-virusa',

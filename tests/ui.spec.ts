@@ -498,8 +498,8 @@ test('manage all plugins adopts unmanaged supported plugins where a release is a
 
   await page.evaluate(() => {
     const plugins = window.__managerTest.state.plugins;
-    const vanguard = plugins.find(item => item.id === 'openVanguard')!;
-    vanguard.installed = [{ format: 'VST3', version: '1.0.0', path: '/tmp/openvst-test/openVanguard.vst3', managed: false }];
+    const valkyrie = plugins.find(item => item.id === 'openValkyrie')!;
+    valkyrie.installed = [{ format: 'VST3', version: '1.0.0', path: '/tmp/openvst-test/openValkyrie.vst3', managed: false }];
     const zeta = plugins.find(item => item.id === 'openZeta')!;
     zeta.installed = [{ format: 'VST3', version: null, path: '/tmp/openvst-test/openZeta.vst3', managed: false }];
     const nl1 = plugins.find(item => item.id === 'OpenAM-NL1')!;
@@ -527,7 +527,7 @@ test('manage all plugins adopts unmanaged supported plugins where a release is a
 
   const calls = await page.evaluate(() => window.__managerTest.calls.filter(call => call.kind === 'install'));
   expect(calls).toEqual([
-    { kind: 'install', id: 'openVanguard', tag: 'v1.0.0', formats: ['VST3'], overwrite: true },
+    { kind: 'install', id: 'openValkyrie', tag: 'v1.0.0', formats: ['VST3'], overwrite: true },
     { kind: 'install', id: 'openZeta', tag: 'v1.0.0', formats: ['VST3'], overwrite: true },
   ]);
 

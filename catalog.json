@@ -337,20 +337,20 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
-    "id": "openVanguard",
-    "repo": "openVanguard",
-    "name": "openVanguard",
+    "id": "openValkyrie",
+    "repo": "openValkyrie",
+    "name": "openValkyrie",
     "description": "Clean-room 32-voice, 3-oscillator trancegate synthesizer with 42 waveforms, Fatness/VCS stereo sub-oscillators, 27-mode ZDF resonant filter, integrated 16/32-step stereo audio trancegate, 5-mode arpeggiator, Analog Unison, drive/delay/reverb, native 'VGRD' .fxb/.fxp bank manager, and 128-patch Alan M Bank A.",
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
     "installSize": 9700294,
     "aliases": [
-      "OpenVanguard"
+      "OpenValkyrie"
     ],
     "bundleNames": {
-      "VST3": "openVanguard.vst3",
-      "AU": "openVanguard.component"
+      "VST3": "openValkyrie.vst3",
+      "AU": "openValkyrie.component"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "bundledFallback": true
@@ -707,18 +707,12 @@
     "cpuGrade": 6,
     "installSize": 11105574,
     "aliases": [
-      "alesis-qs61-emulator",
-      "Alesis-QS6.1"
+      "OpenAMQS61",
+      "OpenAM_QS61"
     ],
     "bundleNames": {
-      "VST3": [
-        "OpenAM-QS61.vst3",
-        "Alesis QS6.1.vst3"
-      ],
-      "AU": [
-        "OpenAM-QS61.component",
-        "Alesis QS6.1.component"
-      ]
+      "VST3": "OpenAM-QS61.vst3",
+      "AU": "OpenAM-QS61.component"
     },
     "screenshotPath": "docs/screenshots/preview.png",
     "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
@@ -760,33 +754,31 @@
     "screenshotPath": "docs/screenshots/preview.png"
   },
   {
-    "id": "winamp-classic-equalizer-vst",
-    "repo": "winamp-classic-equalizer-vst",
-    "name": "Winamp Classic Equalizer",
-    "description": "Ten-band equalizer plugin with 4Front EQ10 and Constant-Q modes.",
+    "id": "openClassicEQ",
+    "repo": "openClassicEQ",
+    "name": "openClassicEQ",
+    "description": "Classic 275 x 116 ten-band graphic equalizer plugin with 4Front-style EQ10 and Constant-Q modes.",
     "category": "Equalizer",
     "type": "fx",
     "cpuGrade": 2,
     "installSize": 6080108,
     "bundleNames": {
-      "VST3": "Winamp Classic Equalizer.vst3"
+      "VST3": "openClassicEQ.vst3"
     },
-    "screenshotPath": "docs/screenshots/preview.png",
-    "notice": "See the project README for provenance and usage terms."
+    "screenshotPath": "docs/screenshots/preview.png"
   },
   {
-    "id": "winamp-classic-visualizer-vst",
-    "repo": "winamp-classic-visualizer-vst",
-    "name": "Winamp Classic Visualizer",
-    "description": "Classic spectrum analyzer and oscilloscope display plugin.",
+    "id": "openClassicVis",
+    "repo": "openClassicVis",
+    "name": "openClassicVis",
+    "description": "Classic 76 x 16 spectrum analyzer and oscilloscope display plugin.",
     "category": "Analyzer",
     "type": "fx",
     "cpuGrade": 1,
     "installSize": 5932023,
     "bundleNames": {
-      "VST3": "Winamp Classic Visualizer.vst3"
+      "VST3": "openClassicVis.vst3"
     },
-    "screenshotPath": "docs/screenshots/preview.png",
-    "notice": "See the project README for provenance and usage terms."
+    "screenshotPath": "docs/screenshots/preview.png"
   }
 ]

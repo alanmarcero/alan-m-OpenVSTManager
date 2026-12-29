@@ -63,7 +63,7 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 | `OpenAM-NL3` | Lead 3 (hardware-calibrated across 256-patch banks, Dual & Analog Unison) | 8/10 | 9.0 MB | VST3, AU | [OpenAM-NL3](https://github.com/alanmarcero/OpenAM-NL3) |
 | `OpenAM-DM12` | DeepMind 12 (`Alan M Bank A`, `AA1 Classic Analog`, 640 preset slots, Analog Unison, LCD scope) | 9/10 | 9.0 MB | VST3, AU | [OpenAM-DM12](https://github.com/alanmarcero/OpenAM-DM12) |
 | `OpenAM-ATC1` | ATC-1 (4 filter cartridges, Analog Unison, `Alan M Bank A` + 512 factory patches) | 6/10 | 8.7 MB | VST3, AU | [OpenAM-ATC1](https://github.com/alanmarcero/OpenAM-ATC1) |
-| `openVanguard` | 3-oscillator stereo trancegate synth (42 waves, `Fatness`/`VCS`, 27-mode ZDF filter, `'VGRD'` `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | 7/10 | 9.3 MB | VST3, AU | [openVanguard](https://github.com/alanmarcero/openVanguard) |
+| `openValkyrie` | 3-oscillator stereo trancegate synth (42 waves, `Fatness`/`VCS`, 27-mode ZDF filter, `'VGRD'` `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | 7/10 | 9.3 MB | VST3, AU | [openValkyrie](https://github.com/alanmarcero/openValkyrie) |
 | `openZeta` | 6-oscillator FFT-bandlimited waveshaping synth (14 shapers, 48-saw `MULTI`, Dual 36 dB `Separation` ZDF filters, `.fxb`/`.fxp`, 128-patch `Alan M Bank A`, Analog Unison) | 6/10 | 9.8 MB | VST3, AU | [openZeta](https://github.com/alanmarcero/openZeta) |
 
 ### Hardware-level ROM emulators (18)
@@ -91,14 +91,12 @@ Public open-source emulators executing hardware firmware on emulated CPUs and DS
 | `OpenAM-VirusClassic` | Virus Classic Keyboard (SAB 80C535-N + DSP56362, Analog Unison; ROM bundled (OS 4.90 Build 061)) | 7/10 | 13.0 MB | VST3, AU | [OpenAM-VirusClassic](https://github.com/alanmarcero/OpenAM-VirusClassic) |
 | `OpenAM-VirusA` | Virus A Keyboard (SAB 80C535-N + DSP56303, Analog Unison; ROM bundled (OS 2.80 v280g)) | 7/10 | 12.8 MB | VST3, AU | [OpenAM-VirusA](https://github.com/alanmarcero/OpenAM-VirusA) |
 
-### Winamp Classic ports (2)
-
-See each repository README for provenance and usage terms.
+### Classic desktop ports (2)
 
 | Plugin | Category | Type | CPU | Install size | Formats | Releases |
 | --- | --- | --- | --- | --- | --- | --- |
-| `Winamp Classic Equalizer` | Equalizer | FX | 2/10 | 5.8 MB | VST3 | [winamp-classic-equalizer-vst](https://github.com/alanmarcero/winamp-classic-equalizer-vst) |
-| `Winamp Classic Visualizer` | Analyzer | FX | 1/10 | 5.7 MB | VST3 | [winamp-classic-visualizer-vst](https://github.com/alanmarcero/winamp-classic-visualizer-vst) |
+| `openClassicEQ` | Equalizer | FX | 2/10 | 5.8 MB | VST3 | [openClassicEQ](https://github.com/alanmarcero/openClassicEQ) |
+| `openClassicVis` | Analyzer | FX | 1/10 | 5.7 MB | VST3 | [openClassicVis](https://github.com/alanmarcero/openClassicVis) |
 
 ## Install the manager
 

@@ -105,13 +105,13 @@ test('findPlugin resolves by id, name, or alias case-insensitively', () => {
   { id: 'openBassSpace', repo: 'openBassSpace', name: 'openBassSpace', description: 'Width', category: 'Mastering', aliases: ['openMaster'], bundleNames: { VST3: 'openBassSpace.vst3' } },
   { id: 'openKicker', repo: 'openKicker-releases', name: 'openKicker', description: 'Kick', category: 'Instrument', aliases: ['openEDMKick'], bundleNames: { VST3: 'openKicker.vst3' } },
   { id: 'OpenAM-01', repo: 'OpenAM-01-releases', name: 'OpenAM-01', description: 'Synth', category: 'Instrument', aliases: ['OpenAM01'], bundleNames: { VST3: 'OpenAM-01.vst3' } },
-  { id: 'OpenAM-QS61', repo: 'OpenAM-QS61', name: 'OpenAM-QS61', description: 'Synth', category: 'Instrument', aliases: ['alesis-qs61-emulator', 'Alesis-QS6.1'], bundleNames: { VST3: ['OpenAM-QS61.vst3', 'Alesis QS6.1.vst3'] } },
+  { id: 'OpenAM-QS61', repo: 'OpenAM-QS61', name: 'OpenAM-QS61', description: 'Synth', category: 'Instrument', aliases: ['OpenAMQS61', 'OpenAM_QS61'], bundleNames: { VST3: 'OpenAM-QS61.vst3' } },
  ]);
  assert.equal(findPlugin(catalog, 'openBassSpace')?.id, 'openBassSpace');
  assert.equal(findPlugin(catalog, 'openmaster')?.id, 'openBassSpace');
  assert.equal(findPlugin(catalog, 'openedmkick')?.id, 'openKicker');
  assert.equal(findPlugin(catalog, 'openam01')?.id, 'OpenAM-01');
- assert.equal(findPlugin(catalog, 'alesis-qs61-emulator')?.id, 'OpenAM-QS61');
+ assert.equal(findPlugin(catalog, 'openamqs61')?.id, 'OpenAM-QS61');
  assert.equal(findPlugin(catalog, 'missing'), null);
  assert.equal(findPlugin(catalog, ''), null);
 });
