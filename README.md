@@ -73,7 +73,7 @@ Public open-source emulators executing hardware firmware on emulated CPUs and DS
 | Plugin | Hardware emulated | CPU | Install size | Formats | Repository |
 | --- | --- | --- | --- | --- | --- |
 | `OpenAM-NL3-HW` | Lead 3 (hardware-calibrated MC68331 + 6x DSP56362, Analog Unison) | 10/10 | 11.9 MB | VST3, AU | [OpenAM-NL3-HW](https://github.com/alanmarcero/OpenAM-NL3-HW) |
-| `OpenAM-NL1` | Lead 1 (MC68331 + 3x DSP56002, Analog Unison) | 9/10 | 11.1 MB | VST3, AU | [OpenAM-NL1](https://github.com/alanmarcero/OpenAM-NL1) |
+| `OpenAM-NL1` | Lead 1 (MC68331 + 3x DSP56002, Analog Unison) | 7/10 | 11.2 MB | VST3, AU | [OpenAM-NL1](https://github.com/alanmarcero/OpenAM-NL1) |
 | `OpenAM-ProphetVS` | Prophet VS (MC68000 + I-625 + CEM3379, Analog Unison) | 5/10 | 11.8 MB | VST3, AU | [OpenAM-ProphetVS](https://github.com/alanmarcero/OpenAM-ProphetVS) |
 | `OpenAM-PSS480` | PSS-480 / PSS-580 (65C02 + YM3420 + YM3419) | 4/10 | 10.6 MB | VST3, AU | [OpenAM-PSS480](https://github.com/alanmarcero/OpenAM-PSS480) |
 | `OpenAM-PSS680` | PSS-680 (65C02 + YM3420BF + YM3419B; standalone FM engine included) | 4/10 | 11.2 MB | VST3, AU | [OpenAM-PSS680](https://github.com/alanmarcero/OpenAM-PSS680) |

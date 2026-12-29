@@ -406,8 +406,8 @@
     "description": "Hardware-level 1995 Lead 1 24-voice virtual-analog synthesizer emulator running genuine v2.70 EPROM firmware on dual stacked MC68331 + 3x DSP56002 boards, with Analog Unison and 40 bundled Alan M Bank A startup programs.",
     "category": "Instrument",
     "type": "synth",
-    "cpuGrade": 9,
-    "installSize": 11655356,
+    "cpuGrade": 7,
+    "installSize": 11773628,
     "aliases": [
       "OpenAMNL1"
     ],
