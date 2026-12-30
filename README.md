@@ -59,7 +59,7 @@ These synthesizers include factory banks and need no external ROMs.
 | Plugin | Hardware reference | CPU | Install size | Formats | Releases |
 | --- | --- | --- | --- | --- | --- |
 | `OpenAM-01` | SH-01A (hardware-calibrated IR3109 4-pole ladder, BA662 VCA, fast ORIGINAL & audio-rate ADVANCED LFOs, 64-patch bank, Analog Unison) | 7/10 (15.2%) | 8.5 MB | VST3, AU, Standalone | [OpenAM-01](https://github.com/alanmarcero/OpenAM-01) |
-| `OpenAM-08` | JP-08 (64-patch bank, Analog Unison) | 9/10 (22.7%) | 8.5 MB | VST3, AU, Standalone | [OpenAM-08](https://github.com/alanmarcero/OpenAM-08) |
+| `OpenAM-08` | JP-08 (hardware-calibrated IR3109 4-pole ladder, BA662 feedback knee, bipolar/unipolar Cross-Mod, fast 6-wave LFO, 64-patch bank, Analog Unison) | 9/10 (22.7%) | 8.5 MB | VST3, AU, Standalone | [OpenAM-08](https://github.com/alanmarcero/OpenAM-08) |
 | `OpenAM-SP` | Slim Phatty (100-patch bank, Analog Unison) | 5/10 (6.4%) | 8.6 MB | VST3, AU, Standalone | [OpenAM-SP](https://github.com/alanmarcero/OpenAM-SP) |
 | `OpenAM-R2` | Prophet Rev2 / '08 (hardware-calibrated PA397 4-pole ladder, HF GBW Q, swept-cutoff substeps, waveshapers, Pin-6 hard sync, VCA thump & 8-voice tolerances, 128-patch bank, Analog Unison) | 8/10 (21.1%) | 7.7 MB | VST3, AU, Standalone | [OpenAM-R2](https://github.com/alanmarcero/OpenAM-R2) |
 | `OpenAM-NL3` | Lead 3 (hardware-calibrated across 256-patch banks, Dual & Analog Unison) | 7/10 (18.9%) | 8.1 MB | VST3, AU, Standalone | [OpenAM-NL3](https://github.com/alanmarcero/OpenAM-NL3) |

@@ -270,12 +270,12 @@
     "id": "OpenAM-08",
     "repo": "OpenAM-08",
     "name": "OpenAM-08",
-    "description": "24-voice dual-part JP-08 virtual-analog polysynth pre-loaded with Alan Marcero's JP-08 patch bank, Analog Unison Models, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
+    "description": "24-voice hardware-calibrated dual-part JP-08 virtual-analog polysynth pre-loaded with Alan Marcero's JP-08 patch bank, IR3109 4-pole ladder with BA662 feedback knee, bipolar/unipolar Cross-Mod, fast per-sample 6-wave LFO, Analog Unison Models, 16-step sequencer, JUNO-106 and CE-1 choruses, and .PRM backup loading.",
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 9,
     "cpuPercent": 22.72,
-    "installSize": 8868630,
+    "installSize": 8870678,
     "aliases": [
       "OpenAM08"
     ],
