@@ -8,7 +8,7 @@ import { crc32 } from 'node:zlib';
 import fs from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { Installer, createDesktopShortcuts, defaultPaths, inspectArchiveFormats, standardPathOptions } from '../core/installer.mjs';
+import { Installer, createDesktopShortcuts, defaultPaths, inspectArchiveFormats, inspectDirectoryFormats, standardPathOptions } from '../core/installer.mjs';
 
 const plugin = { id: 'test-plugin', bundleNames: { VST3: 'Test.vst3', AU: 'Test.component', Standalone: 'Test' } };
 
@@ -768,4 +768,23 @@ test('inspectArchiveFormats detects contained formats and embedded bundle versio
   });
   assert.deepEqual(installed.map((item) => item.format), ['VST3', 'Standalone']);
   assert.equal(installed[0].version, 'v2.1.0');
+
+  // Restoring directly from an unpacked backup directory preserves the backup and updates receipts
+  const backupDir = path.join(f.root, 'backup-v1.9.0');
+  const backupBinaryDir = path.join(backupDir, 'Test.vst3', 'Contents', 'x86_64-win');
+  await mkdir(backupBinaryDir, { recursive: true });
+  await writeFile(path.join(backupBinaryDir, 'Test.vst3'), 'restored-v190');
+  const dirInspected = await inspectDirectoryFormats(backupDir, plugin, 'win32');
+  assert.deepEqual(dirInspected.formats, ['VST3']);
+  const restored = await f.installer.install({
+    plugin,
+    tag: 'v1.9.0',
+    sourceDir: backupDir,
+    formats: dirInspected.formats,
+    overwrite: true,
+  });
+  const restoredVst3 = restored.find((item) => item.format === 'VST3');
+  assert.equal(restoredVst3.version, 'v1.9.0');
+  assert.equal(await readFile(path.join(f.paths.VST3, 'Test.vst3', 'Contents', 'x86_64-win', 'Test.vst3'), 'utf8'), 'restored-v190');
+  assert.equal(await readFile(path.join(backupBinaryDir, 'Test.vst3'), 'utf8'), 'restored-v190');
 });

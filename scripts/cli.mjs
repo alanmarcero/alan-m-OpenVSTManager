@@ -10,12 +10,13 @@ import {Installer} from '../core/installer.mjs';
 import {GitHubClient} from '../core/github.mjs';
 import {findPlugin} from '../core/releases.mjs';
 import {ManagerService} from '../core/service.mjs';
+import {readJSON,writeJSON} from '../core/storage.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {values,positionals}=parseArgs({allowPositionals:true,options:{format:{type:'string',default:'VST3'},type:{type:'string'},version:{type:'string'},'data-dir':{type:'string'},overwrite:{type:'boolean'},json:{type:'boolean'},help:{type:'boolean'}}});
 const [command='list',id,folder]=positionals;
 if(values.help){
-  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-file <plugin> <archive> [--overwrite]\ninstall-all [--type drum|synth|fx] [--overwrite]\nmanage-all\nupdate-all [--type drum|synth|fx] [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\ngroup-formats [drum|synth|fx] [VST3,AU,Standalone|default] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\nshortcuts [global|drum|synth|fx] [on|off|default] [--json]\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
+  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-file <plugin> <archive> [--overwrite]\ninstall-all [--type drum|synth|fx] [--overwrite]\nmanage-all\nupdate-all [--type drum|synth|fx] [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\ngroup-formats [drum|synth|fx] [VST3,AU,Standalone|default] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\nshortcuts [global|drum|synth|fx] [on|off|default] [--json]\nbackups [--json]\nrestore-backup <name>\nexport-setup <file>\nimport-setup <file>\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
   process.exit(0);
 }
 const config=process.platform==='darwin'?path.join(homedir(),'Library','Application Support'):process.platform==='win32'?(process.env.APPDATA||path.join(homedir(),'AppData','Roaming')):(process.env.XDG_CONFIG_HOME||path.join(homedir(),'.config'));
@@ -99,6 +100,36 @@ try{
     if(mode!=='default')nextGroups[scope]=mode==='on';
     const next=await manager.saveSettings({groupDesktopShortcuts:nextGroups});
     console.log(JSON.stringify({global:Boolean(next.settings.createDesktopShortcuts),groups:next.settings.groupDesktopShortcuts||{}},null,2));
+    process.exit(0);
+  }
+  if(command==='backups'){
+    const list=await manager.listBackups();
+    if(values.json)console.log(JSON.stringify(list,null,2));
+    if(!values.json)list.entries.forEach(entry=>{
+      const sizeMb=(entry.size/1048576).toFixed(1);
+      const sizeText=entry.size?`${sizeMb}MB`:'-';
+      console.log([entry.name,sizeText,entry.modifiedAt].join('\t'));
+    });
+    process.exit(0);
+  }
+  if(command==='restore-backup'){
+    if(!id)throw new Error('Provide a backup folder name.');
+    await manager.restoreBackup(id);
+    console.log(`Restored ${id}.`);
+    process.exit(0);
+  }
+  if(command==='export-setup'){
+    if(!id)throw new Error('Provide an output file path.');
+    const setup=await manager.exportSetup();
+    await writeJSON(path.resolve(id),setup);
+    console.log(`Exported setup (${setup.installed.length} installed plugins) to ${path.resolve(id)}.`);
+    process.exit(0);
+  }
+  if(command==='import-setup'){
+    if(!id)throw new Error('Provide a setup JSON file path.');
+    const raw=await readJSON(path.resolve(id),null);
+    const result=await manager.importSetup(raw);
+    console.log(JSON.stringify({totalInSetup:result.totalInSetup,missingIds:result.missingIds},null,2));
     process.exit(0);
   }
   if(command==='log'){

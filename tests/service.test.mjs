@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,rm,readFile,access,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {ManagerService} from '../core/service.mjs';
+import {ManagerService,isDirectoryWritable,matchBackupPlugin} from '../core/service.mjs';
 const plugin={id:'openMaster',repo:'openMaster',name:'Master',description:'Mastering plugin',category:'Mastering',bundleNames:{VST3:'openMaster.vst3'}};
 function createTestTokenCipher(available = true) {
   return {
@@ -971,4 +971,77 @@ test('supports per-group Desktop shortcuts, group install/update, backup listing
   assert.deepEqual(shortcutOps, [
     { op: 'ensure', id: 'openSynth', targetPath: synthExe },
   ]);
+
+  // matchBackupPlugin prefers longest ID prefix (e.g., OpenAM-NL3-HW over OpenAM-NL3)
+  const nlCatalog = [
+    { id: 'OpenAM-NL3', name: 'OpenAM-NL3' },
+    { id: 'OpenAM-NL3-HW', name: 'OpenAM-NL3-HW' },
+  ];
+  assert.equal(matchBackupPlugin(nlCatalog, 'OpenAM-NL3-HW-v1.0.0')?.plugin.id, 'OpenAM-NL3-HW');
+  assert.equal(matchBackupPlugin(nlCatalog, 'OpenAM-NL3-v1.0.0')?.plugin.id, 'OpenAM-NL3');
+
+  // Backup restore validates folder, restores bundles, and syncs desktop shortcuts
+  const restoreBackupDir = path.join(backupRoot, 'openSynth-v1.5.0');
+  await mkdir(path.join(restoreBackupDir, 'openSynth.vst3', 'Contents', 'x86_64-win'), { recursive: true });
+  await writeFile(path.join(restoreBackupDir, 'openSynth.vst3', 'Contents', 'x86_64-win', 'openSynth.vst3'), 'v150-bin');
+  await writeFile(path.join(restoreBackupDir, 'openSynth.exe'), 'v150-exe');
+  const backupsWithRestore = await service.listBackups();
+  assert.equal(backupsWithRestore.entries[0].canRestore, true);
+  assert.equal(backupsWithRestore.entries[0].pluginId, 'openSynth');
+  installOps.length = 0;
+  shortcutOps.length = 0;
+  await service.restoreBackup('openSynth-v1.5.0');
+  assert.deepEqual(installOps, [
+    { id: 'openSynth', tag: 'v1.5.0', formats: ['VST3', 'Standalone'] },
+  ]);
+  assert.deepEqual(shortcutOps, [
+    { op: 'ensure', id: 'openSynth', targetPath: synthExe },
+  ]);
+  await assert.rejects(() => service.restoreBackup('../escape'), /Invalid backup name/);
+
+  // syncDesktopShortcuts ensures enabled synths and cleans disabled groups
+  shortcutOps.length = 0;
+  const syncResult = await service.syncDesktopShortcuts();
+  assert.equal(syncResult.synced, 1);
+  assert.deepEqual(shortcutOps.filter(op => op.op === 'ensure'), [
+    { op: 'ensure', id: 'openSynth', targetPath: synthExe },
+  ]);
+
+  // Portable setup export & cross-platform import strips unsupported formats (AU on win32) and computes missingIds
+  const exported = await service.exportSetup();
+  assert.equal(exported.schema, 'openvst-manager-setup/v1');
+  assert.equal('githubToken' in exported.settings, false);
+  assert.equal('paths' in exported.settings, false);
+  installedById.openDrum = [];
+  installedById.openFX = [];
+  const imported = await service.importSetup({
+    ...exported,
+    settings: {
+      ...exported.settings,
+      preferredFormats: ['VST3', 'AU'],
+      groupFormats: { synth: ['VST3', 'AU', 'Standalone'] },
+    },
+    installed: [
+      { id: 'openSynth', formats: ['VST3', 'Standalone'] },
+      { id: 'openDrum', formats: ['VST3'] },
+    ],
+  });
+  assert.deepEqual(imported.state.settings.preferredFormats, ['VST3']);
+  assert.deepEqual(imported.state.settings.groupFormats, { synth: ['VST3', 'Standalone'] });
+  assert.deepEqual(imported.missingIds, ['openDrum']);
+  await assert.rejects(() => service.importSetup({ schema: 'wrong' }), /valid OpenVST Manager setup file/i);
+
+  // installAll({ ids }) installs only the requested subset
+  installOps.length = 0;
+  await service.installAll({ ids: ['openDrum'] });
+  assert.deepEqual(installOps, [
+    { id: 'openDrum', tag: 'v2.0.0', formats: ['VST3'] },
+  ]);
+
+  // isDirectoryWritable reports true for writable folders and non-existent children of writable parents
+  assert.equal(await isDirectoryWritable(dataDir), true);
+  assert.equal(await isDirectoryWritable(path.join(dataDir, 'not-created-yet', 'nested')), true);
+  const stateWithWritable = await service.getState();
+  assert.equal(stateWithWritable.pathWritable.VST3, true);
+  assert.equal(stateWithWritable.pathWritable.backup, true);
 });

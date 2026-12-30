@@ -544,17 +544,18 @@ export class Installer {
     return result;
   }
 
-  install({ plugin, tag, archivePath, formats, digest, overwrite = false, skipDigest = false }) {
+  install({ plugin, tag, archivePath = null, sourceDir = null, formats, digest, overwrite = false, skipDigest = false }) {
     return this.#serialize(async () => {
       this.#formats(plugin, formats);
       await this.#ensureRecovery(plugin);
       if (typeof tag !== 'string' || !tag.trim() || tag.length > 200) throw new Error('Invalid plugin version');
       const receipts = await this.#loadReceipts();
-      if (!skipDigest) await verifyDigest(archivePath, digest);
+      if (!sourceDir && !skipDigest) await verifyDigest(archivePath, digest);
       await fs.mkdir(this.dataDir, { recursive: true, mode: 0o700 });
-      const stage = await fs.mkdtemp(path.join(this.dataDir, '.extract-'));
+      const tempStage = !sourceDir && await fs.mkdtemp(path.join(this.dataDir, '.extract-'));
+      const stage = sourceDir || tempStage;
       try {
-        await extractArchive(archivePath, stage);
+        if (tempStage) await extractArchive(archivePath, tempStage);
         const changes = [];
         const extraCleanups = [];
         for (const format of formats) {
@@ -627,7 +628,7 @@ export class Installer {
         for (const oldPath of extraCleanups) {
           await fs.rm(oldPath, { recursive: true, force: true }).catch(() => {});
         }
-      } finally { await fs.rm(stage, { recursive: true, force: true }).catch(() => {}); }
+      } finally { if (tempStage) await fs.rm(tempStage, { recursive: true, force: true }).catch(() => {}); }
       return this.#detect(plugin);
     });
   }
@@ -838,21 +839,26 @@ export class Installer {
   }
 }
 
+export async function inspectDirectoryFormats(directory, plugin, platform = process.platform) {
+  validatePlugin(plugin, platform);
+  const supported = platformFormats(platform).filter((format) => Boolean(plugin.bundleNames[format]));
+  const detections = await Promise.all(supported.map(async (format) => {
+    const candidates = await findBundles(directory, bundleNames(plugin, format, platform), format, platform);
+    if (candidates.length !== 1) return null;
+    const version = await detectBundleVersion(candidates[0], format);
+    return { format, version };
+  }));
+  const valid = detections.filter(Boolean);
+  const firstVersion = valid.find((item) => Boolean(item.version))?.version ?? null;
+  return { formats: valid.map((item) => item.format), version: firstVersion };
+}
+
 export async function inspectArchiveFormats(archivePath, plugin, platform = process.platform) {
   validatePlugin(plugin, platform);
   const stage = await fs.mkdtemp(path.join(tmpdir(), 'openvst-inspect-'));
   try {
     await extractArchive(archivePath, stage);
-    const supported = platformFormats(platform).filter((format) => Boolean(plugin.bundleNames[format]));
-    const detections = await Promise.all(supported.map(async (format) => {
-      const candidates = await findBundles(stage, bundleNames(plugin, format, platform), format, platform);
-      if (candidates.length !== 1) return null;
-      const version = await detectBundleVersion(candidates[0], format);
-      return { format, version };
-    }));
-    const valid = detections.filter(Boolean);
-    const firstVersion = valid.find((item) => Boolean(item.version))?.version ?? null;
-    return { formats: valid.map((item) => item.format), version: firstVersion };
+    return await inspectDirectoryFormats(stage, plugin, platform);
   } finally {
     await fs.rm(stage, { recursive: true, force: true }).catch(() => {});
   }

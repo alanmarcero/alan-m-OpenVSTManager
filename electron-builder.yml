@@ -26,6 +26,8 @@ mac:
   hardenedRuntime: false
   gatekeeperAssess: false
   minimumSystemVersion: '13.0'
+  extendInfo:
+    NSHumanReadableCopyright: Copyright © 2026 Alan Marcero
 win:
   icon: assets/icon.ico
   target:
@@ -38,6 +40,7 @@ nsis:
   createDesktopShortcut: true
 linux:
   category: AudioVideo
+  packageCategory: sound
   icon: assets/icon.png
   maintainer: Alan Marcero <221119764+alanmarcero@users.noreply.github.com>
   synopsis: Manage Alan Marcero audio plugins
@@ -46,6 +49,8 @@ linux:
       Name: OpenVST Manager
       Comment: Browse, install, and update Alan Marcero audio plugins
       Categories: AudioVideo;Audio;
+      Keywords: Audio;VST3;Synth;DAW;Music;
+      StartupWMClass: OpenVST Manager
   target:
     - target: AppImage
       arch: [x64]

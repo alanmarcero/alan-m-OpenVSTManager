@@ -78,12 +78,22 @@ export interface BackupEntry {
   path: string;
   size: number;
   modifiedAt: string;
+  pluginId?: string;
+  pluginName?: string;
+  version?: string;
+  canRestore?: boolean;
 }
 
 export interface BackupList {
   folder: string;
   totalBytes: number;
   entries: BackupEntry[];
+}
+
+export interface SetupImportResult {
+  state: ManagerState;
+  totalInSetup: number;
+  missingIds: string[];
 }
 
 export interface AppUpdateInfo {
@@ -121,6 +131,7 @@ export interface ManagerState {
   pathOptions?: Partial<Record<PluginFormat, PathOption[]>>;
   defaultPaths?: Partial<Record<PluginFormat, string>>;
   defaultBackupFolder?: string;
+  pathWritable?: Partial<Record<PluginFormat | 'backup', boolean>>;
   appUpdate?: AppUpdateInfo | null;
   lastChecked: string | number | null;
   offline: boolean;
@@ -138,7 +149,7 @@ export interface ManagerAPI {
   getState(): Promise<ManagerState>;
   refresh(): Promise<ManagerState>;
   install(options: { id: string; tag: string; formats: PluginFormat[]; overwrite?: boolean }): Promise<ManagerState>;
-  installAll?(options?: { overwrite?: boolean; missingOnly?: boolean; type?: PluginType }): Promise<ManagerState>;
+  installAll?(options?: { overwrite?: boolean; missingOnly?: boolean; type?: PluginType; ids?: string[] }): Promise<ManagerState>;
   manageAll?(): Promise<ManagerState>;
   uninstall(options: { id: string; formats: PluginFormat[]; unmanaged?: boolean }): Promise<ManagerState>;
   uninstallAll?(options?: { unmanaged?: boolean }): Promise<ManagerState>;
@@ -147,7 +158,11 @@ export interface ManagerAPI {
   moveAll?(): Promise<ManagerState>;
   cancelOperation?(): Promise<boolean>;
   listBackups?(): Promise<BackupList>;
+  restoreBackup?(name: string): Promise<ManagerState>;
   deleteBackup?(name: string): Promise<BackupList>;
+  syncDesktopShortcuts?(): Promise<{ synced: number; removed: number; state: ManagerState }>;
+  exportSetup?(): Promise<{ path: string; installedCount: number } | null>;
+  importSetup?(): Promise<SetupImportResult | null>;
   installLocalFile?(id: string): Promise<ManagerState | null>;
   setTheme?(theme: 'light' | 'dark' | 'cyberpunk'): Promise<boolean>;
   launchStandalone?(id: string): Promise<{ launched: boolean; path: string }>;

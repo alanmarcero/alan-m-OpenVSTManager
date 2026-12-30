@@ -69,7 +69,16 @@ const test = base.extend({
       let logLines = ['2026-11-18T16:00:00Z openEDMFilter: complete'];
       const backupStore = {
         entries: [
-          { name: 'openEDMFilter-v0.9.0', path: '/tmp/openvst-test/backups/openEDMFilter-v0.9.0', size: 8_400_000, modifiedAt: '2026-12-28T10:00:00Z' },
+          {
+            name: 'openEDMFilter-v0.9.0',
+            path: '/tmp/openvst-test/backups/openEDMFilter-v0.9.0',
+            size: 8_400_000,
+            modifiedAt: '2026-12-28T10:00:00Z',
+            pluginId: 'openEDMFilter',
+            pluginName: 'openEDMFilter',
+            version: 'v0.9.0',
+            canRestore: true,
+          },
         ],
       };
       Object.defineProperty(navigator, 'clipboard', {
@@ -98,6 +107,32 @@ const test = base.extend({
             totalBytes: backupStore.entries.reduce((sum, item) => sum + item.size, 0),
             entries: [...backupStore.entries],
           };
+        },
+        restoreBackup: async name => {
+          const entry = backupStore.entries.find(item => item.name === name)!;
+          const plugin = fixture.state.plugins.find(item => item.id === entry.pluginId)!;
+          plugin.installed = [{ format: 'VST3', version: entry.version ?? 'v0.9.0', path: '/tmp/openvst-test/existing.vst3', managed: true }];
+          return snapshot();
+        },
+        syncDesktopShortcuts: async () => ({ synced: 27, removed: 0, state: snapshot() }),
+        exportSetup: async () => ({ path: '/tmp/openvst-test/openvst-setup.json', installedCount: 1 }),
+        importSetup: async () => ({
+          state: snapshot(),
+          totalInSetup: 2,
+          missingIds: ['openFruit'],
+        }),
+        installAll: async options => {
+          const filterType = options?.type;
+          const filterIds = options?.ids && new Set(options.ids);
+          fixture.state.plugins.forEach(plugin => {
+            const pType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
+            if (filterIds && !filterIds.has(plugin.id)) return;
+            if (filterType && pType !== filterType) return;
+            if (plugin.installed.length > 0 && !options?.overwrite) return;
+            fixture.calls.push({ kind: 'install', id: plugin.id, tag: plugin.releases[0]?.tag ?? 'v1.0.0', formats: ['VST3'] });
+            plugin.installed = [{ format: 'VST3', version: plugin.releases[0]?.tag ?? 'v1.0.0', path: `/tmp/openvst-test/${plugin.id}.vst3`, managed: true }];
+          });
+          return snapshot();
         },
         launchStandalone: async id => {
           (window as unknown as { __launched?: string[] }).__launched = [
@@ -851,11 +886,27 @@ test('supports per-group Desktop shortcuts (Synth-only), group install, Standalo
   const drumCalls = await page.evaluate(() => window.__managerTest.calls.filter(c => c.kind === 'install').map(c => c.id));
   expect(drumCalls).toHaveLength(5);
 
-  // Multi-word smart search matches non-adjacent tokens across name and description
+  // Multi-word smart search matches non-adjacent tokens and ROM-required / size sorting work cleanly
   const search = page.getByRole('textbox', { name: 'Search plugins' });
   await search.fill('virus firmware');
   await expect(page.locator('.plugin-row')).toHaveCount(2);
+  await search.fill('rom required');
+  await expect(page.locator('.plugin-row .rom-badge')).toHaveCount(9);
+  await page.locator('.plugin-row .plugin-row-select').first().click();
+  await expect(page.getByRole('button', { name: 'ROM setup guide' })).toBeVisible();
   await search.press('Escape');
+
+  await page.getByRole('combobox', { name: 'Sort' }).selectOption('size-asc');
+  const smallestFx = await page.locator('[data-subgroup="fx-not-installed"] .plugin-row .plugin-name').first().textContent();
+  expect(smallestFx).toBe('openClassicVis');
+
+  // Home/End keyboard navigation moves cleanly between first and last visible plugin rows
+  const firstRowButton = page.locator('.plugin-list .plugin-row-select').first();
+  await firstRowButton.focus();
+  await page.keyboard.press('End');
+  await expect(page.locator('.plugin-list .plugin-row-select').last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(firstRowButton).toBeFocused();
 
   // Updating openEDMFilter reveals post-update What's New banner, dialog, and Markdown copy
   await page.getByRole('button', { name: /^openEDMFilter\s+Filter/ }).click();
@@ -873,15 +924,38 @@ test('supports per-group Desktop shortcuts (Synth-only), group install, Standalo
   await whatsNewDialog.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(whatsNewDialog).toHaveCount(0);
 
-  // Settings displays group Standalone, group desktop shortcuts, and backup browser with delete
+  // Settings displays group Standalone, group desktop shortcuts, Read-only path warning, shortcut sync, backup restore/delete, and setup export/import
+  await page.evaluate(() => {
+    window.__managerTest.state.pathWritable = { VST3: false, Standalone: true, backup: true };
+  });
+  await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByText('Read-only', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Settings Synth Standalone')).toBeChecked();
   await expect(page.getByLabel('Settings Synth desktop shortcuts')).toBeChecked();
+  await page.getByRole('button', { name: 'Sync shortcuts now' }).click();
+  await expect(page.getByText('Synced 27 desktop shortcuts.')).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+
   await page.getByRole('button', { name: 'Show backups' }).click();
   await expect(page.getByText('openEDMFilter-v0.9.0')).toBeVisible();
   await expectSeparatedControls(page);
+  await page.getByRole('button', { name: 'Restore backup openEDMFilter-v0.9.0' }).click();
+  const restoreDialog = page.getByRole('dialog', { name: 'Restore openEDMFilter?' });
+  await expect(restoreDialog).toBeVisible();
+  await restoreDialog.getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await expect(page.getByText('Restored openEDMFilter from backup.')).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
   await page.getByRole('button', { name: 'Delete backup openEDMFilter-v0.9.0' }).click();
   await expect(page.getByText('No backups stored yet.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Export setup' }).click();
+  await expect(page.getByText('Exported setup (1 installed plugin).')).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await page.getByRole('button', { name: 'Import setup' }).click();
+  await expect(page.getByRole('button', { name: 'Install imported (1)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Install imported (1)' }).click();
+  await expect(page.getByText('Imported plugins installed.')).toBeVisible();
   await page.setViewportSize({ width: 860, height: 620 });
   await expectSeparatedControls(page);
 });

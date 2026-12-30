@@ -12,12 +12,12 @@ OpenVST Manager and the plugins in its catalog are in beta. Prebuilt Windows x64
 
 - Install VST3, Audio Units (macOS), and Standalone apps (`.exe` on Windows, `.app` on macOS, executable binaries on Linux) directly from public GitHub Releases.
 - Select install formats globally, **per plugin group (`Drum`, `Synth`, `FX`)**, or per individual plugin directly on the main plugin list.
-- Toggle Desktop shortcuts globally, **per plugin group (`Drum`, `Synth`, `FX`)**, or per individual plugin on Windows (`.lnk` with crisp multi-resolution 9-size `.ico` icons for Small through Extra-Large desktop icon sizes) and Linux (`.desktop` launchers) — for example, enable `Standalone (.exe)` and `Desktop shortcuts` on the **Synth** group alone in two clicks.
-- Browse collapsible `Drum`, `Synth`, and `FX` groups with update badges, `Installed` and `Not Installed` sections, total on-disk footprint, unpacked install sizes, and `1–10` bell-curve usage-based CPU grades (`1` lowest, `10` highest) with measured `48 kHz` / `64-sample` ASIO CPU percentages.
+- Toggle Desktop shortcuts globally, **per plugin group (`Drum`, `Synth`, `FX`)**, or per individual plugin on Windows (`.lnk` with crisp multi-resolution 9-size `.ico` icons for Small through Extra-Large desktop icon sizes) and Linux (`.desktop` launchers) — for example, enable `Standalone (.exe)` and `Desktop shortcuts` on the **Synth** group alone in two clicks, or click **Sync shortcuts now** in Settings to repair missing icons.
+- Browse collapsible `Drum`, `Synth`, and `FX` groups with update badges, `ROM required` badges on ROM-only hardware emulators, `Installed` and `Not Installed` sections, total on-disk footprint, unpacked install sizes, and `1–10` bell-curve usage-based CPU grades (`1` lowest, `10` highest) with measured `48 kHz` / `64-sample` ASIO CPU percentages.
 - Install or update all plugins, a single group (`Install Synth`, `Update Synth`, etc.), a local `.zip`/`.tar.gz` archive (`Install from local archive…`), or one plugin at a time — with live progress, safe **Cancel** support mid-download, one-click **Launch** for installed Standalone builds on both rows and detail cards, and **Manage all plugins** to adopt unmanaged installs.
 - Review **What’s New** release notes after updates with one-click **Copy as Markdown**, plus copy buttons on every release-notes card.
-- Filter by plugin type or category, sort by CPU load, name, or update date, and run multi-word smart search across plugin names, types, descriptions, firmware notices, installed formats, and legacy aliases (such as `openMaster`, `openEDMKick`, `OpenAM01`, or `OpenNL3`).
-- Choose standard or custom plugin folders, browse or delete stored backups in Settings, detect unmanaged plugins nested one subfolder deep, refresh file timestamps so DAWs rescan updates reliably, and automatically refresh disk state when returning to the app window.
+- Filter by plugin type or category, sort by CPU load, install size, name, or update date, and run multi-word smart search across plugin names, types, descriptions, firmware notices (`rom required` / `ready`), installed formats, and legacy aliases (such as `openMaster`, `openEDMKick`, `OpenAM01`, or `OpenNL3`).
+- Choose standard or custom plugin folders, browse, **restore**, or delete stored backups in Settings, **export/import portable setup manifests** (`openvst-setup.json`) across Windows, macOS, and Linux, detect unmanaged plugins nested one subfolder deep, refresh file timestamps so DAWs rescan updates reliably, and automatically refresh disk state when returning to the app window.
 - Switch between Light, Dark, and Cyberpunk themes (including native window titlebar and startup theme sync) from the main header.
 - Browse cached releases and bundled plugin previews offline with no account, subscription, or background daemon.
 
@@ -205,6 +205,10 @@ npm run cli -- formats VST3,Standalone
 npm run cli -- group-formats synth VST3,Standalone
 npm run cli -- plugin-formats openWallLimiter VST3
 npm run cli -- shortcuts synth on
+npm run cli -- backups
+npm run cli -- restore-backup openBassSpace-v2.6.0
+npm run cli -- export-setup /absolute/path/to/openvst-setup.json
+npm run cli -- import-setup /absolute/path/to/openvst-setup.json
 npm run cli -- install-all --type synth
 npm run cli -- manage-all
 npm run cli -- update-all --type synth

@@ -1,13 +1,36 @@
-import {mkdtemp,mkdir,readdir,readFile,rm,appendFile,lstat,stat,writeFile} from 'node:fs/promises';
+import {access,mkdtemp,mkdir,readdir,readFile,rm,appendFile,lstat,stat,writeFile} from 'node:fs/promises';
+import {constants as fsConstants} from 'node:fs';
 import path from 'node:path';
 import semver from 'semver';
 import {readJSON,writeJSON} from './storage.mjs';
 import {FORMATS,PLUGIN_TYPES,ARCHIVE_PATTERN,platformFormats,validateCatalog,normalizeReleases,selectAsset,hasCompatibleAssetForFormat} from './releases.mjs';
 import {downloadAsset} from './download.mjs';
-import {bundleSizeBytes,standardPathOptions,defaultPaths,inspectArchiveFormats} from './installer.mjs';
+import {bundleSizeBytes,standardPathOptions,defaultPaths,inspectArchiveFormats,inspectDirectoryFormats} from './installer.mjs';
 import {findAppUpdate,downloadAppUpdate,applyAppUpdate} from './updater.mjs';
 
 const FETCH_CONCURRENCY = 6;
+
+export function matchBackupPlugin(catalog, name) {
+  const candidates = catalog
+    .flatMap(plugin => [plugin.id, ...(plugin.aliases || [])].map(key => ({ key, plugin })))
+    .sort((a, b) => b.key.length - a.key.length);
+  const matched = candidates.find(({ key }) => name.startsWith(`${key}-`));
+  if (!matched) return null;
+  const rawVersion = name.slice(matched.key.length + 1);
+  return { plugin: matched.plugin, rawVersion };
+}
+
+export async function isDirectoryWritable(folderPath) {
+  if (typeof folderPath !== 'string' || !folderPath.trim()) return true;
+  const resolved = path.resolve(folderPath.trim());
+  const exists = await access(resolved, fsConstants.F_OK).then(() => true).catch(() => false);
+  if (!exists) {
+    const parent = path.dirname(resolved);
+    if (parent === resolved) return true;
+    return isDirectoryWritable(parent);
+  }
+  return access(resolved, fsConstants.W_OK).then(() => true).catch(error => !['EACCES', 'EPERM', 'EROFS'].includes(error?.code));
+}
 
 async function mapWithConcurrency(items, limit, worker) {
   const queue = items.entries();
@@ -194,6 +217,12 @@ export class ManagerService {
     const appUpdateHttpError=Number.isInteger(this.appUpdate?.httpStatus)||/GitHub (?:rate limit|rejected|denied|returned \d+)/i.test(this.appUpdate?.error||'');
     const offline=allReleasesStale && !hasHttpErrorResponse && !appUpdateHttpError;
     const topLevelError=this.catalogError || (!offline && allReleasesStale ? releaseEntries.find(r=>r.error)?.error : undefined);
+    const activeFormats=platformFormats(this.platform);
+    const writabilityPairs=await Promise.all([
+      ...activeFormats.map(async format=>[format, await isDirectoryWritable(this.settings.paths?.[format])]),
+      ['backup', await isDirectoryWritable(this.settings.backupFolder)],
+    ]);
+    const pathWritable=Object.fromEntries(writabilityPairs);
     return {
       platform:this.platform,
       arch:this.arch,
@@ -203,6 +232,7 @@ export class ManagerService {
       pathOptions:standardPathOptions({platform:this.platform}),
       defaultPaths:defaultPaths({platform:this.platform}),
       defaultBackupFolder:path.join(this.dataDir,'backups'),
+      pathWritable,
       appUpdate:this.appUpdate,
       lastChecked:fetched.length?new Date(Math.min(...fetched)).toISOString():null,
       offline,
@@ -520,11 +550,155 @@ export class ManagerService {
       const info=await lstat(fullPath).catch(()=>null);
       if(!info || info.isSymbolicLink())return null;
       const size=await bundleSizeBytes(fullPath);
-      return {name:entry.name,path:fullPath,size,modifiedAt:info.mtime.toISOString()};
+      const matched=info.isDirectory() && matchBackupPlugin(this.catalog, entry.name);
+      return {
+        name:entry.name,
+        path:fullPath,
+        size,
+        modifiedAt:info.mtime.toISOString(),
+        ...(matched ? {pluginId:matched.plugin.id,pluginName:matched.plugin.name,version:matched.rawVersion,canRestore:true} : {canRestore:false}),
+      };
     }));
     const entries=items.filter(Boolean).sort((a,b)=>Date.parse(b.modifiedAt)-Date.parse(a.modifiedAt));
     const totalBytes=entries.reduce((sum,item)=>sum+item.size,0);
     return {folder,totalBytes,entries};
+  }
+  async restoreBackup(name){
+    await this.getState();
+    if(typeof name!=='string'||!name.trim()||name.includes('/')||name.includes('\\')||name.includes('..')||/[\x00-\x1f]/.test(name)){
+      throw new Error('Invalid backup name.');
+    }
+    const folder=path.resolve(this.settings.backupFolder || path.join(this.dataDir,'backups'));
+    const target=path.resolve(folder,name);
+    if(path.dirname(target)!==folder)throw new Error('Invalid backup path.');
+    const info=await lstat(target).catch(()=>null);
+    if(!info || info.isSymbolicLink() || !info.isDirectory())throw new Error('Backup folder not found.');
+    const matched=matchBackupPlugin(this.catalog, name);
+    if(!matched)throw new Error('Backup does not match any plugin in the catalog.');
+    const inspected=await inspectDirectoryFormats(target, matched.plugin, this.platform);
+    if(!inspected.formats.length)throw new Error(`Backup does not contain a compatible ${matched.plugin.name} bundle.`);
+    const validSuffix=semver.valid(matched.rawVersion);
+    const resolvedVersion=inspected.version || (validSuffix && matched.rawVersion) || 'restored';
+    return this.operate(matched.plugin.id, async()=>{
+      this.progress(matched.plugin.id,'installing',`Restoring ${matched.plugin.name} (${resolvedVersion})`,40);
+      const detected=await this.installer.install({
+        plugin:matched.plugin,
+        tag:resolvedVersion,
+        sourceDir:target,
+        formats:inspected.formats,
+        overwrite:true,
+      });
+      if(inspected.formats.includes('Standalone')){
+        await this.#syncDesktopShortcut(matched.plugin, detected, {removeIfDisabled:true});
+      }
+    });
+  }
+  async syncDesktopShortcuts(){
+    await this.getState();
+    if((this.platform!=='win32' && this.platform!=='linux') || !this.desktopShortcuts){
+      return {synced:0,removed:0,state:await this.getState()};
+    }
+    const results=await Promise.all(this.catalog.map(async plugin=>{
+      const detected=await this.installer.detect(plugin).catch(()=>[]);
+      const standalone=detected.find(item=>item.format==='Standalone');
+      const wants=this.#wantsDesktopShortcut(plugin, this.settings);
+      if(standalone && wants){
+        const ok=await this.desktopShortcuts.ensure({plugin, targetPath:standalone.path}).then(()=>true).catch(error=>{
+          this.log(`${plugin.id}: desktop shortcut skipped (${error.message})`).catch(()=>{});
+          return false;
+        });
+        return ok ? 'synced' : 'none';
+      }
+      if(!wants){
+        const removed=await this.desktopShortcuts.remove({plugin, targetPath:standalone?.path || null}).catch(()=>false);
+        return removed ? 'removed' : 'none';
+      }
+      return 'none';
+    }));
+    const synced=results.filter(item=>item==='synced').length;
+    const removed=results.filter(item=>item==='removed').length;
+    await this.log(`shortcuts: synced ${synced}, removed ${removed}`).catch(()=>{});
+    return {synced,removed,state:await this.getState()};
+  }
+  async exportSetup(){
+    const state=await this.getState();
+    return {
+      schema:'openvst-manager-setup/v1',
+      exportedAt:new Date().toISOString(),
+      appVersion:this.appVersion,
+      settings:{
+        includePrereleases:Boolean(this.settings.includePrereleases),
+        showNotesAfterUpdate:this.settings.showNotesAfterUpdate ?? true,
+        preferredFormats:[...this.settings.preferredFormats],
+        groupFormats:{...(this.settings.groupFormats || {})},
+        pluginFormats:{...(this.settings.pluginFormats || {})},
+        createDesktopShortcuts:Boolean(this.settings.createDesktopShortcuts),
+        groupDesktopShortcuts:{...(this.settings.groupDesktopShortcuts || {})},
+        pluginDesktopShortcuts:{...(this.settings.pluginDesktopShortcuts || {})},
+      },
+      installed:state.plugins
+        .filter(plugin=>plugin.installed.length>0)
+        .map(plugin=>({id:plugin.id,formats:[...new Set(plugin.installed.map(item=>item.format))]})),
+    };
+  }
+  async importSetup(raw){
+    if(!raw || typeof raw!=='object' || raw.schema!=='openvst-manager-setup/v1' || !raw.settings || typeof raw.settings!=='object'){
+      throw new Error('Choose a valid OpenVST Manager setup file (openvst-manager-setup/v1).');
+    }
+    await this.getState();
+    const allowed=platformFormats(this.platform);
+    const defaultFormats=this.platform==='darwin' ? ['VST3','AU'] : ['VST3'];
+    const rawPreferred=Array.isArray(raw.settings.preferredFormats) ? raw.settings.preferredFormats : [];
+    const filteredPreferred=[...new Set(rawPreferred.filter(f=>allowed.includes(f)))];
+    const preferredFormats=filteredPreferred.length ? filteredPreferred : defaultFormats;
+    const rawGroupFormats=this.#normalizeFormatMap(raw.settings.groupFormats, PLUGIN_TYPES);
+    const groupFormats={};
+    Object.keys(rawGroupFormats).forEach(groupType=>{
+      const kept=rawGroupFormats[groupType].filter(f=>allowed.includes(f));
+      if(kept.length)groupFormats[groupType]=kept;
+    });
+    const rawPluginFormats=this.#normalizeFormatMap(raw.settings.pluginFormats);
+    const pluginFormats={};
+    Object.keys(rawPluginFormats).forEach(pluginId=>{
+      if(!this.bundledById.has(pluginId) && !this.catalog.some(p=>p.id===pluginId))return;
+      const kept=rawPluginFormats[pluginId].filter(f=>allowed.includes(f));
+      if(kept.length)pluginFormats[pluginId]=kept;
+    });
+    const groupDesktopShortcuts={};
+    const rawGroupShortcuts=raw.settings.groupDesktopShortcuts;
+    if(rawGroupShortcuts && typeof rawGroupShortcuts==='object' && !Array.isArray(rawGroupShortcuts)){
+      Object.keys(rawGroupShortcuts).forEach(groupType=>{
+        if(PLUGIN_TYPES.includes(groupType) && typeof rawGroupShortcuts[groupType]==='boolean'){
+          groupDesktopShortcuts[groupType]=rawGroupShortcuts[groupType];
+        }
+      });
+    }
+    const pluginDesktopShortcuts={};
+    const rawPluginShortcuts=raw.settings.pluginDesktopShortcuts;
+    if(rawPluginShortcuts && typeof rawPluginShortcuts==='object' && !Array.isArray(rawPluginShortcuts)){
+      Object.keys(rawPluginShortcuts).forEach(pluginId=>{
+        if(typeof rawPluginShortcuts[pluginId]==='boolean' && this.catalog.some(p=>p.id===pluginId)){
+          pluginDesktopShortcuts[pluginId]=rawPluginShortcuts[pluginId];
+        }
+      });
+    }
+    const patch={
+      ...(typeof raw.settings.includePrereleases==='boolean' ? {includePrereleases:raw.settings.includePrereleases} : {}),
+      ...(typeof raw.settings.showNotesAfterUpdate==='boolean' ? {showNotesAfterUpdate:raw.settings.showNotesAfterUpdate} : {}),
+      preferredFormats,
+      groupFormats,
+      pluginFormats,
+      ...(typeof raw.settings.createDesktopShortcuts==='boolean' ? {createDesktopShortcuts:raw.settings.createDesktopShortcuts} : {}),
+      groupDesktopShortcuts,
+      pluginDesktopShortcuts,
+    };
+    const nextState=await this.saveSettings(patch);
+    const installedList=Array.isArray(raw.installed) ? raw.installed : [];
+    const catalogIds=new Set(nextState.plugins.map(p=>p.id));
+    const knownIds=[...new Set(installedList.map(item=>item?.id).filter(id=>typeof id==='string' && catalogIds.has(id)))];
+    const currentlyInstalledIds=new Set(nextState.plugins.filter(p=>p.installed.length>0).map(p=>p.id));
+    const missingIds=knownIds.filter(id=>!currentlyInstalledIds.has(id));
+    return {state:nextState,totalInSetup:knownIds.length,missingIds};
   }
   async deleteBackup(name){
     await this.init();
@@ -717,12 +891,16 @@ export class ManagerService {
   async installAll(options = {}){
     await this.getState();
     const filterType = options.type && PLUGIN_TYPES.includes(options.type) ? options.type : null;
+    const hasFilterIds = Array.isArray(options.ids) && options.ids.length > 0;
+    const filterIds = hasFilterIds && new Set(options.ids);
     const plugins = this.catalog.filter(plugin => {
+      if (filterIds && !filterIds.has(plugin.id)) return false;
       if (!filterType) return true;
       const pluginType = plugin.type || (plugin.category === 'Instrument' ? 'synth' : 'fx');
       return pluginType === filterType;
     });
-    const groupTitle = filterType ? { drum: 'Drum', synth: 'Synth', fx: 'FX' }[filterType] : 'all';
+    const typeLabel = filterType ? { drum: 'Drum', synth: 'Synth', fx: 'FX' }[filterType] : 'all';
+    const groupTitle = filterIds ? 'selected' : typeLabel;
     return this.operate('all', async signal => {
       const candidates = [];
       for (const plugin of plugins) {

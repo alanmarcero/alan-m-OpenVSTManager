@@ -105,7 +105,30 @@ else {
     clearCache:()=>manager.clearCache(),
     cancelOperation:()=>manager.cancelOperation(),
     listBackups:()=>manager.listBackups(),
+    restoreBackup:name=>manager.restoreBackup(name),
     deleteBackup:name=>manager.deleteBackup(name),
+    syncDesktopShortcuts:()=>manager.syncDesktopShortcuts(),
+    exportSetup:async()=>{
+      const setup=await manager.exportSetup();
+      const result=await dialog.showSaveDialog(window,{
+        title:'Export OpenVST Manager setup',
+        defaultPath:path.join(app.getPath('documents'),'openvst-setup.json'),
+        filters:[{name:'JSON Setup',extensions:['json']}],
+      });
+      if(result.canceled || !result.filePath)return null;
+      await writeJSON(result.filePath,setup);
+      return {path:result.filePath,installedCount:setup.installed.length};
+    },
+    importSetup:async()=>{
+      const result=await dialog.showOpenDialog(window,{
+        title:'Import OpenVST Manager setup',
+        filters:[{name:'JSON Setup',extensions:['json']}],
+        properties:['openFile'],
+      });
+      if(result.canceled || !result.filePaths[0])return null;
+      const raw=await readJSON(result.filePaths[0],null);
+      return manager.importSetup(raw);
+    },
     installLocalFile:async id=>{
       const result=await dialog.showOpenDialog(window,{
         title:'Install plugin from local archive',
