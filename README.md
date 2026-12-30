@@ -70,7 +70,7 @@ These synthesizers include factory banks and need no external ROMs.
 
 ### Hardware-level ROM emulators (18)
 
-These plugins run hardware firmware on emulated CPUs and DSPs. `OpenAM-AlphaJuno2`, `OpenAM-CZ1`, `OpenAM-JX8P`, `OpenAM-K3`, `OpenAM-PSS680`, `OpenAM-SQ80`, and `OpenAM-TX81Z` include standalone fallback engines. `OpenAM-VirusClassic` (OS 4.90 Build 061) and `OpenAM-VirusA` (OS 2.80 `v280g`) bundle their firmware. The remaining nine emulators require user-supplied ROM dumps.
+These plugins run hardware firmware on emulated CPUs and DSPs. `OpenAM-AlphaJuno2`, `OpenAM-CZ1`, `OpenAM-JX8P`, `OpenAM-K3`, `OpenAM-PSS680`, `OpenAM-SQ80`, and `OpenAM-TX81Z` include standalone fallback engines. The remaining eleven emulators require user-supplied ROM dumps.
 
 | Plugin | Hardware emulated | CPU | Install size | Formats | Repository |
 | --- | --- | --- | --- | --- | --- |
@@ -90,8 +90,8 @@ These plugins run hardware firmware on emulated CPUs and DSPs. `OpenAM-AlphaJuno
 | `OpenAM-JX8P` | JX-8P + integrated PG-800 programmer (HD6303R + Intel 8031 + IR3R05, Analog Unison; standalone engine included) | 6/10 (11.9%) | 11.2 MB | VST3, AU, Standalone | [OpenAM-JX8P](https://github.com/alanmarcero/OpenAM-JX8P) |
 | `OpenAM-AlphaJuno2` | Alpha Juno-2 + PG-300 (Intel 8032 + MB87123 DCO + IR3R05, Analog Unison; standalone engine included) | 6/10 (13.6%) | 11.0 MB | VST3, AU, Standalone | [OpenAM-AlphaJuno2](https://github.com/alanmarcero/OpenAM-AlphaJuno2) |
 | `OpenAM-QS61` | QS6.1 (Hitachi H8/510 + SG/FX/Keyscan ASICs) | 6/10 (11.6%) | 10.6 MB | VST3, AU, Standalone | [OpenAM-QS61](https://github.com/alanmarcero/OpenAM-QS61) |
-| `OpenAM-VirusClassic` | Virus Classic Keyboard (SAB 80C535-N + DSP56362, Analog Unison; ROM bundled (OS 4.90 Build 061)) | 7/10 (19.7%) | 13.0 MB | VST3, AU, Standalone | [OpenAM-VirusClassic](https://github.com/alanmarcero/OpenAM-VirusClassic) |
-| `OpenAM-VirusA` | Virus A Keyboard (SAB 80C535-N + DSP56303, Analog Unison; ROM bundled (OS 2.80 v280g)) | 8/10 (22.6%) | 12.8 MB | VST3, AU, Standalone | [OpenAM-VirusA](https://github.com/alanmarcero/OpenAM-VirusA) |
+| `OpenAM-VirusClassic` | Virus Classic Keyboard (SAB 80C535-N + DSP56362, Analog Unison) | 7/10 (19.7%) | 13.0 MB | VST3, AU, Standalone | [OpenAM-VirusClassic](https://github.com/alanmarcero/OpenAM-VirusClassic) |
+| `OpenAM-VirusA` | Virus A Keyboard (SAB 80C535-N + DSP56303, Analog Unison) | 8/10 (22.6%) | 12.8 MB | VST3, AU, Standalone | [OpenAM-VirusA](https://github.com/alanmarcero/OpenAM-VirusA) |
 
 ### Classic desktop ports (2)
 

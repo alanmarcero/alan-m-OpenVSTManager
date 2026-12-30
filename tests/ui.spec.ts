@@ -896,7 +896,7 @@ test('supports per-group Desktop shortcuts (Synth-only), group install, Standalo
   await search.fill('virus firmware');
   await expect(page.locator('.plugin-row')).toHaveCount(2);
   await search.fill('rom required');
-  await expect(page.locator('.plugin-row .rom-badge')).toHaveCount(9);
+  await expect(page.locator('.plugin-row .rom-badge')).toHaveCount(11);
   await page.locator('.plugin-row .plugin-row-select').first().click();
   await expect(page.getByRole('button', { name: 'ROM setup guide' })).toBeVisible();
   await search.press('Escape');

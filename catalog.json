@@ -818,7 +818,7 @@
     "id": "OpenAM-VirusClassic",
     "repo": "OpenAM-VirusClassic",
     "name": "OpenAM-VirusClassic",
-    "description": "Hardware-level Virus Classic Keyboard synthesizer emulator executing genuine OS 4.90 Build 061 firmware on emulated SAB 80C535-N and DSP56362 silicon, pre-loaded with Alan M Bank A plus all 1,024 factory Single and 128 Multi presets, 24 voices, Analog Unison, 16-part multitimbral engine, Reverb, 17 pattern delays, 6-stage phaser, and 32-band vocoder.",
+    "description": "Hardware-level Virus Classic Keyboard synthesizer emulator executing genuine OS 4.90 Build 061 firmware on emulated SAB 80C535-N and DSP56362 silicon, with bundled Alan M Bank A presets, 24 voices, Analog Unison, 16-part multitimbral engine, Reverb, 17 pattern delays, 6-stage phaser, and 32-band vocoder. Bring your own Virus Classic OS 4.90 ROM.",
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
@@ -832,13 +832,14 @@
       "AU": "OpenAM-VirusClassic.component",
       "Standalone": "OpenAM-VirusClassic"
     },
-    "screenshotPath": "docs/screenshots/preview.png"
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
   },
   {
     "id": "OpenAM-VirusA",
     "repo": "OpenAM-VirusA",
     "name": "OpenAM-VirusA",
-    "description": "Hardware-level Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on dual stacked SAB 80C535-N and DSP56303 boards, pre-loaded with two Alan M banks in RAM A/B plus the 256 factory Single and 128 Multi presets and the built-in Demo Song, 24 voices, Analog Unison, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, and Delay Color.",
+    "description": "Hardware-level Virus A Keyboard synthesizer emulator executing genuine OS 2.80 (v280g) firmware on dual stacked SAB 80C535-N and DSP56303 boards, with two bundled Alan M RAM banks, 24 voices, Analog Unison, 16-part multitimbral engine, LFO 3, Arpeggiator, Analog Boost, and Delay Color. Bring your own Virus A OS 2.80 ROM.",
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 8,
@@ -852,7 +853,8 @@
       "AU": "OpenAM-VirusA.component",
       "Standalone": "OpenAM-VirusA"
     },
-    "screenshotPath": "docs/screenshots/preview.png"
+    "screenshotPath": "docs/screenshots/preview.png",
+    "notice": "Requires user-supplied hardware firmware ROM. See the repository README for ROM setup."
   },
   {
     "id": "openClassicEQ",
