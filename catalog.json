@@ -250,12 +250,12 @@
     "id": "OpenAM-01",
     "repo": "OpenAM-01",
     "name": "OpenAM-01",
-    "description": "24-voice SH-01A virtual-analog polysynth pre-loaded with Alan Marcero's 64-patch SH-01A bank, Analog Unison Models, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
+    "description": "24-voice hardware-calibrated SH-01A virtual-analog polysynth pre-loaded with Alan Marcero's 64-patch SH-01A bank, IR3109 4-pole ladder, BA662 VCA, fast ORIGINAL and audio-rate ADVANCED LFOs, Analog Unison Models, dot-matrix LCD, arpeggio, 100-step sequencer, and .PRM patch loading.",
     "category": "Instrument",
     "type": "synth",
     "cpuGrade": 7,
     "cpuPercent": 15.22,
-    "installSize": 8913105,
+    "installSize": 8915156,
     "aliases": [
       "OpenAM01"
     ],
