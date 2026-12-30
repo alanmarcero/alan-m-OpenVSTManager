@@ -40,16 +40,86 @@ const FORMAT_BY_UPPER: Record<string, string> = {
   CLAP: 'CLAP',
   STANDALONE: 'Standalone',
 };
-const STANDALONE_LABELS: Record<string, string> = {
-  win32: 'Standalone (.exe)',
-  darwin: 'Standalone (.app)',
-  linux: 'Standalone',
+interface PlatformProfile {
+  name: string;
+  formats: PluginFormat[];
+  formatShortLabels: Record<PluginFormat, string>;
+  formatFullLabels: Record<PluginFormat, string>;
+  supportsDesktopShortcuts: boolean;
+  shortcutLabel: string;
+  shortcutPluralLabel: string;
+  shortcutExtension: string;
+  syncShortcutsLabel: string;
+  launchButtonLabel: string;
+  launchTargetSuffix: string;
+  revealFolderLabel: string;
+  dawHint: string;
+  libraryFootnote: string;
+  readOnlyFolderHint: string;
+  readOnlyBackupHint: string;
+  overrideKindLabel: string;
+}
+
+const PLATFORM_UI: Record<string, PlatformProfile> = {
+  darwin: {
+    name: 'macOS',
+    formats: ['VST3', 'AU', 'Standalone'],
+    formatShortLabels: { VST3: 'VST3', AU: 'AU', Standalone: 'App (.app)' },
+    formatFullLabels: { VST3: 'VST3', AU: 'Audio Units (AU)', Standalone: 'App (.app)' },
+    supportsDesktopShortcuts: false,
+    shortcutLabel: '',
+    shortcutPluralLabel: '',
+    shortcutExtension: '',
+    syncShortcutsLabel: '',
+    launchButtonLabel: 'Open App',
+    launchTargetSuffix: '.app',
+    revealFolderLabel: 'Reveal in Finder',
+    dawHint: 'DAWs scan ~/Library/Audio/Plug-Ins (VST3 and Audio Units); standalone apps install to ~/Applications.',
+    libraryFootnote: 'Rescan plugins in your DAW after installing (VST3 & AU). Standalone apps install to ~/Applications.',
+    readOnlyFolderHint: 'This folder requires administrator privileges. Choose User folder above or pick a writable folder.',
+    readOnlyBackupHint: 'This folder requires administrator privileges. Choose Default or pick a writable folder.',
+    overrideKindLabel: 'format',
+  },
+  win32: {
+    name: 'Windows',
+    formats: ['VST3', 'Standalone'],
+    formatShortLabels: { VST3: 'VST3', AU: 'AU', Standalone: 'Standalone (.exe)' },
+    formatFullLabels: { VST3: 'VST3', AU: 'Audio Units (AU)', Standalone: 'Standalone (.exe)' },
+    supportsDesktopShortcuts: true,
+    shortcutLabel: 'Desktop shortcut',
+    shortcutPluralLabel: 'Desktop shortcuts',
+    shortcutExtension: '.lnk',
+    syncShortcutsLabel: 'Sync shortcuts now',
+    launchButtonLabel: 'Launch',
+    launchTargetSuffix: '.exe',
+    revealFolderLabel: 'Open in File Explorer',
+    dawHint: 'Add your VST3 folder to your DAW’s plugin search paths, then rescan.',
+    libraryFootnote: 'Rescan VST3 plugins in your DAW after installing.',
+    readOnlyFolderHint: 'This folder requires administrator permissions. Choose User folder above or pick a writable folder.',
+    readOnlyBackupHint: 'This folder requires administrator permissions. Choose Default or pick a writable folder.',
+    overrideKindLabel: 'format or shortcut',
+  },
+  linux: {
+    name: 'Linux',
+    formats: ['VST3', 'Standalone'],
+    formatShortLabels: { VST3: 'VST3', AU: 'AU', Standalone: 'Standalone' },
+    formatFullLabels: { VST3: 'VST3', AU: 'Audio Units (AU)', Standalone: 'Standalone' },
+    supportsDesktopShortcuts: true,
+    shortcutLabel: 'Desktop launcher',
+    shortcutPluralLabel: 'Desktop launchers',
+    shortcutExtension: '.desktop',
+    syncShortcutsLabel: 'Sync launchers now',
+    launchButtonLabel: 'Launch',
+    launchTargetSuffix: '',
+    revealFolderLabel: 'Open folder',
+    dawHint: 'DAWs scan ~/.vst3 for VST3 plugins; standalone binaries install to ~/.local/bin.',
+    libraryFootnote: 'Rescan VST3 plugins in your DAW after installing (~/.vst3).',
+    readOnlyFolderHint: 'This folder requires root permissions. Choose User folder above or pick a writable folder.',
+    readOnlyBackupHint: 'This folder requires root permissions. Choose Default or pick a writable folder.',
+    overrideKindLabel: 'format or launcher',
+  },
 };
-const PLATFORM_FORMATS: Record<string, PluginFormat[]> = {
-  darwin: ['VST3', 'AU', 'Standalone'],
-  win32: ['VST3', 'Standalone'],
-  linux: ['VST3', 'Standalone'],
-};
+
 const FORMAT_ARIA_NAMES: Record<PluginFormat, string> = {
   VST3: 'VST3',
   AU: 'Audio Units',
@@ -455,16 +525,28 @@ export function App() {
         const bTime = Date.parse(b.releases[0]?.publishedAt || '') || 0;
         return bTime - aTime || a.name.localeCompare(b.name);
       });
+  const platformProfile = PLATFORM_UI[state?.platform ?? 'linux'] ?? PLATFORM_UI.linux;
+  const platformFormatList = platformProfile.formats;
   const hasActiveFilter = Boolean(query.trim()) || category !== 'All categories' || typeFilter !== 'all';
   const pluginGroups = PLUGIN_TYPE_ORDER.flatMap(groupType => {
     const groupItems = sortedVisible.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
     if (groupItems.length === 0) return [];
     const allInGroup = plugins.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
     const activeGroupPlugins = state ? allInGroup : [];
-    const standaloneEnabledCount = activeGroupPlugins.filter(plugin => resolveDesiredFormats(plugin, state!.settings).includes('Standalone')).length;
-    const isAllStandalone = allInGroup.length > 0 && standaloneEnabledCount === allInGroup.length;
-    const partialStandalone: 'none' | 'some' = standaloneEnabledCount > 0 ? 'some' : 'none';
-    const standaloneState: 'none' | 'some' | 'all' = isAllStandalone ? 'all' : partialStandalone;
+    const formatCounts: Record<PluginFormat, number> = { VST3: 0, AU: 0, Standalone: 0 };
+    activeGroupPlugins.forEach(plugin => {
+      const desired = resolveDesiredFormats(plugin, state!.settings);
+      if (desired.includes('VST3')) formatCounts.VST3 += 1;
+      if (desired.includes('AU')) formatCounts.AU += 1;
+      if (desired.includes('Standalone')) formatCounts.Standalone += 1;
+    });
+    const formatToggles = platformFormatList.map(format => {
+      const enabledCount = formatCounts[format];
+      const isAll = allInGroup.length > 0 && enabledCount === allInGroup.length;
+      const partialState: 'none' | 'some' = enabledCount > 0 ? 'some' : 'none';
+      const triState: 'none' | 'some' | 'all' = isAll ? 'all' : partialState;
+      return { format, enabledCount, state: triState };
+    });
     const shortcutEnabledCount = activeGroupPlugins.filter(plugin => resolvePluginDesktopShortcut(plugin, state!.settings)).length;
     const isAllShortcut = allInGroup.length > 0 && shortcutEnabledCount === allInGroup.length;
     const partialOrNone: 'none' | 'some' = shortcutEnabledCount > 0 ? 'some' : 'none';
@@ -479,8 +561,7 @@ export function App() {
       title: PLUGIN_TYPE_LABELS[groupType],
       total: groupItems.length,
       allInGroupCount: allInGroup.length,
-      standaloneEnabledCount,
-      standaloneState,
+      formatToggles,
       shortcutEnabledCount,
       shortcutState,
       standaloneInstalledCount,
@@ -497,11 +578,10 @@ export function App() {
   const orderedVisible = pluginGroups.flatMap(group => [...group.installed, ...group.notInstalled]);
   const rowIndexById = new Map(orderedVisible.map((plugin, idx) => [plugin.id, idx]));
   const selected = orderedVisible.find(plugin => plugin.id === selectedId) ?? orderedVisible[0];
-  const platformFormatList = PLATFORM_FORMATS[state?.platform ?? 'linux'] ?? PLATFORM_FORMATS.linux;
   const savedPreferredFormats = (state?.settings.preferredFormats ?? ['VST3']).filter(format => platformFormatList.includes(format));
   const defaultGlobalFormat = platformFormatList.slice(0, 1);
   const effectiveGlobalFormats = savedPreferredFormats.length > 0 ? savedPreferredFormats : defaultGlobalFormat;
-  const supportsDesktopShortcuts = state?.platform === 'win32' || state?.platform === 'linux';
+  const supportsDesktopShortcuts = platformProfile.supportsDesktopShortcuts;
   const globalStandaloneSelected = effectiveGlobalFormats.includes('Standalone');
   const globalDesktopShortcuts = Boolean(state?.settings.createDesktopShortcuts);
   const shortcutOverrideMap = supportsDesktopShortcuts ? (state?.settings.pluginDesktopShortcuts ?? {}) : {};
@@ -567,7 +647,7 @@ export function App() {
   const toggleGlobalDesktopShortcuts = () => {
     saveFormatPatch({ createDesktopShortcuts: !globalDesktopShortcuts });
   };
-  const toggleGroupStandalone = (groupType: PluginType, nextEnabled: boolean) => {
+  const toggleGroupFormat = (groupType: PluginType, format: PluginFormat, nextEnabled: boolean) => {
     if (!state) return;
     const groupTitle = PLUGIN_TYPE_LABELS[groupType];
     const groupPlugins = plugins.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
@@ -577,19 +657,19 @@ export function App() {
     Object.keys(existingPluginFormats).forEach(pluginId => {
       if (!groupIds.has(pluginId)) nextPluginFormats[pluginId] = existingPluginFormats[pluginId];
     });
-    const baseFormats = state.settings.groupFormats?.[groupType] ?? effectiveGlobalFormats;
-    const withoutStandalone = baseFormats.filter(format => format !== 'Standalone');
-    const fallbackWithout = withoutStandalone.length > 0 ? withoutStandalone : defaultGlobalFormat;
-    const withStandalone = platformFormatList.filter(format => baseFormats.includes(format) || format === 'Standalone');
-    const nextFormats = nextEnabled ? withStandalone : fallbackWithout;
+    const baseFormats = (state.settings.groupFormats?.[groupType] ?? effectiveGlobalFormats).filter(item => platformFormatList.includes(item));
+    const withoutFormat = baseFormats.filter(item => item !== format);
+    if (!nextEnabled && withoutFormat.length === 0) return;
+    const withFormat = platformFormatList.filter(item => baseFormats.includes(item) || item === format);
+    const nextFormats = nextEnabled ? withFormat : withoutFormat;
     const nextGroupFormats: Partial<Record<PluginType, PluginFormat[]>> = {
       ...(state.settings.groupFormats ?? {}),
       [groupType]: nextFormats,
     };
-    const standaloneName = STANDALONE_LABELS[state.platform] ?? 'Standalone';
+    const formatName = platformProfile.formatShortLabels[format];
     const message = nextEnabled
-      ? `Enabled ${standaloneName} for all ${groupTitle} plugins.`
-      : `Disabled ${standaloneName} for ${groupTitle} plugins.`;
+      ? `Enabled ${formatName} for all ${groupTitle} plugins.`
+      : `Disabled ${formatName} for ${groupTitle} plugins.`;
     saveFormatPatch({ groupFormats: nextGroupFormats, pluginFormats: nextPluginFormats }, message);
   };
   const toggleGroupDesktopShortcuts = (groupType: PluginType, nextEnabled: boolean) => {
@@ -607,10 +687,12 @@ export function App() {
       [groupType]: nextEnabled,
     };
     const standaloneCount = groupPlugins.filter(plugin => plugin.installed.some(item => item.format === 'Standalone')).length;
+    const pluralNoun = platformProfile.shortcutPluralLabel.toLowerCase();
+    const standaloneLabel = platformProfile.formatShortLabels.Standalone;
     const enabledMessage = standaloneCount > 0
-      ? `Created ${groupTitle} desktop shortcuts (${standaloneCount} installed Standalone${standaloneCount === 1 ? '' : 's'}).`
-      : `${groupTitle} desktop shortcuts enabled for Standalone installs.`;
-    const statusMessage = nextEnabled ? enabledMessage : `Removed ${groupTitle} desktop shortcuts.`;
+      ? `Created ${groupTitle} ${pluralNoun} (${standaloneCount} installed ${standaloneLabel}).`
+      : `${groupTitle} ${pluralNoun} enabled for ${standaloneLabel} installs.`;
+    const statusMessage = nextEnabled ? enabledMessage : `Removed ${groupTitle} ${pluralNoun}.`;
     saveFormatPatch({ groupDesktopShortcuts: nextGroupShortcuts, pluginDesktopShortcuts: nextPluginShortcuts }, statusMessage);
   };
   const resetAllCustomOverrides = () => {
@@ -862,15 +944,15 @@ export function App() {
       <div className="sidebar-content">
         <p className="nav-heading">Collection</p>
         <nav className="primary-nav">
-          <button className={`nav-item ${view === 'library' ? 'active' : ''}`} aria-label="All plugins" aria-current={view === 'library' ? 'page' : undefined} onClick={() => navigate('library')}><Library size={18} /><span>All plugins</span>{state && <span className="nav-count">{plugins.length}</span>}</button>
-          <button className={`nav-item ${view === 'installed' ? 'active' : ''}`} aria-label="Installed plugins" aria-current={view === 'installed' ? 'page' : undefined} onClick={() => navigate('installed')}><ArrowDownToLine size={18} /><span>Installed</span>{state && installedCount > 0 && <span className="nav-count">{installedCount}</span>}</button>
-          <button className={`nav-item ${view === 'updates' ? 'active' : ''}`} aria-label="Updates" aria-current={view === 'updates' ? 'page' : undefined} onClick={() => navigate('updates')}><RefreshCw size={17} /><span>Updates</span>{updateCount > 0 && <span className="nav-count update-count">{updateCount}</span>}</button>
+          <button className={`nav-item ${view === 'library' ? 'active' : ''}`} aria-label="All plugins" aria-current={view === 'library' ? 'page' : undefined} title="Show all plugins in the catalog" onClick={() => navigate('library')}><Library size={18} /><span>All plugins</span>{state && <span className="nav-count">{plugins.length}</span>}</button>
+          <button className={`nav-item ${view === 'installed' ? 'active' : ''}`} aria-label="Installed plugins" aria-current={view === 'installed' ? 'page' : undefined} title="Show installed plugins" onClick={() => navigate('installed')}><ArrowDownToLine size={18} /><span>Installed</span>{state && installedCount > 0 && <span className="nav-count">{installedCount}</span>}</button>
+          <button className={`nav-item ${view === 'updates' ? 'active' : ''}`} aria-label="Updates" aria-current={view === 'updates' ? 'page' : undefined} title="Show plugins with updates available" onClick={() => navigate('updates')}><RefreshCw size={17} /><span>Updates</span>{updateCount > 0 && <span className="nav-count update-count">{updateCount}</span>}</button>
         </nav>
       </div>
       <div className="sidebar-footer">
-        <button className={`nav-item ${view === 'settings' ? 'active' : ''}`} aria-label="Settings" aria-current={view === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}><Settings2 size={18} /><span>Settings</span></button>
-        <button className="nav-item source-link" aria-label="View on GitHub" onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager')} disabled={!manager}><Github size={17} /><span>View on GitHub</span><ArrowUpRight size={13} /></button>
-        <div className="app-version">OpenVST Manager{state?.appVersion ? ` ${state.appVersion}` : ''}</div>
+        <button className={`nav-item ${view === 'settings' ? 'active' : ''}`} aria-label="Settings" aria-current={view === 'settings' ? 'page' : undefined} title="Open folder, format, and update settings" onClick={() => navigate('settings')}><Settings2 size={18} /><span>Settings</span></button>
+        <button className="nav-item source-link" aria-label="View on GitHub" title="Open the OpenVST Manager repository on GitHub" onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager')} disabled={!manager}><Github size={17} /><span>View on GitHub</span><ArrowUpRight size={13} /></button>
+        <div className="app-version">OpenVST Manager{state?.appVersion ? ` ${state.appVersion}` : ''}{state?.platform ? ` · ${platformProfile.name}` : ''}</div>
       </div>
     </aside>
 
@@ -883,17 +965,17 @@ export function App() {
         {view !== 'settings' && <img className="header-art" src={theme === 'cyberpunk' ? './artwork/cyberpunk-signal.png' : './artwork/signal-sculpture.png'} alt="" />}
         <div className="header-actions">
           <div className="theme-toggle" role="group" aria-label="Appearance">
-            <button aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun size={13} />Light</button>
-            <button aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={13} />Dark</button>
-            <button aria-pressed={theme === 'cyberpunk'} onClick={() => setTheme('cyberpunk')}><Zap size={13} />Cyberpunk</button>
+            <button aria-pressed={theme === 'light'} title="Switch to Light theme" onClick={() => setTheme('light')}><Sun size={13} />Light</button>
+            <button aria-pressed={theme === 'dark'} title="Switch to Dark theme" onClick={() => setTheme('dark')}><Moon size={13} />Dark</button>
+            <button aria-pressed={theme === 'cyberpunk'} title="Switch to Cyberpunk theme" onClick={() => setTheme('cyberpunk')}><Zap size={13} />Cyberpunk</button>
           </div>
           {state?.appUpdate?.available && (
-            <button className="button button-update" onClick={() => setShowUpdateModal(true)}>
+            <button className="button button-update" title="Review and install OpenVST Manager update" onClick={() => setShowUpdateModal(true)}>
               <Sparkles size={14} />Update to v{state.appUpdate.latestVersion}
             </button>
           )}
           {state && view !== 'settings' && <>
-            <button className="button button-quiet refresh-button" disabled={Boolean(busy)} onClick={() => void operate('refresh', 'Checking releases', () => manager!.refresh())}>
+            <button className="button button-quiet refresh-button" title="Refresh catalog and release metadata from GitHub" disabled={Boolean(busy)} onClick={() => void operate('refresh', 'Checking releases', () => manager!.refresh())}>
               <RefreshCw size={15} className={busy?.id === 'refresh' ? 'spin' : ''} />Check for updates
             </button>
             <span className="last-checked">{state.offline ? (state.lastChecked ? `Offline · ${checkedTime(state.lastChecked).replace(/^Checked /, 'saved ')}` : 'Offline · saved releases') : checkedTime(state.lastChecked)}</span>
@@ -903,12 +985,12 @@ export function App() {
 
       {!manager ? <div className="state-screen"><span className="state-symbol"><Monitor size={31} strokeWidth={1.5} /></span><h2>Made for your desktop</h2><p>OpenVST Manager installs audio plugins on your computer. Open the desktop app to browse releases and manage your collection.</p><span className="state-footnote">Available for Windows, macOS, and Linux.</span></div>
         : loading ? <div className="loading-layout" role="status" aria-label="Loading plugin library"><div className="loading-toolbar" /><div className="loading-rows">{Array.from({ length: 7 }, (_, index) => <div className="loading-row" key={index}><i /><span /><b /></div>)}</div><p><LoaderCircle className="spin" size={15} />Loading your collection</p></div>
-          : loadError || !state ? <div className="state-screen"><span className="state-symbol"><CircleAlert size={31} strokeWidth={1.5} /></span><h2>Couldn’t open your library</h2><p>{loadError || 'The desktop app did not return a library.'}</p><button className="button button-primary" onClick={() => void load()}>Try again</button></div>
+          : loadError || !state ? <div className="state-screen"><span className="state-symbol"><CircleAlert size={31} strokeWidth={1.5} /></span><h2>Couldn’t open your library</h2><p>{loadError || 'The desktop app did not return a library.'}</p><button className="button button-primary" title="Reload the plugin library" onClick={() => void load()}>Try again</button></div>
             : <>
-              {(state.offline || state.error) && <div className="connection-notice" role="status">{state.offline ? <WifiOff size={17} /> : <CircleAlert size={17} />}<span>{state.error || 'You’re offline. Showing your saved releases; reconnect to check for updates.'}</span>{!state.offline && view !== 'settings' && /Settings/i.test(state.error || '') && <button type="button" className="button button-secondary button-small notice-action" onClick={() => navigate('settings')}>Open Settings</button>}</div>}
+              {(state.offline || state.error) && <div className="connection-notice" role="status">{state.offline ? <WifiOff size={17} /> : <CircleAlert size={17} />}<span>{state.error || 'You’re offline. Showing your saved releases; reconnect to check for updates.'}</span>{!state.offline && view !== 'settings' && /Settings/i.test(state.error || '') && <button type="button" className="button button-secondary button-small notice-action" title="Open Settings to add a GitHub token" onClick={() => navigate('settings')}>Open Settings</button>}</div>}
               {view === 'settings' ? <SettingsPanel key={JSON.stringify(state.settings)} state={state} manager={manager} busy={busy} save={settings => operate('settings', 'Saving settings', () => manager.saveSettings(settings), 'Settings saved.')} onStateChange={setState} onError={message => setNotice({ kind: 'error', message })} onNotice={setNotice} openExternal={openExternal} onOpenFolder={manager.openFolder ? openFolder : undefined} onInstallManagerUpdate={installManagerUpdate} operate={operate} />
                 : <>
-                  {showToolbar && <section className="library-toolbar" aria-label="Filter plugins"><div className="toolbar-filters"><div className="search-field"><Search size={17} /><input ref={searchInputRef} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Escape' && query) { event.stopPropagation(); setQuery(''); } }} placeholder="Search plugins" aria-label="Search plugins" />{query && <button className="icon-button clear-search" aria-label="Clear search" onClick={() => setQuery('')}><X size={14} /></button>}</div><div className="category-select type-select"><Layers size={14} /><select aria-label="Plugin type" value={typeFilter} onChange={event => setTypeFilter(event.target.value as 'all' | PluginType)}><option value="all">All types</option>{PLUGIN_TYPE_ORDER.map(item => <option key={item} value={item}>{PLUGIN_TYPE_LABELS[item]} ({typeCounts[item]})</option>)}</select><ChevronDown size={13} /></div><div className="category-select"><SlidersHorizontal size={15} /><select aria-label="Category" value={category} onChange={event => setCategory(event.target.value)}><option value="All categories">All categories</option>{categories.map(item => <option key={item} value={item}>{item} ({categoryCounts.get(item) ?? 0})</option>)}</select><ChevronDown size={13} /></div><div className="category-select sort-select"><ArrowUpDown size={14} /><select aria-label="Sort" value={sortBy} onChange={event => setSortBy(event.target.value as SortMode)}><option value="catalog">Default order</option><option value="name">Name (A–Z)</option><option value="cpu-asc">CPU (1–10)</option><option value="cpu-desc">CPU (10–1)</option><option value="size-asc">Size (Smallest)</option><option value="size-desc">Size (Largest)</option><option value="updated">Recently updated</option></select><ChevronDown size={13} /></div></div><div className="toolbar-actions">{uninstalledCount > 0 && view === 'library' && <button className="button button-primary install-all" title={`Install ${uninstalledCount} uninstalled plugins`} disabled={Boolean(busy)} onClick={() => void installAll()}>{isInstallingAll ? <LoaderCircle size={15} className="spin" /> : <Download size={15} />}{isInstallingAll ? 'Installing all…' : 'Install all'}</button>}{manageableCount > 0 && (view === 'library' || view === 'installed') && <button className={`button ${(uninstalledCount > 0 && view === 'library') || updateCount > 0 ? 'button-secondary' : 'button-primary'} manage-all`} title={`Manage ${manageableCount} unmanaged plugin${manageableCount === 1 ? '' : 's'}`} disabled={Boolean(busy)} onClick={() => void manageAll()}>{isManagingAll ? <LoaderCircle size={15} className="spin" /> : <CheckCheck size={15} />}{isManagingAll ? 'Managing all…' : 'Manage all plugins'}</button>}{updateCount > 0 && (view === 'updates' || view === 'installed' || view === 'library') && <button className={`button ${uninstalledCount > 0 && view === 'library' ? 'button-secondary' : 'button-primary'} update-all`} title={`Update ${updateCount} plugins`} disabled={Boolean(busy)} onClick={() => void updateAll()}>{isUpdatingAll ? <LoaderCircle size={15} className="spin" /> : (uninstalledCount > 0 && view === 'library' ? <RefreshCw size={14} /> : <Download size={15} />)}{isUpdatingAll ? 'Updating all…' : 'Update all'}</button>}{installedCount > 0 && (view === 'installed' || view === 'updates') && <button className="button button-danger uninstall-all" disabled={Boolean(busy)} onClick={() => setConfirmUninstallAll(true)}><Trash2 size={15} />Uninstall all</button>}<span className="result-count">{orderedVisible.length}{orderedVisible.length !== tabPlugins.length ? ` of ${tabPlugins.length}` : ''} {orderedVisible.length === 1 && orderedVisible.length === tabPlugins.length ? 'plugin' : 'plugins'}</span></div></section>}
+                  {showToolbar && <section className="library-toolbar" aria-label="Filter plugins"><div className="toolbar-filters"><div className="search-field"><Search size={17} /><input ref={searchInputRef} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Escape' && query) { event.stopPropagation(); setQuery(''); } }} placeholder="Search plugins" aria-label="Search plugins" title="Filter plugins by name, type, alias, format, or ROM requirement" />{query && <button className="icon-button clear-search" aria-label="Clear search" title="Clear search text" onClick={() => setQuery('')}><X size={14} /></button>}</div><div className="category-select type-select"><Layers size={14} /><select aria-label="Plugin type" title="Filter plugins by type" value={typeFilter} onChange={event => setTypeFilter(event.target.value as 'all' | PluginType)}><option value="all">All types</option>{PLUGIN_TYPE_ORDER.map(item => <option key={item} value={item}>{PLUGIN_TYPE_LABELS[item]} ({typeCounts[item]})</option>)}</select><ChevronDown size={13} /></div><div className="category-select"><SlidersHorizontal size={15} /><select aria-label="Category" title="Filter plugins by category" value={category} onChange={event => setCategory(event.target.value)}><option value="All categories">All categories</option>{categories.map(item => <option key={item} value={item}>{item} ({categoryCounts.get(item) ?? 0})</option>)}</select><ChevronDown size={13} /></div><div className="category-select sort-select"><ArrowUpDown size={14} /><select aria-label="Sort" title="Change plugin sort order" value={sortBy} onChange={event => setSortBy(event.target.value as SortMode)}><option value="catalog">Default order</option><option value="name">Name (A–Z)</option><option value="cpu-asc">CPU (1–10)</option><option value="cpu-desc">CPU (10–1)</option><option value="size-asc">Size (Smallest)</option><option value="size-desc">Size (Largest)</option><option value="updated">Recently updated</option></select><ChevronDown size={13} /></div></div><div className="toolbar-actions">{uninstalledCount > 0 && view === 'library' && <button className="button button-primary install-all" title={`Install ${uninstalledCount} uninstalled plugins`} disabled={Boolean(busy)} onClick={() => void installAll()}>{isInstallingAll ? <LoaderCircle size={15} className="spin" /> : <Download size={15} />}{isInstallingAll ? 'Installing all…' : 'Install all'}</button>}{manageableCount > 0 && (view === 'library' || view === 'installed') && <button className={`button ${(uninstalledCount > 0 && view === 'library') || updateCount > 0 ? 'button-secondary' : 'button-primary'} manage-all`} title={`Manage ${manageableCount} unmanaged plugin${manageableCount === 1 ? '' : 's'}`} disabled={Boolean(busy)} onClick={() => void manageAll()}>{isManagingAll ? <LoaderCircle size={15} className="spin" /> : <CheckCheck size={15} />}{isManagingAll ? 'Managing all…' : 'Manage all plugins'}</button>}{updateCount > 0 && (view === 'updates' || view === 'installed' || view === 'library') && <button className={`button ${uninstalledCount > 0 && view === 'library' ? 'button-secondary' : 'button-primary'} update-all`} title={`Update ${updateCount} plugins`} disabled={Boolean(busy)} onClick={() => void updateAll()}>{isUpdatingAll ? <LoaderCircle size={15} className="spin" /> : (uninstalledCount > 0 && view === 'library' ? <RefreshCw size={14} /> : <Download size={15} />)}{isUpdatingAll ? 'Updating all…' : 'Update all'}</button>}{installedCount > 0 && (view === 'installed' || view === 'updates') && <button className="button button-danger uninstall-all" title="Remove all installed plugins" disabled={Boolean(busy)} onClick={() => setConfirmUninstallAll(true)}><Trash2 size={15} />Uninstall all</button>}<span className="result-count">{orderedVisible.length}{orderedVisible.length !== tabPlugins.length ? ` of ${tabPlugins.length}` : ''} {orderedVisible.length === 1 && orderedVisible.length === tabPlugins.length ? 'plugin' : 'plugins'}</span></div></section>}
                   {(busy?.id === 'all' || isSingleBusy) && (
                     <div className="active-progress-banner" role="status" aria-label="Operation progress">
                       <div className="active-progress-header">
@@ -922,6 +1004,7 @@ export function App() {
                             <button
                               type="button"
                               className="button button-quiet button-small cancel-progress-button"
+                              title="Cancel the active operation"
                               disabled={cancelling}
                               onClick={() => void cancelActiveOperation()}
                             >
@@ -946,12 +1029,13 @@ export function App() {
                         </span>
                       </div>
                       <div className="whats-new-banner-actions">
-                        <button type="button" className="button button-secondary button-small" onClick={() => setShowWhatsNewModal(true)}>
+                        <button type="button" className="button button-secondary button-small" title="Open release notes for updated plugins" onClick={() => setShowWhatsNewModal(true)}>
                           What’s new
                         </button>
                         <button
                           type="button"
                           className="button button-quiet button-small"
+                          title="Copy recent update notes as Markdown"
                           onClick={() => {
                             void navigator.clipboard.writeText(formatUpdatesAsMarkdown(recentUpdates))
                               .then(() => setNotice({ kind: 'success', message: 'Copied update notes as Markdown.' }))
@@ -960,7 +1044,7 @@ export function App() {
                         >
                           <Copy size={12} />Copy notes
                         </button>
-                        <button type="button" className="icon-button" aria-label="Dismiss update summary" onClick={() => setRecentUpdates([])}>
+                        <button type="button" className="icon-button" aria-label="Dismiss update summary" title="Dismiss this update summary" onClick={() => setRecentUpdates([])}>
                           <X size={14} />
                         </button>
                       </div>
@@ -971,8 +1055,8 @@ export function App() {
                       <span className="state-symbol">{view === 'updates' && !hasActiveFilter ? <CheckCheck size={31} strokeWidth={1.5} /> : <AudioLines size={31} strokeWidth={1.5} />}</span>
                       <h2>{hasActiveFilter ? 'No matching plugins' : EMPTY_TITLES[view]}</h2>
                       <p>{hasActiveFilter ? 'Try another search or choose a different filter.' : EMPTY_DESCRIPTIONS[view]}</p>
-                      {hasActiveFilter && <button className="button button-secondary" onClick={() => { setQuery(''); setTypeFilter('all'); setCategory('All categories'); }}>Clear filters</button>}
-                      {!hasActiveFilter && view === 'installed' && <button className="button button-secondary" onClick={() => navigate('library')}>Browse library</button>}
+                      {hasActiveFilter && <button className="button button-secondary" title="Reset search, type, and category filters" onClick={() => { setQuery(''); setTypeFilter('all'); setCategory('All categories'); }}>Clear filters</button>}
+                      {!hasActiveFilter && view === 'installed' && <button className="button button-secondary" title="Show all available plugins" onClick={() => navigate('library')}>Browse library</button>}
                     </div>
                   )}
                   {orderedVisible.length > 0 && (
@@ -983,16 +1067,17 @@ export function App() {
                             <span className="global-formats-label">Global formats</span>
                             <div className="global-format-options">
                               {platformFormatList.map(format => {
-                                const standaloneLabel = STANDALONE_LABELS[state.platform] ?? 'Standalone';
-                                const formatLabel = format === 'Standalone' ? standaloneLabel : format;
+                                const formatLabel = platformProfile.formatShortLabels[format];
                                 const isSelected = effectiveGlobalFormats.includes(format);
+                                const globalTip = `Toggle ${formatLabel} for global installs`;
                                 return (
-                                  <label className={`format-chip ${isSelected ? 'checked' : ''}`} key={format}>
+                                  <label className={`format-chip ${isSelected ? 'checked' : ''}`} key={format} title={globalTip}>
                                     <input
                                       type="checkbox"
                                       checked={isSelected}
                                       disabled={Boolean(busy)}
                                       aria-label={`Global ${formatLabel}`}
+                                      title={globalTip}
                                       onChange={() => toggleGlobalFormat(format)}
                                     />
                                     <span className="checkbox-mark">{isSelected && <Check size={10} strokeWidth={2.5} />}</span>
@@ -1000,22 +1085,28 @@ export function App() {
                                   </label>
                                 );
                               })}
-                              {supportsDesktopShortcuts && (
-                                <label
-                                  className={`format-chip shortcut-chip ${globalDesktopShortcuts && globalStandaloneSelected ? 'checked' : ''} ${globalStandaloneSelected ? '' : 'disabled-chip'}`}
-                                  title={globalStandaloneSelected ? 'Create Desktop shortcuts when installing Standalone builds' : 'Select Standalone to create global Desktop shortcuts'}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={globalDesktopShortcuts && globalStandaloneSelected}
-                                    disabled={Boolean(busy) || !globalStandaloneSelected}
-                                    aria-label="Global desktop shortcuts"
-                                    onChange={toggleGlobalDesktopShortcuts}
-                                  />
-                                  <span className="checkbox-mark">{globalDesktopShortcuts && globalStandaloneSelected && <Check size={10} strokeWidth={2.5} />}</span>
-                                  <span>Desktop shortcuts</span>
-                                </label>
-                              )}
+                              {supportsDesktopShortcuts && (() => {
+                                const globalShortcutTip = globalStandaloneSelected
+                                  ? `Create ${platformProfile.shortcutPluralLabel} for ${platformProfile.formatShortLabels.Standalone} installs`
+                                  : `Select ${platformProfile.formatShortLabels.Standalone} to enable global ${platformProfile.shortcutPluralLabel}`;
+                                return (
+                                  <label
+                                    className={`format-chip shortcut-chip ${globalDesktopShortcuts && globalStandaloneSelected ? 'checked' : ''} ${globalStandaloneSelected ? '' : 'disabled-chip'}`}
+                                    title={globalShortcutTip}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={globalDesktopShortcuts && globalStandaloneSelected}
+                                      disabled={Boolean(busy) || !globalStandaloneSelected}
+                                      aria-label={`Global ${platformProfile.shortcutPluralLabel.toLowerCase()}`}
+                                      title={globalShortcutTip}
+                                      onChange={toggleGlobalDesktopShortcuts}
+                                    />
+                                    <span className="checkbox-mark">{globalDesktopShortcuts && globalStandaloneSelected && <Check size={10} strokeWidth={2.5} />}</span>
+                                    <span>{platformProfile.shortcutPluralLabel}</span>
+                                  </label>
+                                );
+                              })()}
                             </div>
                           </div>
                           {(customOverrideCount > 0 || missingFormatPlugins.length > 0) && (
@@ -1024,6 +1115,7 @@ export function App() {
                                 <button
                                   type="button"
                                   className="notes-toggle format-reset-button"
+                                  title="Clear all group and plugin overrides and use global settings"
                                   disabled={Boolean(busy)}
                                   onClick={resetAllCustomOverrides}
                                 >
@@ -1034,6 +1126,7 @@ export function App() {
                                 <button
                                   type="button"
                                   className="button button-secondary button-small"
+                                  title="Install missing selected formats on installed plugins"
                                   disabled={Boolean(busy)}
                                   onClick={() => void installMissingFormats()}
                                 >
@@ -1047,7 +1140,7 @@ export function App() {
                           <span>Plugin</span>
                           <span className="list-heading-right">
                             {updatesWithNotes.length > 0 && (
-                              <button type="button" className="notes-toggle list-notes-toggle" onClick={() => { const next = !allNotesExpanded; setExpandedNotes(prev => { const copy = { ...prev }; updatesWithNotes.forEach(item => { copy[item.id] = next; }); return copy; }); }}>
+                              <button type="button" className="notes-toggle list-notes-toggle" title={allNotesExpanded ? 'Collapse all release notes' : 'Expand all release notes'} onClick={() => { const next = !allNotesExpanded; setExpandedNotes(prev => { const copy = { ...prev }; updatesWithNotes.forEach(item => { copy[item.id] = next; }); return copy; }); }}>
                                 {allNotesExpanded ? 'Collapse all notes' : 'Expand all notes'}
                               </button>
                             )}
@@ -1056,12 +1149,12 @@ export function App() {
                         </div>
                         {pluginGroups.map(group => {
                           const isCollapsed = !hasActiveFilter && Boolean(collapsedGroups[group.type]);
-                          const standaloneName = STANDALONE_LABELS[state.platform] ?? 'Standalone';
-                          const standaloneSuffix = group.standaloneInstalledCount === 1 ? '' : 's';
+                          const standaloneName = platformProfile.formatShortLabels.Standalone;
                           const shortcutHint = group.standaloneInstalledCount > 0
-                            ? `${group.standaloneInstalledCount} installed Standalone${standaloneSuffix} will update immediately`
-                            : 'Applies when Standalone builds are installed';
+                            ? `${group.standaloneInstalledCount} installed ${standaloneName} will update immediately`
+                            : `Applies when ${standaloneName} builds are installed`;
                           const updateLabel = group.updateCount === 1 ? 'update' : 'updates';
+                          const groupToggleTip = isCollapsed ? `Expand ${group.title} plugins` : `Collapse ${group.title} plugins`;
                           return (
                           <section className="plugin-group" key={group.type} aria-label={`${group.title} plugins`}>
                             <div className="plugin-group-header">
@@ -1071,6 +1164,7 @@ export function App() {
                                   className="plugin-group-toggle"
                                   aria-expanded={!isCollapsed}
                                   aria-label={`Toggle ${group.title} plugins`}
+                                  title={groupToggleTip}
                                   onClick={() => setCollapsedGroups(prev => ({ ...prev, [group.type]: !prev[group.type] }))}
                                 >
                                   <ChevronDown size={14} className={isCollapsed ? 'group-chevron-collapsed' : ''} aria-hidden="true" />
@@ -1080,22 +1174,28 @@ export function App() {
                                 </button>
                               </h3>
                               <div className="plugin-group-actions">
-                                <GroupTriToggle
-                                  ariaLabel={`${group.title} ${standaloneName}`}
-                                  label={standaloneName}
-                                  title={`Toggle ${standaloneName} for all ${group.title} plugins`}
-                                  checked={group.standaloneState === 'all'}
-                                  indeterminate={group.standaloneState === 'some'}
-                                  enabledCount={group.standaloneEnabledCount}
-                                  totalCount={group.allInGroupCount}
-                                  disabled={Boolean(busy)}
-                                  onToggle={() => toggleGroupStandalone(group.type, group.standaloneState !== 'all')}
-                                />
+                                {group.formatToggles.map(toggle => {
+                                  const formatName = platformProfile.formatShortLabels[toggle.format];
+                                  return (
+                                    <GroupTriToggle
+                                      key={toggle.format}
+                                      ariaLabel={`${group.title} ${formatName}`}
+                                      label={formatName}
+                                      title={`Toggle ${formatName} for all ${group.title} plugins`}
+                                      checked={toggle.state === 'all'}
+                                      indeterminate={toggle.state === 'some'}
+                                      enabledCount={toggle.enabledCount}
+                                      totalCount={group.allInGroupCount}
+                                      disabled={Boolean(busy)}
+                                      onToggle={() => toggleGroupFormat(group.type, toggle.format, toggle.state !== 'all')}
+                                    />
+                                  );
+                                })}
                                 {supportsDesktopShortcuts && (
                                   <GroupTriToggle
-                                    ariaLabel={`${group.title} desktop shortcuts`}
-                                    label="Desktop shortcuts"
-                                    title={`Toggle Desktop shortcuts for all ${group.title} plugins (${shortcutHint})`}
+                                    ariaLabel={`${group.title} ${platformProfile.shortcutPluralLabel.toLowerCase()}`}
+                                    label={platformProfile.shortcutPluralLabel}
+                                    title={`Toggle ${platformProfile.shortcutPluralLabel} for all ${group.title} plugins (${shortcutHint})`}
                                     checked={group.shortcutState === 'all'}
                                     indeterminate={group.shortcutState === 'some'}
                                     enabledCount={group.shortcutEnabledCount}
@@ -1110,6 +1210,7 @@ export function App() {
                                     className="button button-secondary button-small group-action-button"
                                     disabled={Boolean(busy)}
                                     aria-label={`Update ${group.title} plugins`}
+                                    title={`Update all ${group.title} plugins with newer releases`}
                                     onClick={() => void updateGroup(group.type, group.title)}
                                   >
                                     <RefreshCw size={12} />Update {group.title} ({group.updateCount})
@@ -1121,6 +1222,7 @@ export function App() {
                                     className="button button-quiet button-small group-action-button"
                                     disabled={Boolean(busy)}
                                     aria-label={`Install ${group.title} plugins`}
+                                    title={`Install all uninstalled ${group.title} plugins`}
                                     onClick={() => void installGroup(group.type, group.title)}
                                   >
                                     <Download size={12} />Install {group.title} ({group.installableCount})
@@ -1208,7 +1310,7 @@ export function App() {
                           </section>
                           );
                         })}
-                        <p className="library-footnote">Rescan plugins in your DAW after installing.</p>
+                        <p className="library-footnote">{platformProfile.libraryFootnote}</p>
                       </section>
                       {selected && (
                         <PluginDetail
@@ -1259,7 +1361,7 @@ export function App() {
         onInstall={installManagerUpdate}
       />
     )}
-    {notice && <div className={`toast toast-${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.kind === 'error' ? <CircleAlert size={18} /> : <CircleCheck size={18} />}<span>{notice.message}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice(null)}><X size={16} /></button></div>}
+    {notice && <div className={`toast toast-${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.kind === 'error' ? <CircleAlert size={18} /> : <CircleCheck size={18} />}<span>{notice.message}</span><button className="icon-button" aria-label="Dismiss notification" title="Dismiss this notification" onClick={() => setNotice(null)}><X size={16} /></button></div>}
   </div>;
 }
 
@@ -1282,6 +1384,7 @@ function GroupTriToggle({ ariaLabel, label, title, checked, indeterminate, enabl
         checked={checked}
         disabled={disabled}
         aria-label={ariaLabel}
+        title={title}
         onChange={onToggle}
       />
       <span className="checkbox-mark">
@@ -1301,12 +1404,14 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
   onLaunchStandalone?: (plugin: Plugin) => Promise<void>;
   onNavigateList?: (delta: number) => void; onSelect: () => void;
 }) {
-  const activeFormats = resolveDesiredFormats(plugin, settings);
-  const savedFormatsOverride = (settings.pluginFormats?.[plugin.id] ?? []).filter(format => plugin.formats.includes(format));
+  const platformProfile = PLATFORM_UI[platform] ?? PLATFORM_UI.linux;
+  const visibleFormats = plugin.formats.filter(format => platformProfile.formats.includes(format));
+  const activeFormats = resolveDesiredFormats(plugin, settings).filter(format => visibleFormats.includes(format));
+  const savedFormatsOverride = (settings.pluginFormats?.[plugin.id] ?? []).filter(format => visibleFormats.includes(format));
   const shortcutOverride = settings.pluginDesktopShortcuts?.[plugin.id];
-  const supportsDesktopShortcuts = platform === 'win32' || platform === 'linux';
+  const supportsDesktopShortcuts = platformProfile.supportsDesktopShortcuts;
   const resolvedType: PluginType = plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx');
-  const groupFormatOverride = (settings.groupFormats?.[resolvedType] ?? []).filter(format => plugin.formats.includes(format));
+  const groupFormatOverride = (settings.groupFormats?.[resolvedType] ?? []).filter(format => visibleFormats.includes(format));
   const groupShortcutOverride = supportsDesktopShortcuts ? settings.groupDesktopShortcuts?.[resolvedType] : undefined;
   const hasCustomOverride = savedFormatsOverride.length > 0 || (supportsDesktopShortcuts && typeof shortcutOverride === 'boolean');
   const hasGroupOverride = !hasCustomOverride && (groupFormatOverride.length > 0 || typeof groupShortcutOverride === 'boolean');
@@ -1343,16 +1448,15 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
   const cpuPercentLabel = formatCpuPercent(plugin.cpuPercent);
   const cpuTitleSuffix = cpuPercentLabel ? ` · ${cpuPercentLabel}` : '';
   const sizeLabel = formatBytes(resolveInstallBytes(plugin, release, activeFormats));
-  const standaloneLabel = STANDALONE_LABELS[platform] ?? 'Standalone';
+  const standaloneLabel = platformProfile.formatShortLabels.Standalone;
   const standaloneSelected = activeFormats.includes('Standalone');
   const installedByFormat = new Map(plugin.installed.map(item => [item.format, item]));
   const standaloneInstalled = Boolean(installedByFormat.get('Standalone'));
   const shortcutEnabled = standaloneSelected || standaloneInstalled;
   const shortcutChecked = shortcutEnabled && desktopShortcut;
-  const shortcutTargetSuffix = platform === 'win32' ? '.exe' : '';
   const shortcutTitle = shortcutEnabled
-    ? `Create Desktop shortcut for ${plugin.name}${shortcutTargetSuffix}`
-    : `Select ${standaloneLabel} to create a Desktop shortcut`;
+    ? `Create ${platformProfile.shortcutLabel} for ${plugin.name}${platformProfile.launchTargetSuffix}`
+    : `Select ${standaloneLabel} to create a ${platformProfile.shortcutLabel}`;
   const inheritedScopeLabel = hasGroupOverride ? 'Group' : 'Global';
   const scopeLabel = hasCustomOverride ? 'Custom' : inheritedScopeLabel;
   const inheritedScopeBadge = hasGroupOverride ? 'badge-group' : 'badge-default';
@@ -1365,6 +1469,7 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
     <button
       type="button"
       className="plugin-row-select"
+      title={`Select ${plugin.name} to view details`}
       onClick={onSelect}
       onKeyDown={event => {
         if (event.key === 'ArrowDown') { event.preventDefault(); onNavigateList?.(1); return; }
@@ -1380,20 +1485,21 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
       <ChevronRight className="row-chevron" size={14} />
     </button>
     <div className="plugin-row-formats" aria-label={`${plugin.name} install formats`}>
-      {plugin.formats.map(format => {
-        const formatLabel = format === 'Standalone' ? standaloneLabel : format;
+      {visibleFormats.map(format => {
+        const formatLabel = platformProfile.formatShortLabels[format];
         const isSelected = activeFormats.includes(format);
         const installedItem = installedByFormat.get(format);
         const installedVersion = formatVersion(installedItem?.version ?? '');
         const versionSegment = installedVersion ? `v${installedVersion} ` : '';
-        const installedHint = installedItem ? `${formatLabel} ${versionSegment}installed` : '';
+        const formatTip = installedItem ? `${formatLabel} ${versionSegment}installed` : `Toggle ${formatLabel} for ${plugin.name}`;
         return (
-          <label className={`format-chip ${isSelected ? 'checked' : ''} ${installedItem ? 'installed-chip' : ''}`} key={format} title={installedHint || undefined}>
+          <label className={`format-chip ${isSelected ? 'checked' : ''} ${installedItem ? 'installed-chip' : ''}`} key={format} title={formatTip}>
             <input
               type="checkbox"
               checked={isSelected}
               disabled={Boolean(busy)}
               aria-label={`${plugin.name} ${formatLabel}`}
+              title={formatTip}
               onChange={() => onToggleFormat(format)}
             />
             <span className="checkbox-mark">{isSelected && <Check size={10} strokeWidth={2.5} />}</span>
@@ -1411,11 +1517,12 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
               type="checkbox"
               checked={shortcutChecked}
               disabled={Boolean(busy) || !shortcutEnabled}
-              aria-label={`${plugin.name} desktop shortcut`}
+              aria-label={`${plugin.name} ${platformProfile.shortcutLabel.toLowerCase()}`}
+              title={shortcutTitle}
               onChange={() => onToggleDesktopShortcut(!desktopShortcut)}
             />
             <span className="checkbox-mark">{shortcutChecked && <Check size={10} strokeWidth={2.5} />}</span>
-            <span>Desktop shortcut</span>
+            <span>{platformProfile.shortcutLabel}</span>
           </label>
         );
       })()}
@@ -1425,10 +1532,10 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
           className="notes-toggle row-launch-button"
           disabled={Boolean(busy)}
           aria-label={`Launch ${plugin.name} standalone`}
-          title={`Launch ${plugin.name}`}
+          title={`${platformProfile.launchButtonLabel} ${plugin.name}${platformProfile.launchTargetSuffix}`}
           onClick={() => void onLaunchStandalone(plugin)}
         >
-          <Play size={11} />Launch
+          <Play size={11} />{platformProfile.launchButtonLabel}
         </button>
       )}
       <span className="plugin-row-format-scope">
@@ -1441,6 +1548,7 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
             className="notes-toggle format-reset-button"
             disabled={Boolean(busy)}
             aria-label={`Use global settings for ${plugin.name}`}
+            title={`Clear custom overrides for ${plugin.name} and use global settings`}
             onClick={onResetOverrides}
           >
             Use global
@@ -1450,7 +1558,7 @@ function PluginRow({ plugin, platform, settings, selected, busy, progress, showU
     </div>
   </div>
   {hasNotes && notesRelease && <div className="plugin-row-notes">
-    <button type="button" className="notes-toggle" aria-expanded={notesOpen} aria-controls={notesId} onClick={onToggleNotes}>
+    <button type="button" className="notes-toggle" aria-expanded={notesOpen} aria-controls={notesId} title={notesOpen ? `Hide full release notes for ${plugin.name}` : `Show full release notes for ${plugin.name}`} onClick={onToggleNotes}>
       <ChevronDown size={13} className={notesOpen ? 'notes-toggle-open' : ''} aria-hidden="true" />
       <span>{notesOpen ? 'Hide full notes' : 'Show full notes'}</span>
     </button>
@@ -1566,6 +1674,10 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
   const cpuPercentLabel = formatCpuPercent(plugin.cpuPercent);
   const cpuBadgeDetail = cpuPercentLabel || CPU_TIER_LABELS[cpuTier];
   const cpuTitleSuffix = cpuPercentLabel ? ` · ${cpuPercentLabel}` : '';
+  const platformProfile = PLATFORM_UI[state.platform] ?? PLATFORM_UI.linux;
+  const detailPlatformFormats = plugin.formats.filter(format => platformProfile.formats.includes(format));
+  const detailFormatsText = detailPlatformFormats.map(format => platformProfile.formatShortLabels[format]).join(', ');
+  const selectedFormatsText = formats.map(format => platformProfile.formatShortLabels[format]).join(' + ');
   const installSizeLabel = formatBytes(resolveInstallBytes(plugin, release, formats));
   const standaloneInstall = plugin.installed.find(item => item.format === 'Standalone');
 
@@ -1583,6 +1695,7 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
           <button
             type="button"
             className="notes-toggle rom-guide-link"
+            title={`Open ROM setup guide for ${plugin.name} on GitHub`}
             onClick={() => void openExternal(`${plugin.url}#readme`)}
           >
             ROM setup guide<ArrowUpRight size={11} />
@@ -1595,6 +1708,7 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
         <button
           type="button"
           className="plugin-screenshot-button"
+          title={`Open full-size screenshot of ${plugin.name}`}
           onClick={() => setShowScreenshotModal(true)}
           aria-label={`Enlarge ${plugin.name} screenshot`}
         >
@@ -1619,6 +1733,12 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
         <span className="detail-spec-label">Type</span>
         <span className="detail-spec-value">{PLUGIN_TYPE_LABELS[resolvedType]}</span>
       </div>
+      {detailFormatsText && (
+        <div className="detail-spec-item">
+          <span className="detail-spec-label">{platformProfile.name} formats</span>
+          <span className="detail-spec-value">{detailFormatsText}</span>
+        </div>
+      )}
       {plugin.cpuGrade !== undefined && (
         <div className="detail-spec-item">
           <span className="detail-spec-label"><Cpu size={11} />CPU load</span>
@@ -1676,10 +1796,10 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
       );
     })}
     <div className="version-label"><label htmlFor={`release-${plugin.id}`}>Release</label>{releaseMeta && <span>{releaseMeta}</span>}</div>
-    <div className="release-select"><select id={`release-${plugin.id}`} value={release?.tag ?? ''} onChange={event => setTag(event.target.value)} disabled={!plugin.releases.length || Boolean(busy)}>{plugin.releases.length ? plugin.releases.map((item, index) => <option key={item.tag} value={item.tag}>Version {formatVersion(item.tag)}{item.prerelease ? ' (pre-release)' : index === 0 ? ' (latest)' : ''}</option>) : <option value="">No releases yet</option>}</select><ChevronDown size={15} /></div>
+    <div className="release-select"><select id={`release-${plugin.id}`} title={`Select release version for ${plugin.name}`} value={release?.tag ?? ''} onChange={event => setTag(event.target.value)} disabled={!plugin.releases.length || Boolean(busy)}>{plugin.releases.length ? plugin.releases.map((item, index) => <option key={item.tag} value={item.tag}>Version {formatVersion(item.tag)}{item.prerelease ? ' (pre-release)' : index === 0 ? ' (latest)' : ''}</option>) : <option value="">No releases yet</option>}</select><ChevronDown size={15} /></div>
     {available ? (
       <div className="install-actions">
-        <button className="button button-primary install-button" disabled={Boolean(busy) || formats.length === 0 || sameVersion} onClick={handleInstallClick}>
+        <button className="button button-primary install-button" title={selectedFormatsText ? `${action} (${selectedFormatsText})` : action} disabled={Boolean(busy) || formats.length === 0 || sameVersion} onClick={handleInstallClick}>
           {working ? <LoaderCircle size={16} className="spin" /> : sameVersion ? <Check size={16} /> : <Download size={16} />}
           {working ? busy?.action === 'Removing' ? 'Removing…' : busy?.action === 'Moving' ? 'Moving…' : (busy?.action === 'Updating' || action === 'Update plugin') ? 'Updating…' : 'Installing…' : action}
         </button>
@@ -1699,17 +1819,17 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
             className="button button-secondary launch-button"
             disabled={Boolean(busy)}
             aria-label={`Launch ${plugin.name}`}
-            title={`Launch ${plugin.name} Standalone`}
+            title={`${platformProfile.launchButtonLabel} ${plugin.name}${platformProfile.launchTargetSuffix}`}
             onClick={() => void onLaunchStandalone()}
           >
-            <Play size={14} />Launch
+            <Play size={14} />{platformProfile.launchButtonLabel}
           </button>
         )}
       </div>
     ) : (
       <div className="source-availability">
         <p>{release ? `No ${platformName(state.platform)} download for this release.` : 'A packaged release is not available yet.'}</p>
-        <button className="button button-secondary" onClick={() => void openExternal(`${plugin.url}/releases`)}>View releases<ArrowUpRight size={14} /></button>
+        <button className="button button-secondary" title={`Open ${plugin.name} releases on GitHub`} onClick={() => void openExternal(`${plugin.url}/releases`)}>View releases<ArrowUpRight size={14} /></button>
       </div>
     )}
     {working && (() => {
@@ -1726,6 +1846,7 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
               <button
                 type="button"
                 className="button button-quiet button-small cancel-progress-button"
+                title="Cancel the active operation"
                 disabled={cancelling}
                 onClick={() => void onCancel()}
               >
@@ -1737,14 +1858,14 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
       );
     })()}
     {hasOldLocation && <p className="unmanaged-note"><CircleAlert size={14} /><span>Installed in a previous folder. Click "{action}" to move it to your current folder.</span></p>}
-    {unmanaged.length > 0 && <p className="unmanaged-note"><CircleAlert size={14} /><span>{unmanaged.map(item => item.format).join(', ')} found outside this manager. You can replace it with a managed copy or remove it.</span></p>}
+    {unmanaged.length > 0 && <p className="unmanaged-note"><CircleAlert size={14} /><span>{unmanaged.map(item => platformProfile.formatShortLabels[item.format]).join(', ')} found outside this manager. You can replace it with a managed copy or remove it.</span></p>}
     {plugin.installed.length > 0 && (
       <div className="installed-details">
         <div className="installed-details-heading">
           <Check size={13} />
           <span>On this computer</span>
           {onOpenFolder && (
-            <button className="icon-button open-folder-button" onClick={() => void onOpenFolder(plugin.installed[0].path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} folder`} title="Open plugin folder">
+            <button className="icon-button open-folder-button" onClick={() => void onOpenFolder(plugin.installed[0].path)} disabled={Boolean(busy)} aria-label={`Open ${plugin.name} folder`} title={platformProfile.revealFolderLabel}>
               <FolderOpen size={14} />
             </button>
           )}
@@ -1754,8 +1875,7 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
         </div>
         {plugin.installed.map(item => {
           const itemSizeLabel = formatBytes(item.size ?? 0);
-          const standaloneName = STANDALONE_LABELS[state.platform] ?? 'Standalone';
-          const installedLabel = item.format === 'Standalone' ? standaloneName : item.format;
+          const installedLabel = platformProfile.formatShortLabels[item.format];
           const mismatchSuffix = item.locationMismatch ? ' (previous folder)' : '';
           const statusSuffix = !item.managed ? ' (outside manager)' : mismatchSuffix;
           const formattedItemVersion = formatVersion(item.version || '');
@@ -1801,13 +1921,13 @@ function PluginDetail({ plugin, formats, state, busy, cancelling = false, progre
       </div>
     )}
     <div className="detail-links">
-      <button onClick={() => void openExternal(plugin.url)}><Github size={14} /><span>Release page</span><ArrowUpRight size={13} /></button>
-      {release && <button onClick={() => void openExternal(release.url)}><ExternalLink size={14} /><span>Release notes</span><ArrowUpRight size={13} /></button>}
-      {onInstallLocalFile && <button type="button" disabled={Boolean(busy)} onClick={() => void onInstallLocalFile()}><FolderOpen size={14} /><span>Install from local archive…</span></button>}
+      <button title={`Open ${plugin.name} repository on GitHub`} onClick={() => void openExternal(plugin.url)}><Github size={14} /><span>Release page</span><ArrowUpRight size={13} /></button>
+      {release && <button title={`Open ${plugin.name} release notes on GitHub`} onClick={() => void openExternal(release.url)}><ExternalLink size={14} /><span>Release notes</span><ArrowUpRight size={13} /></button>}
+      {onInstallLocalFile && <button type="button" title={`Install ${plugin.name} from a local .zip or .tar.gz file`} disabled={Boolean(busy)} onClick={() => void onInstallLocalFile()}><FolderOpen size={14} /><span>Install from local archive…</span></button>}
     </div>
     </div>
-    {removeTargets && <ConfirmDialog title={`Remove ${plugin.name}?`} description={`This removes ${plugin.name} (${removeTargets.join(' and ')}) from your computer.`} cancelLabel="Keep plugin" actionLabel="Remove plugin" danger={true} busy={Boolean(busy)} onCancel={() => setRemoveTargets(null)} onConfirm={async () => { if (await uninstall(removeTargets, { unmanaged: true })) setRemoveTargets(null); }} />}
-    {confirmReplace && <ConfirmDialog title={`Replace existing ${plugin.name}?`} description={`An unmanaged ${formats.join(', ')} plugin already exists in your installation folder. OpenVST Manager will replace it with version ${formatVersion(release?.tag ?? '')} and manage it.`} cancelLabel="Keep existing" actionLabel="Replace and install" danger={false} busy={Boolean(busy)} onCancel={() => setConfirmReplace(false)} onConfirm={async () => { if (release && await install(release.tag, formats, { overwrite: true })) setConfirmReplace(false); }} />}
+    {removeTargets && <ConfirmDialog title={`Remove ${plugin.name}?`} description={`This removes ${plugin.name} (${removeTargets.map(target => platformProfile.formatShortLabels[target]).join(' and ')}) from your computer.`} cancelLabel="Keep plugin" actionLabel="Remove plugin" danger={true} busy={Boolean(busy)} onCancel={() => setRemoveTargets(null)} onConfirm={async () => { if (await uninstall(removeTargets, { unmanaged: true })) setRemoveTargets(null); }} />}
+    {confirmReplace && <ConfirmDialog title={`Replace existing ${plugin.name}?`} description={`An unmanaged ${formats.map(target => platformProfile.formatShortLabels[target]).join(', ')} plugin already exists in your installation folder. OpenVST Manager will replace it with version ${formatVersion(release?.tag ?? '')} and manage it.`} cancelLabel="Keep existing" actionLabel="Replace and install" danger={false} busy={Boolean(busy)} onCancel={() => setConfirmReplace(false)} onConfirm={async () => { if (release && await install(release.tag, formats, { overwrite: true })) setConfirmReplace(false); }} />}
     {showScreenshotModal && shotSrc && !imageFailed && <ScreenshotDialog name={plugin.name} src={shotSrc} onClose={() => setShowScreenshotModal(false)} />}
   </aside>;
 }
@@ -1831,7 +1951,7 @@ function ScreenshotDialog({ name, src, onClose }: { name: string; src: string; o
       <div className="screenshot-dialog-content">
         <div className="screenshot-dialog-header">
           <h2 id="screenshot-dialog-title">{name}</h2>
-          <button autoFocus type="button" className="button button-secondary button-small" onClick={onClose}>
+          <button autoFocus type="button" className="button button-secondary button-small" title="Close screenshot preview" onClick={onClose}>
             <X size={13} />Close
           </button>
         </div>
@@ -1853,7 +1973,7 @@ function ConfirmDialog({ title, description, busy, actionLabel = 'Remove plugin'
     dialog?.showModal();
     return () => { dialog?.close(); previousFocus?.focus(); };
   }, []);
-  return <dialog ref={ref} className="confirm-dialog" onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }} onClick={event => { if (event.target === event.currentTarget && !busy) onCancel(); }} aria-labelledby="confirm-title" aria-describedby="confirm-description"><div className="dialog-content"><span className="dialog-icon">{danger ? <Trash2 size={22} strokeWidth={1.5} /> : <Download size={22} strokeWidth={1.5} />}</span><h2 id="confirm-title">{title}</h2><p id="confirm-description">{description}</p><div className="dialog-actions"><button autoFocus className="button button-secondary" disabled={busy} onClick={onCancel}>{cancelLabel}</button><button className={`button ${danger ? 'button-danger' : 'button-primary'}`} disabled={busy} onClick={() => void onConfirm()}>{busy ? <LoaderCircle size={14} className="spin" /> : danger ? <Trash2 size={14} /> : <Download size={14} />}{busy ? 'Working…' : actionLabel}</button></div></div></dialog>;
+  return <dialog ref={ref} className="confirm-dialog" onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }} onClick={event => { if (event.target === event.currentTarget && !busy) onCancel(); }} aria-labelledby="confirm-title" aria-describedby="confirm-description"><div className="dialog-content"><span className="dialog-icon">{danger ? <Trash2 size={22} strokeWidth={1.5} /> : <Download size={22} strokeWidth={1.5} />}</span><h2 id="confirm-title">{title}</h2><p id="confirm-description">{description}</p><div className="dialog-actions"><button autoFocus className="button button-secondary" title={cancelLabel} disabled={busy} onClick={onCancel}>{cancelLabel}</button><button className={`button ${danger ? 'button-danger' : 'button-primary'}`} title={actionLabel} disabled={busy} onClick={() => void onConfirm()}>{busy ? <LoaderCircle size={14} className="spin" /> : danger ? <Trash2 size={14} /> : <Download size={14} />}{busy ? 'Working…' : actionLabel}</button></div></div></dialog>;
 }
 
 function UpdateModal({
@@ -1911,20 +2031,20 @@ function UpdateModal({
         )}
         <div className="dialog-actions">
           {update.url && update.autoInstallSupported && (
-            <button type="button" className="button button-quiet" disabled={Boolean(isUpdating)} onClick={() => void openExternal(update.url!)} style={{ marginRight: 'auto' }}>
+            <button type="button" className="button button-quiet" title="Open release page on GitHub" disabled={Boolean(isUpdating)} onClick={() => void openExternal(update.url!)} style={{ marginRight: 'auto' }}>
               <ExternalLink size={13} />View release
             </button>
           )}
-          <button autoFocus className="button button-secondary" disabled={Boolean(isUpdating)} onClick={onClose}>
+          <button autoFocus className="button button-secondary" title="Dismiss this update prompt" disabled={Boolean(isUpdating)} onClick={onClose}>
             Later
           </button>
           {update.autoInstallSupported ? (
-            <button className="button button-primary" disabled={Boolean(isUpdating)} onClick={() => void onInstall()}>
+            <button className="button button-primary" title="Download, verify, and launch the update installer" disabled={Boolean(isUpdating)} onClick={() => void onInstall()}>
               {isUpdating ? <LoaderCircle size={14} className="spin" /> : <Download size={14} />}
               {isUpdating ? 'Updating…' : 'Install and restart'}
             </button>
           ) : update.url ? (
-            <button className="button button-primary" onClick={() => { void openExternal(update.url!); onClose(); }}>
+            <button className="button button-primary" title="Download the latest release from GitHub" onClick={() => { void openExternal(update.url!); onClose(); }}>
               <ExternalLink size={14} />Download release
             </button>
           ) : null}
@@ -1989,21 +2109,22 @@ function WhatsNewDialog({
           })}
         </div>
         <div className="whats-new-footer">
-          <label className={`format-chip ${showAfterUpdates ? 'checked' : ''}`}>
+          <label className={`format-chip ${showAfterUpdates ? 'checked' : ''}`} title="Show What's New after updating plugins">
             <input
               type="checkbox"
               checked={showAfterUpdates}
               aria-label="Show What’s New after updates"
+              title="Show What's New after updating plugins"
               onChange={() => onToggleShowAfterUpdates(!showAfterUpdates)}
             />
             <span className="checkbox-mark">{showAfterUpdates && <Check size={10} strokeWidth={2.5} />}</span>
             <span>Show after updates</span>
           </label>
           <div className="dialog-actions">
-            <button type="button" className="button button-secondary" onClick={onCopy}>
+            <button type="button" className="button button-secondary" title="Copy these release notes as Markdown" onClick={onCopy}>
               <Copy size={14} />Copy as Markdown
             </button>
-            <button autoFocus type="button" className="button button-primary" onClick={onClose}>
+            <button autoFocus type="button" className="button button-primary" title="Close update notes" onClick={onClose}>
               Done
             </button>
           </div>
@@ -2037,8 +2158,9 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
       : trimmed.startsWith('/');
   };
 
-  const formats = PLATFORM_FORMATS[state.platform] ?? PLATFORM_FORMATS.linux;
-  const supportsDesktopShortcuts = state.platform === 'win32' || state.platform === 'linux';
+  const platformProfile = PLATFORM_UI[state.platform] ?? PLATFORM_UI.linux;
+  const formats = platformProfile.formats;
+  const supportsDesktopShortcuts = platformProfile.supportsDesktopShortcuts;
   const platformFallbacks = FALLBACK_PATHS_BY_PLATFORM[state.platform] ?? FALLBACK_PATHS_BY_PLATFORM.linux;
   const resolveSavedPath = (format: PluginFormat) =>
     state.settings.paths?.[format] || state.defaultPaths?.[format] || platformFallbacks[format];
@@ -2396,9 +2518,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
           const isDefault = normalize(currentPath) === normalize(defaultPath);
           const matchingOption = options.find(opt => normalize(opt.path) === normalize(currentPath));
           const selectValue = matchingOption ? matchingOption.path : '__custom__';
-          const folderHeading = format === 'AU'
-            ? 'Audio Units (AU)'
-            : (format === 'Standalone' ? (STANDALONE_LABELS[state.platform] ?? 'Standalone') : 'VST3');
+          const folderHeading = platformProfile.formatFullLabels[format];
           const ariaPrefix = FORMAT_ARIA_NAMES[format];
 
           const isReadOnly = normalize(currentPath) === normalize(resolveSavedPath(format)) && state.pathWritable?.[format] === false;
@@ -2418,6 +2538,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                 <select
                   id={`path-select-${format}`}
                   aria-label={`${ariaPrefix} location`}
+                  title={`Select a preset ${folderHeading} folder`}
                   value={selectValue}
                   onChange={event => {
                     const next = event.target.value;
@@ -2437,6 +2558,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                 <input
                   id={`path-${format}`}
                   aria-label={`${ariaPrefix} path`}
+                  title={`Enter the ${folderHeading} installation path`}
                   value={draft.paths[format] || ''}
                   onChange={event => setDraft(current => ({ ...current, paths: { ...current.paths, [format]: event.target.value } }))}
                   spellCheck={false}
@@ -2458,14 +2580,14 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                   <button
                     type="button"
                     className="button button-secondary button-small"
-                    title={normalize(currentPath) === normalize(resolveSavedPath(format)) ? `Open ${format} folder` : 'Save changes before opening folder'}
+                    title={normalize(currentPath) === normalize(resolveSavedPath(format)) ? `${platformProfile.revealFolderLabel} (${folderHeading})` : 'Save changes before opening folder'}
                     disabled={Boolean(busy) || choosing || !currentPath.trim() || normalize(currentPath) !== normalize(resolveSavedPath(format))}
                     onClick={() => void onOpenFolder(currentPath)}
                   >
                     <FolderOpen size={12} />Open
                   </button>
                 )}
-                <button className="button button-secondary" onClick={() => void choose(format)} disabled={Boolean(busy) || choosing}>
+                <button className="button button-secondary" title={`Choose a ${folderHeading} folder`} onClick={() => void choose(format)} disabled={Boolean(busy) || choosing}>
                   Browse
                 </button>
               </div>
@@ -2473,12 +2595,12 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                 <p className="path-error">Enter an absolute folder path.</p>
               )}
               {isReadOnly && (
-                <p className="path-error">This folder requires administrator permissions. Choose User folder above or pick a writable folder.</p>
+                <p className="path-error">{platformProfile.readOnlyFolderHint}</p>
               )}
             </div>
           );
         })}
-        {state.platform === 'win32' && <p className="settings-hint">Add your VST3 folder to your DAW’s plugin search paths, then rescan.</p>}
+        <p className="settings-hint">{platformProfile.dawHint}</p>
       </section>
 
       {/* 2. Stray Installs (From TUS: Still installed where they no longer belong) */}
@@ -2488,23 +2610,25 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
             <h2>Still installed where they no longer belong</h2>
             <button
               className="button button-secondary button-small"
+              title="Move all plugins from previous folders to current folders"
               disabled={Boolean(busy)}
               onClick={() => void handleMoveAll()}
             >
               <Folder size={14} />Move all to current folder
             </button>
           </div>
-          <p>A location was changed after these were installed. They are still on disk and hosts that scan those folders still load them.</p>
+          <p>These plugins stay in an earlier folder. Move them to your current folder or remove them.</p>
           <div className="stray-install-list">
             {strayInstalls.map(({ plugin, item }) => (
               <div className="stray-install-row" key={`${plugin.id}-${item.format}-${item.path}`}>
                 <div className="stray-install-info">
-                  <span className="stray-install-name">{plugin.name} ({item.format})</span>
+                  <span className="stray-install-name">{plugin.name} ({platformProfile.formatShortLabels[item.format]})</span>
                   <span className="stray-install-path" title={item.path}>{item.path}</span>
                 </div>
                 <div className="stray-install-actions">
                   <button
                     className="button button-secondary button-small"
+                    title={`Move ${plugin.name} (${platformProfile.formatShortLabels[item.format]}) to current folder`}
                     disabled={Boolean(busy)}
                     onClick={() => void operate(plugin.id, 'Moving', () => manager.move ? manager.move({ id: plugin.id, formats: [item.format], overwrite: true }) : manager.install({ id: plugin.id, tag: plugin.releases[0]?.tag ?? '', formats: [item.format], overwrite: true }), `${plugin.name} moved to current folder.`)}
                   >
@@ -2512,6 +2636,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                   </button>
                   <button
                     className="button button-danger button-small"
+                    title={`Remove ${plugin.name} (${platformProfile.formatShortLabels[item.format]})`}
                     disabled={Boolean(busy)}
                     onClick={() => void operate(plugin.id, 'Removing', () => manager.uninstall({ id: plugin.id, formats: [item.format], unmanaged: true }), `${plugin.name} removed.`)}
                   >
@@ -2537,12 +2662,13 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
             </span>
           </span>
         </div>
-        <p>Where backups are kept. A folder that Dropbox, OneDrive, iCloud Drive or Google Drive synchronises keeps them off this computer as well. Backups made before a change stay in the folder they were made in.</p>
+        <p>The manager backs up replaced plugins here. Earlier backups stay in their previous folder.</p>
         <div className="path-control">
           <Folder size={17} />
           <input
             id="backup-folder-input"
             aria-label="Backup folder path"
+            title="Enter the backup folder path"
             value={draft.backupFolder}
             onChange={event => setDraft(current => ({ ...current, backupFolder: event.target.value }))}
             spellCheck={false}
@@ -2566,7 +2692,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
             <button
               type="button"
               className="button button-secondary button-small"
-              title={normalize(draft.backupFolder) === normalize(state.settings.backupFolder || state.defaultBackupFolder || '') ? 'Open backup folder' : 'Save changes before opening folder'}
+              title={normalize(draft.backupFolder) === normalize(state.settings.backupFolder || state.defaultBackupFolder || '') ? `${platformProfile.revealFolderLabel} (Backups)` : 'Save changes before opening folder'}
               disabled={Boolean(busy) || choosing || !draft.backupFolder.trim() || normalize(draft.backupFolder) !== normalize(state.settings.backupFolder || state.defaultBackupFolder || '')}
               onClick={() => void onOpenFolder(draft.backupFolder)}
             >
@@ -2575,6 +2701,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
           )}
           <button
             className="button button-secondary"
+            title="Choose a backup folder"
             onClick={() => void chooseBackup()}
             disabled={Boolean(busy) || choosing || !manager.chooseBackupDirectory}
           >
@@ -2585,7 +2712,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
           <p className="path-error">Enter an absolute folder path.</p>
         )}
         {state.pathWritable?.backup === false && normalize(draft.backupFolder) === normalize(state.settings.backupFolder || state.defaultBackupFolder || '') && (
-          <p className="path-error">This folder requires administrator permissions. Choose Default or pick a writable folder.</p>
+          <p className="path-error">{platformProfile.readOnlyBackupHint}</p>
         )}
         {manager.listBackups && (
           <div className="activity-log-wrap">
@@ -2594,6 +2721,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                 type="button"
                 className="notes-toggle"
                 aria-expanded={showBackups}
+                title={showBackups ? 'Hide saved backups' : 'Show saved backups'}
                 onClick={() => {
                   const next = !showBackups;
                   setShowBackups(next);
@@ -2635,6 +2763,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                             type="button"
                             className="button button-secondary button-small"
                             aria-label={`Restore backup ${entry.name}`}
+                            title={`Restore ${entry.name} from backup`}
                             disabled={Boolean(busy) || deletingBackup === entry.name}
                             onClick={() => setConfirmRestoreBackup(entry)}
                           >
@@ -2683,6 +2812,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
             <button
               type="button"
               className="button button-quiet button-small"
+              title="Toggle all supported formats"
               onClick={() => {
                 const allSelected = formats.every(f => draft.preferredFormats.includes(f));
                 setDraft(current => ({
@@ -2695,21 +2825,18 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
             </button>
           )}
         </div>
-        <p>Choose which formats are selected globally by default when installing. You can also toggle global and per-plugin formats directly on the main plugin list.</p>
+        <p>Select default install formats for new installs. Override them per group or per plugin on the main list.</p>
         <div className="format-options">
           {formats.map(format => {
-            const optionLabels: Record<PluginFormat, string> = {
-              VST3: 'VST3',
-              AU: 'Audio Units (AU)',
-              Standalone: STANDALONE_LABELS[state.platform] ?? 'Standalone',
-            };
-            const optionLabel = optionLabels[format];
+            const optionLabel = platformProfile.formatFullLabels[format];
             const isPreferred = draft.preferredFormats.includes(format);
+            const prefTip = `Toggle ${optionLabel} as a global install format`;
             return (
-              <label className={`format-option ${isPreferred ? 'checked' : ''}`} key={format}>
+              <label className={`format-option ${isPreferred ? 'checked' : ''}`} key={format} title={prefTip}>
                 <input
                   type="checkbox"
                   checked={isPreferred}
+                  title={prefTip}
                   onChange={() => {
                     setDraft(current => {
                       const withoutFormat = current.preferredFormats.filter(f => f !== format);
@@ -2729,63 +2856,85 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
           {supportsDesktopShortcuts && (() => {
             const draftStandaloneSelected = draft.preferredFormats.includes('Standalone');
             const draftShortcutChecked = Boolean(draft.createDesktopShortcuts) && draftStandaloneSelected;
-            const shortcutSuffix = state.platform === 'win32' ? ' (.exe)' : ' (.desktop)';
+            const shortcutDraftTip = draftStandaloneSelected
+              ? `Create ${platformProfile.shortcutPluralLabel} (${platformProfile.shortcutExtension}) for ${platformProfile.formatShortLabels.Standalone} installs`
+              : `Select ${platformProfile.formatShortLabels.Standalone} to enable global ${platformProfile.shortcutPluralLabel}`;
             return (
-              <label className={`format-option ${draftShortcutChecked ? 'checked' : ''} ${draftStandaloneSelected ? '' : 'disabled-chip'}`}>
+              <label className={`format-option ${draftShortcutChecked ? 'checked' : ''} ${draftStandaloneSelected ? '' : 'disabled-chip'}`} title={shortcutDraftTip}>
                 <input
                   type="checkbox"
                   checked={draftShortcutChecked}
                   disabled={Boolean(busy) || !draftStandaloneSelected}
+                  title={shortcutDraftTip}
                   onChange={() => setDraft(current => ({ ...current, createDesktopShortcuts: !current.createDesktopShortcuts }))}
                 />
                 <span className="checkbox-mark">
                   {draftShortcutChecked && <Check size={11} strokeWidth={2.4} />}
                 </span>
-                <span>Create Desktop shortcuts{shortcutSuffix}</span>
+                <span>Create {platformProfile.shortcutPluralLabel} ({platformProfile.shortcutExtension})</span>
               </label>
             );
           })()}
         </div>
         <div className="group-shortcuts-settings">
-          <span className="group-shortcuts-label">{STANDALONE_LABELS[state.platform] ?? 'Standalone'} by group</span>
-          <div className="format-options">
+          <span className="group-shortcuts-label">{platformProfile.name} formats by group</span>
+          <div className="group-format-grid">
             {PLUGIN_TYPE_ORDER.map(groupType => {
               const groupPlugins = state.plugins.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
-              const enabledCount = groupPlugins.filter(plugin => resolveDesiredFormats(plugin, draft).includes('Standalone')).length;
-              const isGroupChecked = groupPlugins.length > 0 && enabledCount === groupPlugins.length;
+              const groupFormatCounts: Record<PluginFormat, number> = { VST3: 0, AU: 0, Standalone: 0 };
+              groupPlugins.forEach(plugin => {
+                const desired = resolveDesiredFormats(plugin, draft);
+                if (desired.includes('VST3')) groupFormatCounts.VST3 += 1;
+                if (desired.includes('AU')) groupFormatCounts.AU += 1;
+                if (desired.includes('Standalone')) groupFormatCounts.Standalone += 1;
+              });
               return (
-                <label className={`format-option ${isGroupChecked ? 'checked' : ''}`} key={groupType}>
-                  <input
-                    type="checkbox"
-                    checked={isGroupChecked}
-                    disabled={Boolean(busy)}
-                    aria-label={`Settings ${PLUGIN_TYPE_LABELS[groupType]} Standalone`}
-                    onChange={() => {
-                      const groupIds = new Set(groupPlugins.map(plugin => plugin.id));
-                      setDraft(current => {
-                        const nextPluginFormats: Record<string, PluginFormat[]> = {};
-                        const existing = current.pluginFormats ?? {};
-                        Object.keys(existing).forEach(pluginId => {
-                          if (!groupIds.has(pluginId)) nextPluginFormats[pluginId] = existing[pluginId];
-                        });
-                        const baseFormats = current.groupFormats?.[groupType] ?? current.preferredFormats;
-                        const withoutStandalone = baseFormats.filter(f => f !== 'Standalone');
-                        const fallbackWithout = withoutStandalone.length > 0 ? withoutStandalone : ['VST3' as PluginFormat];
-                        const withStandalone = formats.filter(f => baseFormats.includes(f) || f === 'Standalone');
-                        const nextFormats = isGroupChecked ? fallbackWithout : withStandalone;
-                        return {
-                          ...current,
-                          groupFormats: { ...(current.groupFormats ?? {}), [groupType]: nextFormats },
-                          pluginFormats: nextPluginFormats,
-                        };
-                      });
-                    }}
-                  />
-                  <span className="checkbox-mark">
-                    {isGroupChecked && <Check size={11} strokeWidth={2.4} />}
-                  </span>
-                  <span>{PLUGIN_TYPE_LABELS[groupType]} ({enabledCount}/{groupPlugins.length})</span>
-                </label>
+                <div className="group-format-row" key={groupType}>
+                  <span className="group-format-name">{PLUGIN_TYPE_LABELS[groupType]} ({groupPlugins.length})</span>
+                  <div className="format-options">
+                    {formats.map(format => {
+                      const formatName = platformProfile.formatShortLabels[format];
+                      const enabledCount = groupFormatCounts[format];
+                      const isGroupChecked = groupPlugins.length > 0 && enabledCount === groupPlugins.length;
+                      const groupFormatTip = `Toggle ${formatName} for all ${PLUGIN_TYPE_LABELS[groupType]} plugins`;
+                      return (
+                        <label className={`format-option ${isGroupChecked ? 'checked' : ''}`} key={format} title={groupFormatTip}>
+                          <input
+                            type="checkbox"
+                            checked={isGroupChecked}
+                            disabled={Boolean(busy)}
+                            aria-label={`Settings ${PLUGIN_TYPE_LABELS[groupType]} ${formatName}`}
+                            title={groupFormatTip}
+                            onChange={() => {
+                              const groupIds = new Set(groupPlugins.map(plugin => plugin.id));
+                              setDraft(current => {
+                                const nextPluginFormats: Record<string, PluginFormat[]> = {};
+                                const existing = current.pluginFormats ?? {};
+                                Object.keys(existing).forEach(pluginId => {
+                                  if (!groupIds.has(pluginId)) nextPluginFormats[pluginId] = existing[pluginId];
+                                });
+                                const baseFormats = (current.groupFormats?.[groupType] ?? current.preferredFormats).filter(f => formats.includes(f));
+                                const withoutFormat = baseFormats.filter(f => f !== format);
+                                if (isGroupChecked && withoutFormat.length === 0) return current;
+                                const withFormat = formats.filter(f => baseFormats.includes(f) || f === format);
+                                const nextFormats = isGroupChecked ? withoutFormat : withFormat;
+                                return {
+                                  ...current,
+                                  groupFormats: { ...(current.groupFormats ?? {}), [groupType]: nextFormats },
+                                  pluginFormats: nextPluginFormats,
+                                };
+                              });
+                            }}
+                          />
+                          <span className="checkbox-mark">
+                            {isGroupChecked && <Check size={11} strokeWidth={2.4} />}
+                          </span>
+                          <span>{formatName}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -2793,16 +2942,17 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
         {supportsDesktopShortcuts && (
           <div className="group-shortcuts-settings">
             <div className="group-shortcuts-header">
-              <span className="group-shortcuts-label">Desktop shortcuts by group</span>
+              <span className="group-shortcuts-label">{platformProfile.shortcutPluralLabel} by group</span>
               {manager.syncDesktopShortcuts && (
                 <button
                   type="button"
                   className="button button-secondary button-small"
+                  title={`Rebuild missing ${platformProfile.shortcutPluralLabel.toLowerCase()} and remove disabled ones`}
                   disabled={Boolean(busy) || syncingShortcuts}
                   onClick={() => void handleSyncShortcuts()}
                 >
                   <RefreshCw size={12} className={syncingShortcuts ? 'spin' : ''} />
-                  {syncingShortcuts ? 'Syncing…' : 'Sync shortcuts now'}
+                  {syncingShortcuts ? 'Syncing…' : platformProfile.syncShortcutsLabel}
                 </button>
               )}
             </div>
@@ -2811,13 +2961,15 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                 const groupPlugins = state.plugins.filter(plugin => (plugin.type ?? (plugin.category === 'Instrument' ? 'synth' : 'fx')) === groupType);
                 const enabledCount = groupPlugins.filter(plugin => resolvePluginDesktopShortcut(plugin, draft)).length;
                 const isGroupChecked = groupPlugins.length > 0 && enabledCount === groupPlugins.length;
+                const groupShortcutTip = `Toggle ${platformProfile.shortcutPluralLabel.toLowerCase()} for all ${PLUGIN_TYPE_LABELS[groupType]} plugins`;
                 return (
-                  <label className={`format-option ${isGroupChecked ? 'checked' : ''}`} key={groupType}>
+                  <label className={`format-option ${isGroupChecked ? 'checked' : ''}`} key={groupType} title={groupShortcutTip}>
                     <input
                       type="checkbox"
                       checked={isGroupChecked}
                       disabled={Boolean(busy)}
-                      aria-label={`Settings ${PLUGIN_TYPE_LABELS[groupType]} desktop shortcuts`}
+                      aria-label={`Settings ${PLUGIN_TYPE_LABELS[groupType]} ${platformProfile.shortcutPluralLabel.toLowerCase()}`}
+                      title={groupShortcutTip}
                       onChange={() => {
                         const groupIds = new Set(groupPlugins.map(plugin => plugin.id));
                         setDraft(current => {
@@ -2857,11 +3009,12 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
           return (
             <div className="plugin-format-overrides-note">
               <span>
-                {customFormatCount} custom format or shortcut {customFormatCount === 1 ? 'override is' : 'overrides are'} active.
+                {customFormatCount} custom {platformProfile.overrideKindLabel} {customFormatCount === 1 ? 'override is' : 'overrides are'} active.
               </span>
               <button
                 type="button"
                 className="button button-secondary button-small"
+                title="Clear all group and plugin overrides in this draft"
                 disabled={Boolean(busy)}
                 onClick={() => setDraft(current => ({
                   ...current,
@@ -2893,6 +3046,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
               <button
                 type="button"
                 className="button button-secondary button-small"
+                title="Install missing selected formats on installed plugins"
                 disabled={Boolean(busy)}
                 onClick={() => void operate('all', 'Installing missing formats', () => manager.installAll!({ missingOnly: true }), 'Selected formats installed.')}
               >
@@ -2906,12 +3060,13 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
       {/* 5. GitHub API Token (From TUS Logins/Credentials) */}
       <section className="settings-section">
         <h2>GitHub Token (Optional)</h2>
-        <p>Add a personal access token to prevent GitHub rate limits when checking releases and downloading plugins (raises limit from 60 to 5,000 requests per hour).</p>
+        <p>Add a personal access token to raise the GitHub API limit from 60 to 5,000 requests per hour.</p>
         <div className="token-control">
           <input
             id="github-token-input"
             type={showToken ? 'text' : 'password'}
             aria-label="GitHub Personal Access Token"
+            title="Enter a GitHub personal access token to raise the API rate limit"
             placeholder={state.settings.hasGithubToken && !clearGithubToken ? 'Token saved (enter new token to replace)' : 'ghp_xxxxxxxxxxxxxxxxxxxx'}
             value={draft.githubToken || ''}
             onChange={event => {
@@ -2935,6 +3090,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
             <button
               type="button"
               className="button button-secondary button-small"
+              title="Remove the saved GitHub token"
               onClick={() => {
                 setDraft(current => ({ ...current, githubToken: '' }));
                 setClearGithubToken(Boolean(state.settings.hasGithubToken));
@@ -2951,11 +3107,12 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
         <div className="section-header-row">
           <div>
             <h2>OpenVST Manager updates</h2>
-            <p>Keep OpenVST Manager up to date automatically or check on demand.</p>
+            <p>Check for manager releases on startup or on demand.</p>
           </div>
           <button
             type="button"
             className="button button-secondary button-small"
+            title="Check GitHub Releases for a newer manager version"
             disabled={Boolean(busy) || checkingUpdates}
             onClick={handleCheckUpdate}
           >
@@ -2974,6 +3131,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
               role="switch"
               aria-checked={draft.autoCheckAppUpdates}
               aria-label="Check for updates automatically"
+              title="Check for OpenVST Manager updates on startup"
               className={`switch ${draft.autoCheckAppUpdates ? 'switch-on' : ''}`}
               disabled={Boolean(busy)}
               onClick={() => setDraft(current => ({ ...current, autoCheckAppUpdates: !current.autoCheckAppUpdates }))}
@@ -2994,6 +3152,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                 <button
                   type="button"
                   className="button button-primary"
+                  title="Download and install the manager update"
                   disabled={Boolean(busy)}
                   onClick={handleInstallUpdate}
                 >
@@ -3003,6 +3162,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                 <button
                   type="button"
                   className="button button-primary"
+                  title="Open the latest release on GitHub"
                   onClick={() => void openExternal(state.appUpdate!.url!)}
                 >
                   <ExternalLink size={14} />Download release
@@ -3024,13 +3184,14 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
       <section className="settings-section release-settings">
         <div>
           <h2>What’s New after updates</h2>
-          <p>Show a release notes summary after updating plugins so you can review or copy changes.</p>
+          <p>Show release notes after plugin updates so you can review or copy changes.</p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={draft.showNotesAfterUpdate ?? true}
           aria-label="Show What’s New after updates"
+          title="Show a release notes summary after plugin updates"
           className={`switch ${draft.showNotesAfterUpdate !== false ? 'switch-on' : ''}`}
           disabled={Boolean(busy)}
           onClick={() => setDraft(current => ({ ...current, showNotesAfterUpdate: !(current.showNotesAfterUpdate ?? true) }))}
@@ -3042,13 +3203,14 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
       <section className="settings-section release-settings">
         <div>
           <h2>Prereleases</h2>
-          <p>Include early versions when checking for plugin and manager updates.</p>
+          <p>Include prerelease versions when checking for plugin and manager updates.</p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={draft.includePrereleases}
           aria-label="Include prereleases"
+          title="Include prerelease versions when checking for updates"
           className={`switch ${draft.includePrereleases ? 'switch-on' : ''}`}
           disabled={Boolean(busy)}
           onClick={() => setDraft(current => ({ ...current, includePrereleases: !current.includePrereleases }))}
@@ -3065,6 +3227,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
             <button
               type="button"
               className="button button-secondary"
+              title="Discard unsaved Settings changes"
               disabled={Boolean(busy) || choosing}
               onClick={() => {
                 setDraft(initialDraft());
@@ -3076,6 +3239,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
           )}
           <button
             className="button button-primary"
+            title="Save Settings changes (Ctrl+S)"
             disabled={!canSaveSettings}
             onClick={submitSettings}
           >
@@ -3090,26 +3254,26 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
           <div className="section-header-row">
             <div>
               <h2>Diagnostics & cache</h2>
-              <p>Transfer your setup, refresh cached GitHub metadata, or inspect recent installation activity.</p>
+              <p>Transfer your setup, refresh cached metadata, or view recent activity.</p>
             </div>
             <div className="stray-install-actions">
               {manager.exportSetup && (
-                <button type="button" className="button button-secondary button-small" disabled={Boolean(busy)} onClick={() => void handleExportSetup()}>
+                <button type="button" className="button button-secondary button-small" title="Save format preferences and installed plugin list to a JSON file" disabled={Boolean(busy)} onClick={() => void handleExportSetup()}>
                   <Download size={13} />Export setup
                 </button>
               )}
               {manager.importSetup && (
-                <button type="button" className="button button-secondary button-small" disabled={Boolean(busy)} onClick={() => void handleImportSetup()}>
+                <button type="button" className="button button-secondary button-small" title="Load format preferences and plugin list from a JSON setup file" disabled={Boolean(busy)} onClick={() => void handleImportSetup()}>
                   <Upload size={13} />Import setup
                 </button>
               )}
               {manager.openDataFolder && (
-                <button type="button" className="button button-secondary button-small" disabled={Boolean(busy)} onClick={() => void manager.openDataFolder!().catch(err => onError(errorMessage(err)))}>
+                <button type="button" className="button button-secondary button-small" title={`${platformProfile.revealFolderLabel} (OpenVST Manager data)`} disabled={Boolean(busy)} onClick={() => void manager.openDataFolder!().catch(err => onError(errorMessage(err)))}>
                   <FolderOpen size={13} />Data folder
                 </button>
               )}
               {manager.clearCache && (
-                <button type="button" className="button button-secondary button-small" disabled={Boolean(busy)} onClick={() => void handleClearCache()}>
+                <button type="button" className="button button-secondary button-small" title="Delete cached GitHub responses and refresh" disabled={Boolean(busy)} onClick={() => void handleClearCache()}>
                   <RefreshCw size={13} />Clear cache
                 </button>
               )}
@@ -3123,6 +3287,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
               <button
                 type="button"
                 className="button button-primary button-small"
+                title="Install missing plugins listed in the imported setup"
                 disabled={Boolean(busy)}
                 onClick={() => {
                   const ids = importedSetup.missingIds;
@@ -3142,6 +3307,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                   type="button"
                   className="notes-toggle"
                   aria-expanded={showActivity}
+                  title={showActivity ? 'Hide recent activity log' : 'Show recent activity log'}
                   onClick={() => {
                     const next = !showActivity;
                     setShowActivity(next);
@@ -3155,6 +3321,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
                   <button
                     type="button"
                     className="notes-toggle"
+                    title="Delete all entries from the activity log"
                     disabled={Boolean(busy)}
                     onClick={() => void handleClearActivityLog()}
                   >
@@ -3199,6 +3366,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
         </div>
         <button
           className="button button-quiet"
+          title="Open OpenVST Manager releases on GitHub"
           onClick={() => void openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest')}
         >
           Manager releases<ArrowUpRight size={13} />

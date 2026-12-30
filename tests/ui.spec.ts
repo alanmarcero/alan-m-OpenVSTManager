@@ -704,18 +704,18 @@ test('keeps the right-side plugin description visible while scrolling through th
 test('allows selecting VST3, AU, and Standalone globally on the main list and overriding or removing formats per plugin card', async ({ page }) => {
   const globalBar = page.getByRole('region', { name: 'Global install formats' });
   await expect(globalBar).toBeVisible();
-  await globalBar.getByLabel('Global Standalone (.app)').click();
+  await globalBar.getByLabel('Global App (.app)').click();
 
   const savedGlobal = await page.evaluate(() => window.__managerTest.state.settings.preferredFormats);
   expect(savedGlobal).toEqual(['VST3', 'AU', 'Standalone']);
 
-  // Customize openWallLimiter directly on its main card to VST3 only (no Standalone or AU)
+  // Customize openWallLimiter directly on its main card to VST3 only (no App or AU)
   const wallCard = page.locator('.plugin-row[data-plugin-id="openWallLimiter"]');
   await wallCard.scrollIntoViewIfNeeded();
   await expect(wallCard.locator('.plugin-row-format-scope')).toContainText('Global');
-  await expect(wallCard.getByLabel('openWallLimiter Standalone (.app)')).toBeChecked();
+  await expect(wallCard.getByLabel('openWallLimiter App (.app)')).toBeChecked();
 
-  await wallCard.getByLabel('openWallLimiter Standalone (.app)').click();
+  await wallCard.getByLabel('openWallLimiter App (.app)').click();
   await wallCard.getByLabel('openWallLimiter AU').click();
   await expect(wallCard.locator('.plugin-row-format-scope')).toContainText('Custom');
   await expect(wallCard.getByRole('button', { name: 'Use global settings for openWallLimiter' })).toBeVisible();
@@ -725,7 +725,7 @@ test('allows selecting VST3, AU, and Standalone globally on the main list and ov
   const r2Card = page.locator('.plugin-row[data-plugin-id="OpenAM-R2"]');
   await r2Card.scrollIntoViewIfNeeded();
   await expect(r2Card.locator('.plugin-row-format-scope')).toContainText('Global');
-  await expect(r2Card.getByLabel('OpenAM-R2 Standalone (.app)')).toBeChecked();
+  await expect(r2Card.getByLabel('OpenAM-R2 App (.app)')).toBeChecked();
   await r2Card.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).click();
   const detail = page.locator('.plugin-detail');
   await detail.getByRole('button', { name: 'Install plugin', exact: true }).click();
@@ -744,10 +744,10 @@ test('allows selecting VST3, AU, and Standalone globally on the main list and ov
   // Verify openWallLimiter retained its per-plugin Custom override and can reset to Global
   await wallCard.scrollIntoViewIfNeeded();
   await expect(wallCard.locator('.plugin-row-format-scope')).toContainText('Custom');
-  await expect(wallCard.getByLabel('openWallLimiter Standalone (.app)')).not.toBeChecked();
+  await expect(wallCard.getByLabel('openWallLimiter App (.app)')).not.toBeChecked();
   await wallCard.getByRole('button', { name: 'Use global settings for openWallLimiter' }).click();
   await expect(wallCard.locator('.plugin-row-format-scope')).toContainText('Global');
-  await expect(wallCard.getByLabel('openWallLimiter Standalone (.app)')).toBeChecked();
+  await expect(wallCard.getByLabel('openWallLimiter App (.app)')).toBeChecked();
 
   // Settings stays in sync with standalone path and global format selections
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -755,7 +755,7 @@ test('allows selecting VST3, AU, and Standalone globally on the main list and ov
   await expect(standaloneSelect).toBeVisible();
   await standaloneSelect.selectOption('/Applications');
   await expect(page.locator('#path-Standalone')).toHaveValue('/Applications');
-  await expect(page.locator('.settings-section').filter({ hasText: 'Install formats' }).getByLabel('Standalone (.app)')).toBeChecked();
+  await expect(page.locator('.settings-section').filter({ hasText: 'Install formats' }).getByLabel('App (.app)', { exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
   await expectSeparatedControls(page);
@@ -939,7 +939,7 @@ test('supports per-group Desktop shortcuts (Synth-only), group install, Standalo
   const diagnosticsSubFont = await page.locator('.diagnostics-section .section-header-row p').evaluate(el => getComputedStyle(el).fontSize);
   expect(diagnosticsSubFont).toBe('12px');
   await expect(page.getByText('Read-only', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Settings Synth Standalone')).toBeChecked();
+  await expect(page.getByLabel('Settings Synth Standalone (.exe)')).toBeChecked();
   await expect(page.getByLabel('Settings Synth desktop shortcuts')).toBeChecked();
   await page.getByRole('button', { name: 'Sync shortcuts now' }).click();
   await expect(page.getByText('Synced 27 desktop shortcuts.')).toBeVisible();
@@ -964,6 +964,121 @@ test('supports per-group Desktop shortcuts (Synth-only), group install, Standalo
   await expect(page.getByRole('button', { name: 'Install imported (1)' })).toBeVisible();
   await page.getByRole('button', { name: 'Install imported (1)' }).click();
   await expect(page.getByText('Imported plugins installed.')).toBeVisible();
+  await page.setViewportSize({ width: 860, height: 620 });
+  await expectSeparatedControls(page);
+});
+
+test('adapts formats, group controls, shortcuts/launchers, and Settings natively to macOS, Windows, and Linux', async ({ page }) => {
+  // 1. macOS: VST3 + AU + App (.app), Open App action, macOS group format toggles, no Desktop shortcuts/launchers
+  await page.evaluate(() => {
+    const r2 = window.__managerTest.state.plugins.find(plugin => plugin.id === 'OpenAM-R2')!;
+    r2.installed = [
+      { format: 'VST3', version: 'v1.0.0', path: '/Users/test/Library/Audio/Plug-Ins/VST3/OpenAM-R2.vst3', managed: true },
+      { format: 'Standalone', version: 'v1.0.0', path: '/Users/test/Applications/OpenAM-R2.app', managed: true },
+    ];
+  });
+  await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+  await expect(page.locator('.app-version')).toContainText('macOS');
+  const macGlobal = page.getByRole('region', { name: 'Global install formats' });
+  await expect(macGlobal.getByLabel('Global VST3')).toBeVisible();
+  await expect(macGlobal.getByLabel('Global AU')).toBeVisible();
+  await expect(macGlobal.getByLabel('Global App (.app)')).toBeVisible();
+  await expect(macGlobal.getByLabel(/desktop/i)).toHaveCount(0);
+
+  const macSynthGroup = page.getByRole('region', { name: 'Synth plugins' });
+  await expect(macSynthGroup.getByLabel('Synth VST3')).toBeChecked();
+  await expect(macSynthGroup.getByLabel('Synth AU')).toBeChecked();
+  await macSynthGroup.getByLabel('Synth App (.app)').click();
+  await expect(macSynthGroup.getByLabel('Synth App (.app)')).toBeChecked();
+  await expect(macSynthGroup.getByLabel(/desktop/i)).toHaveCount(0);
+
+  const macR2Row = page.locator('.plugin-row[data-plugin-id="OpenAM-R2"]');
+  await expect(macR2Row.getByRole('button', { name: 'Launch OpenAM-R2 standalone' })).toContainText('Open App');
+  await macR2Row.getByRole('button', { name: /^OpenAM-R2\s+Instrument/ }).click();
+  await expect(page.locator('.detail-specs')).toContainText('macOS formats');
+  await expect(page.locator('.detail-specs')).toContainText('VST3, AU, App (.app)');
+  await expect(page.locator('.plugin-detail .launch-button')).toContainText('Open App');
+  await expect(page.locator('.library-footnote')).toContainText('~/Applications');
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByText('Audio Units (AU)', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('macOS formats by group')).toBeVisible();
+  await expect(page.getByLabel('Settings Synth App (.app)')).toBeChecked();
+  await expect(page.getByText(/Desktop (shortcuts|launchers)/i)).toHaveCount(0);
+  await expectSeparatedControls(page);
+
+  // 2. Linux: VST3 + Standalone + Desktop launchers (.desktop), no AU/.exe/.app
+  await page.evaluate(() => {
+    window.__managerTest.state.platform = 'linux';
+    window.__managerTest.state.arch = 'x64';
+    window.__managerTest.state.settings.preferredFormats = ['VST3'];
+    window.__managerTest.state.settings.groupFormats = {};
+    window.__managerTest.state.settings.groupDesktopShortcuts = {};
+    window.__managerTest.state.settings.paths = {
+      VST3: '/home/test/.vst3',
+      Standalone: '/home/test/.local/bin',
+    };
+    window.__managerTest.state.pathOptions = {
+      VST3: [{ label: 'User folder (~/.vst3)', path: '/home/test/.vst3' }],
+      Standalone: [{ label: 'User folder (~/.local/bin)', path: '/home/test/.local/bin' }],
+    };
+    window.__managerTest.state.plugins.forEach(plugin => {
+      plugin.formats = ['VST3', 'Standalone'];
+    });
+    const r2 = window.__managerTest.state.plugins.find(plugin => plugin.id === 'OpenAM-R2')!;
+    r2.installed = [
+      { format: 'Standalone', version: 'v1.0.0', path: '/home/test/.local/bin/OpenAM-R2', managed: true },
+    ];
+  });
+  await page.getByRole('button', { name: 'All plugins', exact: true }).click();
+  await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+  await expect(page.locator('.app-version')).toContainText('Linux');
+  const linuxGlobal = page.getByRole('region', { name: 'Global install formats' });
+  await expect(linuxGlobal.getByLabel('Global VST3')).toBeVisible();
+  await expect(linuxGlobal.getByLabel('Global Standalone')).toBeVisible();
+  await expect(linuxGlobal.getByLabel('Global desktop launchers')).toBeVisible();
+  await expect(linuxGlobal.getByLabel(/\bAU\b|\.exe|\.app/i)).toHaveCount(0);
+
+  const linuxSynthGroup = page.getByRole('region', { name: 'Synth plugins' });
+  await linuxSynthGroup.getByLabel('Synth desktop launchers').click();
+  await expect(linuxSynthGroup.getByLabel('Synth desktop launchers')).toBeChecked();
+  await expect(page.getByRole('button', { name: /Reset custom/ })).toHaveAttribute('title', /Clear all group and plugin overrides/i);
+  const missingLibraryTooltips = await page.evaluate(() =>
+    [...document.querySelectorAll('button, input, select')]
+      .filter(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      })
+      .filter(el => !(el.getAttribute('title')?.trim() || el.closest('label')?.getAttribute('title')?.trim()))
+      .map(el => el.getAttribute('aria-label') || el.textContent?.trim() || el.tagName)
+  );
+  expect(missingLibraryTooltips).toEqual([]);
+  const linuxR2Row = page.locator('.plugin-row[data-plugin-id="OpenAM-R2"]');
+  await expect(linuxR2Row.getByLabel('OpenAM-R2 desktop launcher')).toBeChecked();
+  await expect(linuxR2Row.getByRole('button', { name: 'Launch OpenAM-R2 standalone' })).toContainText('Launch');
+  await expect(page.locator('.detail-specs')).toContainText('Linux formats');
+  await expect(page.locator('.detail-specs')).toContainText('VST3, Standalone');
+  await expect(page.locator('.library-footnote')).toContainText('~/.vst3');
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByText('Linux formats by group')).toBeVisible();
+  await expect(page.getByText('Create Desktop launchers (.desktop)')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sync launchers now' })).toBeVisible();
+  await expect(page.getByText('Audio Units (AU)')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show backups' }).click();
+  await page.getByRole('button', { name: 'Show recent activity' }).click();
+  const missingSettingsTooltips = await page.evaluate(() =>
+    [...document.querySelectorAll('button, input, select')]
+      .filter(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      })
+      .filter(el => !(el.getAttribute('title')?.trim() || el.closest('label')?.getAttribute('title')?.trim()))
+      .map(el => el.getAttribute('aria-label') || el.textContent?.trim() || el.tagName)
+  );
+  expect(missingSettingsTooltips).toEqual([]);
+  const dismissToast = page.getByRole('button', { name: 'Dismiss notification' });
+  if (await dismissToast.count()) await dismissToast.click();
   await page.setViewportSize({ width: 860, height: 620 });
   await expectSeparatedControls(page);
 });

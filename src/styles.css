@@ -764,6 +764,9 @@ select option, select optgroup { background-color: #f7f9fa; color: #25333c; }
 .group-shortcuts-settings { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 10px; }
 .group-shortcuts-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .group-shortcuts-label { font-size: 11px; font-weight: 600; color: #5f727d; }
+.group-format-grid { display: flex; flex-direction: column; gap: 8px; }
+.group-format-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.group-format-name { font-size: 12px; font-weight: 540; color: var(--ink); min-width: 90px; }
 .rom-badge { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; line-height: 15px; background: #f3e9d8; color: #7e531b; white-space: nowrap; }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) .rom-badge { background: #3b2f1d; color: #e6bc7c; }
 .stray-install-actions { flex-wrap: wrap; }
@@ -821,6 +824,7 @@ select option, select optgroup { background-color: #f7f9fa; color: #25333c; }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) .format-chip.indeterminate .checkbox-mark { background: #658f98; border-color: #658f98; }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) .format-chip.indeterminate { color: var(--theme-copy); }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) :is(.group-shortcuts-label, .backup-summary-meta) { color: var(--theme-secondary); }
+:is([data-theme="dark"], [data-theme="cyberpunk"]) .group-format-name { color: var(--theme-copy); }
 [data-theme="cyberpunk"] .whats-new-banner { background: #16223a; border-color: #3a4a73; color: #7ae5f0; }
 [data-theme="cyberpunk"] .format-chip.indeterminate .checkbox-mark { background: #62cad8; border-color: #62cad8; color: #08172a; }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) .plugin-group-toggle:hover { background: var(--theme-panel); }

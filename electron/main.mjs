@@ -171,7 +171,9 @@ else {
     chooseDirectory:async format=>{
       if(!FORMATS.includes(format))throw new Error('Unknown plugin format.');
       const state=await manager.getState();
-      const result=await dialog.showOpenDialog(window,{title:`Choose ${format} folder`,defaultPath:state.settings.paths[format],properties:['openDirectory','createDirectory']});
+      const standaloneByPlatform={darwin:'App (.app)',win32:'Standalone (.exe)'};
+      const titlesByFormat={VST3:'VST3',AU:'Audio Units (AU)',Standalone:standaloneByPlatform[process.platform]||'Standalone'};
+      const result=await dialog.showOpenDialog(window,{title:`Choose ${titlesByFormat[format]} folder`,defaultPath:state.settings.paths[format],properties:['openDirectory','createDirectory']});
       return result.canceled?null:result.filePaths[0];
     },
     chooseBackupDirectory:async()=>{

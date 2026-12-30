@@ -1,25 +1,24 @@
 # OpenVST Manager
 
-Desktop manager for Alan Marcero's 42 audio plugins on Windows, macOS, and Linux. Browse releases, install VST3, Audio Unit, and Standalone builds (`.exe`, `.app`, and Linux executables), choose formats globally or per plugin, read release notes, and keep managed plugins up to date from public GitHub Releases.
+OpenVST Manager is a desktop installer for Alan Marcero's 42 audio plugins on Windows, macOS, and Linux. It installs and updates VST3, Audio Unit, and Standalone builds from public GitHub Releases.
 
 [Download the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest) | [All plugins at alanmarcero.com/plugins](https://alanmarcero.com/plugins)
 
 ## Beta status
 
-OpenVST Manager and the plugins in its catalog are in beta. Prebuilt Windows x64, macOS Universal (`arm64` + `x86_64`), and Linux x64 releases are built in GitHub Actions across the catalog. Features and presets can change between versions.
+OpenVST Manager and all plugins in the catalog are in beta. Features and presets change between releases.
 
 ![OpenVST Manager library in Light theme](docs/screenshots/library.png)
 
-- Install VST3, Audio Units (macOS), and Standalone apps (`.exe` on Windows, `.app` on macOS, executable binaries on Linux) directly from public GitHub Releases.
-- Select install formats globally, **per plugin group (`Drum`, `Synth`, `FX`)**, or per individual plugin directly on the main plugin list.
-- Toggle Desktop shortcuts globally, **per plugin group (`Drum`, `Synth`, `FX`)**, or per individual plugin on Windows (`.lnk` with crisp multi-resolution 9-size `.ico` icons for Small through Extra-Large desktop icon sizes) and Linux (`.desktop` launchers) — for example, enable `Standalone (.exe)` and `Desktop shortcuts` on the **Synth** group alone in two clicks, or click **Sync shortcuts now** in Settings to repair missing icons.
-- Browse collapsible `Drum`, `Synth`, and `FX` groups with update badges, `ROM required` badges on ROM-only hardware emulators, `Installed` and `Not Installed` sections, total on-disk footprint, unpacked install sizes, and `1–10` bell-curve usage-based CPU grades (`1` lowest, `10` highest) with measured `48 kHz` / `64-sample` ASIO CPU percentages.
-- Install or update all plugins, a single group (`Install Synth`, `Update Synth`, etc.), a local `.zip`/`.tar.gz` archive (`Install from local archive…`), or one plugin at a time — with live progress, safe **Cancel** support mid-download, one-click **Launch** for installed Standalone builds on both rows and detail cards, and **Manage all plugins** to adopt unmanaged installs.
-- Review **What’s New** release notes after updates with one-click **Copy as Markdown**, plus copy buttons on every release-notes card.
-- Filter by plugin type or category, sort by CPU load, install size, name, or update date, and run multi-word smart search across plugin names, types, descriptions, firmware notices (`rom required` / `ready`), installed formats, and legacy aliases (such as `openMaster`, `openEDMKick`, `OpenAM01`, or `OpenNL3`).
-- Choose standard or custom plugin folders, browse, **restore**, or delete stored backups in Settings, **export/import portable setup manifests** (`openvst-setup.json`) across Windows, macOS, and Linux, detect unmanaged plugins nested one subfolder deep, refresh file timestamps so DAWs rescan updates reliably, and automatically refresh disk state when returning to the app window.
-- Switch between Light, Dark, and Cyberpunk themes (including native window titlebar and startup theme sync) from the main header.
-- Browse cached releases and bundled plugin previews offline with no account, subscription, or background daemon.
+- Adapts the interface to the current OS: macOS shows `VST3`, `AU`, and `App (.app)`; Windows shows `VST3`, `Standalone (.exe)`, and `.lnk` Desktop shortcuts; Linux shows `VST3`, `Standalone`, and `.desktop` Desktop launchers.
+- Sets install formats globally, per group (`Drum`, `Synth`, `FX`), or per plugin directly on the library list.
+- Creates multi-resolution `.ico` Desktop shortcuts (`16` to `256 px`, including `64`, `96`, and `128 px`) on Windows and `.desktop` launchers on Linux, globally or per group.
+- Groups plugins into collapsible `Drum`, `Synth`, and `FX` sections with `Installed` and `Not Installed` lists, update badges, `ROM required` badges, install sizes, and `1-10` CPU grades (`48 kHz` / `64-sample` ASIO).
+- Installs or updates all plugins, one group, one plugin, or a local `.zip` / `.tar.gz` archive, with download cancel, direct Standalone launch, and unmanaged plugin adoption.
+- Shows a What's New summary after updates with Markdown copy, plus copy buttons on every release note card.
+- Filters by type or category, sorts by CPU, install size, name, or update date, and runs multi-word search across names, types, aliases, formats, and ROM requirements (`rom required`, `ready`).
+- Restores or deletes saved backups in Settings, exports and imports portable `openvst-setup.json` manifests across OSes, checks folder writability, refreshes file timestamps for DAW rescans, and rescans disk state on window focus.
+- Switches between Light, Dark, and Cyberpunk themes with native titlebar sync and offline cache support.
 
 <details>
 <summary>Dark, Cyberpunk, and Installed views</summary>
@@ -28,12 +27,12 @@ OpenVST Manager and the plugins in its catalog are in beta. Prebuilt Windows x64
 ![Cyberpunk theme browsing hardware ROM emulators](docs/screenshots/cyberpunk.png)
 ![Installed plugins view](docs/screenshots/installed.png)
 
-[Generated cyberpunk studio artwork](public/artwork/cyberpunk-studio.png)
+[Cyberpunk studio artwork](public/artwork/cyberpunk-studio.png)
 </details>
 
 ## Plugin catalog (42 plugins)
 
-Download availability depends on each repository's published releases and your platform. Every `OpenAM-*` instrument comes pre-loaded with Alan Marcero's default patch banks; several hardware-level emulators also play out of the box via built-in standalone engines or bundled firmware, while others require user-supplied firmware dumps (see each repository's README for setup).
+Every `OpenAM-*` instrument includes Alan Marcero's default patch banks. Some hardware emulators require user-supplied firmware dumps; check each plugin repository README for ROM setup.
 
 ### Drums and effects (13)
 
@@ -55,7 +54,7 @@ Download availability depends on each repository's published releases and your p
 
 ### Clean-room synthesizers (9)
 
-These instruments come pre-loaded with Alan Marcero's patch banks and need no external ROMs.
+These synthesizers include factory banks and need no external ROMs.
 
 | Plugin | Hardware reference | CPU | Install size | Formats | Releases |
 | --- | --- | --- | --- | --- | --- |
@@ -71,7 +70,7 @@ These instruments come pre-loaded with Alan Marcero's patch banks and need no ex
 
 ### Hardware-level ROM emulators (18)
 
-Public open-source emulators executing hardware firmware on emulated CPUs and DSPs, pre-loaded with Alan Marcero's default patch banks. Supply your own legally dumped firmware ROMs per each repository's README where required; `OpenAM-AlphaJuno2`, `OpenAM-CZ1`, `OpenAM-JX8P`, `OpenAM-K3`, `OpenAM-PSS680`, `OpenAM-SQ80`, and `OpenAM-TX81Z` also play out of the box via built-in standalone engines, and `OpenAM-VirusClassic` (OS 4.90 Build 061) and `OpenAM-VirusA` (OS 2.80 `v280g`) bundle their firmware directly.
+These plugins run hardware firmware on emulated CPUs and DSPs. `OpenAM-AlphaJuno2`, `OpenAM-CZ1`, `OpenAM-JX8P`, `OpenAM-K3`, `OpenAM-PSS680`, `OpenAM-SQ80`, and `OpenAM-TX81Z` include standalone fallback engines. `OpenAM-VirusClassic` (OS 4.90 Build 061) and `OpenAM-VirusA` (OS 2.80 `v280g`) bundle their firmware. The remaining nine emulators require user-supplied ROM dumps.
 
 | Plugin | Hardware emulated | CPU | Install size | Formats | Repository |
 | --- | --- | --- | --- | --- | --- |
@@ -103,22 +102,22 @@ Public open-source emulators executing hardware firmware on emulated CPUs and DS
 
 ## Install the manager
 
-Every tagged release publishes prebuilt installers for Windows, macOS (Apple Silicon & Intel), and Linux alongside Ed25519-signed SHA-256 checksums (`SHA256SUMS.txt` + `SHA256SUMS.txt.sig`) on [GitHub Releases](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest):
+Each release publishes installers and Ed25519-signed SHA-256 checksums (`SHA256SUMS.txt` and `SHA256SUMS.txt.sig`) on [GitHub Releases](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest).
 
 | Platform | Architecture | Packages | Requirements |
 | --- | --- | --- | --- |
 | Windows | `x64` | Setup installer (`.exe`) | Windows 10 or later |
-| macOS | Apple Silicon (`arm64`) | Disk image (`.dmg`) & portable archive (`.zip`) | macOS 13 or later |
-| macOS | Intel (`x64`) | Disk image (`.dmg`) & portable archive (`.zip`) | macOS 13 or later |
-| Linux | `x64` | `.AppImage`, Debian/Ubuntu package (`.deb`), & `.tar.gz` | 64-bit Linux desktop (GTK 3, NSS, ALSA) |
+| macOS | Apple Silicon (`arm64`) | Disk image (`.dmg`) and archive (`.zip`) | macOS 13 or later |
+| macOS | Intel (`x64`) | Disk image (`.dmg`) and archive (`.zip`) | macOS 13 or later |
+| Linux | `x64` | `.AppImage`, Debian package (`.deb`), and `.tar.gz` | 64-bit Linux desktop (GTK 3, NSS, ALSA) |
 
 ### Windows
 
-Download `OpenVSTManager-*-win-x64.exe` from [the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest). The build has no commercial publisher certificate, so Windows SmartScreen may show a warning; verify the download came from `alanmarcero/alan-m-OpenVSTManager` before continuing. Desktop shortcuts for Standalone `.exe` plugins automatically generate multi-resolution `.ico` files (`16`–`256 px`, including `64`, `96`, and `128 px`) so icons stay sharp at Small, Medium, Large, and Extra-Large Windows desktop sizes.
+Run `OpenVSTManager-*-win-x64.exe`. The installer is unsigned, so Windows SmartScreen shows a warning. Verify the download source is `alanmarcero/alan-m-OpenVSTManager` before running it.
 
 ### macOS
 
-Download `OpenVSTManager-*-mac-arm64.dmg` (or `.zip`) for Apple Silicon, or `OpenVSTManager-*-mac-x64.dmg` (or `.zip`) for Intel, from [the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest). Both Apple Silicon and Intel archives are packaged and verified in GitHub Actions. Builds are ad-hoc signed, not Apple-notarized, so macOS may require **System Settings → Privacy & Security → Open Anyway** on first launch. If macOS reports the downloaded app as damaged, verify its SHA-256 hash against `SHA256SUMS.txt` before clearing the quarantine attribute:
+Download `OpenVSTManager-*-mac-arm64.dmg` (Apple Silicon) or `OpenVSTManager-*-mac-x64.dmg` (Intel). Builds are ad-hoc signed and not notarized. Allow first launch in System Settings -> Privacy & Security -> Open Anyway. If macOS reports the app as damaged, verify its hash against `SHA256SUMS.txt` and clear the quarantine attribute:
 
 ```sh
 xattr -dr com.apple.quarantine '/Applications/OpenVST Manager.app'
@@ -126,38 +125,27 @@ xattr -dr com.apple.quarantine '/Applications/OpenVST Manager.app'
 
 ### Linux
 
-Choose whichever format fits your distribution from [the latest release](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest):
+Pick one package format from the latest release:
 
-- **AppImage (portable, auto-updatable):**
-  ```sh
-  chmod +x OpenVSTManager-*-linux-*.AppImage
-  ./OpenVSTManager-*-linux-*.AppImage
-  ```
-- **Debian / Ubuntu (`.deb`):**
-  ```sh
-  sudo apt install ./OpenVSTManager-*-linux-*.deb
-  ```
-- **Tarball (`.tar.gz`):** extract anywhere and launch `OpenVST Manager`.
-
-On Linux desktops, toggling Desktop shortcuts (globally, per group, or per plugin) writes executable `.desktop` launchers in `~/Desktop`.
+- AppImage (portable, auto-updatable): `chmod +x OpenVSTManager-*-linux-*.AppImage && ./OpenVSTManager-*-linux-*.AppImage`
+- Debian or Ubuntu package: `sudo apt install ./OpenVSTManager-*-linux-*.deb`
+- Tarball (`.tar.gz`): extract the archive and run `OpenVST Manager`
 
 ## Plugin folders
 
 | System | VST3 default | Audio Units | Standalone default |
 | --- | --- | --- | --- |
 | macOS | `~/Library/Audio/Plug-Ins/VST3` | `~/Library/Audio/Plug-Ins/Components` | `~/Applications` (or `/Applications`) |
-| Windows | `%LOCALAPPDATA%/Programs/Common/VST3` (default) or `C:\Program Files\Common Files\VST3` | Not supported | `%LOCALAPPDATA%/Programs/OpenVST Standalone` (default) or `C:\Program Files\OpenVST Standalone` |
+| Windows | `%LOCALAPPDATA%/Programs/Common/VST3` (or `C:\Program Files\Common Files\VST3`) | Not supported | `%LOCALAPPDATA%/Programs/OpenVST Standalone` (or `C:\Program Files\OpenVST Standalone`) |
 | Linux | `~/.vst3` (or `/usr/lib/vst3`) | Not supported | `~/.local/bin` (or `/usr/local/bin`) |
 
-Settings lets you pick a standard plugin folder or set a custom directory. Add that folder to your DAW's VST3 search paths, close your DAW before replacing plugins, and rescan afterward. The manager never requests administrator privileges.
+Settings picks standard or custom folders. Close your DAW before replacing plugins, then rescan. The manager never requests administrator privileges.
 
-External unmanaged plugins are detected with their bundle version (or unknown version) and are not overwritten or deleted unless you confirm replacement or removal. When you change the target folder, previously managed plugins remain tracked and move on the next update or move action.
-
-ZIP downloads are verified against GitHub's SHA-256 digest when provided. Archive extraction blocks path traversal, symlinks, conflicting names, and oversized files, and installation verifies every VST3 or Audio Unit bundle contains a non-empty compiled binary. Replacements are staged with rollback, installation receipts record exact paths and file identities, and a transaction journal recovers interrupted installs or removals on next launch.
+The installer detects unmanaged plugins and asks before replacing or removing them. It checks SHA-256 digests when GitHub provides them, blocks unsafe archive paths or symlinks, verifies compiled binaries, stages replacements with rollback, and recovers interrupted transactions on next launch.
 
 ## Build and run
 
-Install Node.js 22.12+ (Node 24 recommended) and Git:
+Requirements: Node.js 22.12+ (Node 24 recommended) and Git.
 
 ```sh
 git clone https://github.com/alanmarcero/alan-m-OpenVSTManager.git
@@ -166,35 +154,31 @@ npm ci
 npm start
 ```
 
-`npm run dev` serves a browser preview; installing plugins requires the Electron desktop app.
+`npm run dev` runs a browser preview. Plugin installation requires Electron.
 
 ```sh
-npm run check              # core unit tests, TypeScript check, and Vite build
-npm run check:screenshots  # verify every catalog screenshot on GitHub (or bundled fallback)
+npm run check              # core unit tests, TypeScript check, Vite build
+npm run check:screenshots  # verify catalog screenshots
 npm run sync:screenshots   # refresh public/bundled-screenshots/ from GitHub
 npx playwright install chromium
-npm run test:ui            # theme, layout, glyph, and interaction regressions
-npm run test:desktop       # live Electron install/remove smoke test and screenshot refresh
+npm run test:ui            # UI, layout, theme, and platform adaptation tests
+npm run test:desktop       # live Electron install/remove smoke test and screenshots
 npm run dist:mac           # macOS arm64 + x64 DMGs and ZIPs
-npm run dist:mac:arm64     # macOS Apple Silicon DMG and ZIP
-npm run dist:mac:x64       # macOS Intel DMG and ZIP
+npm run dist:mac:arm64     # macOS arm64 DMG and ZIP
+npm run dist:mac:x64       # macOS x64 DMG and ZIP
 npm run dist:win           # Windows x64 setup EXE
 npm run dist:linux         # Linux AppImage, .deb, and .tar.gz
 ```
 
-On Debian/Ubuntu desktop systems, install the Electron GTK, NSS, X11, and ALSA libraries before packaging:
+On Debian or Ubuntu, install Electron libraries before running `npm run dist:linux`:
 
 ```sh
 sudo apt-get install libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6 libfuse2t64
-npm ci
-npm run dist:linux
 ```
 
-Run in a normal desktop session without disabling Electron's sandbox. If an AppImage cannot mount, pass `--appimage-extract-and-run` or use the `.tar.gz` archive.
+If an AppImage cannot mount, pass `--appimage-extract-and-run` or use the `.tar.gz` archive.
 
 ## Command line
-
-The source checkout exposes the manager core over CLI without opening a window:
 
 ```sh
 npm run cli -- list --type synth
@@ -218,16 +202,19 @@ npm run cli -- paths
 npm run cli -- paths Standalone /absolute/path/to/standalones
 ```
 
-Pass `--data-dir /absolute/path` for isolated CLI settings and receipts. Unpackaged development builds also honor `OPENVST_DATA_DIR`. Do not run the CLI and desktop app concurrently against the same data directory.
+Pass `--data-dir /absolute/path` to isolate settings and receipts. Do not run the CLI and desktop app against the same data folder at the same time.
 
-Settings, receipts, cache, and the rotated activity log live in Electron's user-data folder: `~/Library/Application Support/OpenVST Manager` on macOS, `%APPDATA%/OpenVST Manager` on Windows, and `$XDG_CONFIG_HOME/OpenVST Manager` (`~/.config/OpenVST Manager`) on Linux.
+User data locations:
+- macOS: `~/Library/Application Support/OpenVST Manager`
+- Windows: `%APPDATA%/OpenVST Manager`
+- Linux: `$XDG_CONFIG_HOME/OpenVST Manager` (`~/.config/OpenVST Manager`)
 
 ## Releases and catalog
 
-GitHub Actions runs unit tests, TypeScript/Vite builds, catalog screenshot verification, and Playwright UI regression tests on every push to `main` and pull request. Pushing a `v*` tag (or running a manual workflow dispatch, with optional `mac_runner` selection) also runs parallel cross-platform packaging jobs for Windows (`windows-latest`), macOS Apple Silicon (`mac-arm64` `.dmg` + `.zip`), macOS Intel (`mac-x64` `.dmg` + `.zip`), and Linux (`ubuntu-24.04`, building `.AppImage`, `.deb`, and `.tar.gz`), verifies each packaged binary and bundle architecture, and publishes all installers alongside `SHA256SUMS.txt` and `SHA256SUMS.txt.sig` to the GitHub Release in this repository. Native plugin release workflows are documented in [the plugin release audit](docs/plugin-release-audit.md).
+GitHub Actions runs unit tests, TypeScript and Vite builds, screenshot checks, and Playwright UI tests on every push to `main` and pull request. Tagging `v*` runs parallel packaging jobs for Windows (`windows-latest`), macOS `arm64`, macOS `x64`, and Linux (`ubuntu-24.04`), verifies packaged binaries and architectures, signs `SHA256SUMS.txt` with Ed25519, and publishes all assets to the GitHub Release. Plugin release records appear in [the plugin release audit](docs/plugin-release-audit.md).
 
-`catalog.json` is bundled with the app and refreshed at runtime from `alan-m-OpenVSTManager`. Each catalog entry points to a public plugin repository under `github.com/alanmarcero/`, which hosts both the source and the GitHub Releases. Entries whose public repository is not live yet set `bundledFallback: true` so offline bundled screenshots remain verified without breaking CI. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture tokens use `arm64`, `aarch64`, `x64`, or `x86_64`. The newest 100 releases are fetched per plugin.
+`catalog.json` ships in the app and refreshes from `main`. Each entry points to a public repository under `github.com/alanmarcero/` and fetches up to 100 releases.
 
 ## Credits
 
-Built with a similar workflow to [The Usual Suspects Plugin Manager](https://theusualsuspects.io/downloads/plugin-manager) and its [Gearmulator source](https://github.com/dsp56300/gearmulator/tree/main/source/framework/tools/installer). This is an independent implementation with original UI and graphics. See [third-party credits](THIRD_PARTY.md) and [artwork prompts](assets/ARTWORK.md). OpenVST Manager is MIT licensed; individual plugins keep their own licenses and terms.
+The install workflow follows [The Usual Suspects Plugin Manager](https://theusualsuspects.io/downloads/plugin-manager) ([Gearmulator source](https://github.com/dsp56300/gearmulator/tree/main/source/framework/tools/installer)). Code and graphics are independent. See [third-party credits](THIRD_PARTY.md) and [artwork prompts](assets/ARTWORK.md). OpenVST Manager uses the MIT license; individual plugins keep their own licenses.
