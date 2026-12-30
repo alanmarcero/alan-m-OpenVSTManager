@@ -197,7 +197,7 @@ Run in a normal desktop session without disabling Electron's sandbox. If an AppI
 The source checkout exposes the manager core over CLI without opening a window:
 
 ```sh
-npm run cli -- list
+npm run cli -- list --type synth
 npm run cli -- install openKicker --format VST3,Standalone
 npm run cli -- install openBassSpace --version v2.6.1 --format VST3
 npm run cli -- install-file openKicker /absolute/path/to/openKicker-Windows.zip
@@ -207,6 +207,7 @@ npm run cli -- plugin-formats openWallLimiter VST3
 npm run cli -- shortcuts synth on
 npm run cli -- backups
 npm run cli -- restore-backup openBassSpace-v2.6.0
+npm run cli -- delete-backup openBassSpace-v2.6.0
 npm run cli -- export-setup /absolute/path/to/openvst-setup.json
 npm run cli -- import-setup /absolute/path/to/openvst-setup.json
 npm run cli -- install-all --type synth
@@ -223,7 +224,7 @@ Settings, receipts, cache, and the rotated activity log live in Electron's user-
 
 ## Releases and catalog
 
-GitHub Actions runs unit tests, TypeScript/Vite builds, catalog screenshot verification, and Playwright UI regression tests on every push to `main` and pull request. Pushing a `v*` tag (or running a manual workflow dispatch, with optional `mac_runner` selection) also runs cross-platform packaging jobs for Windows (`windows-latest`), macOS (`macos-15-intel`, building both `arm64` and `x64` `.dmg` + `.zip`), and Linux (`ubuntu-24.04`, building `.AppImage`, `.deb`, and `.tar.gz`), launches and verifies each packaged desktop binary, and publishes all installers alongside `SHA256SUMS.txt` and `SHA256SUMS.txt.sig` to the GitHub Release in this repository. Native plugin release workflows are documented in [the plugin release audit](docs/plugin-release-audit.md).
+GitHub Actions runs unit tests, TypeScript/Vite builds, catalog screenshot verification, and Playwright UI regression tests on every push to `main` and pull request. Pushing a `v*` tag (or running a manual workflow dispatch, with optional `mac_runner` selection) also runs parallel cross-platform packaging jobs for Windows (`windows-latest`), macOS Apple Silicon (`mac-arm64` `.dmg` + `.zip`), macOS Intel (`mac-x64` `.dmg` + `.zip`), and Linux (`ubuntu-24.04`, building `.AppImage`, `.deb`, and `.tar.gz`), verifies each packaged binary and bundle architecture, and publishes all installers alongside `SHA256SUMS.txt` and `SHA256SUMS.txt.sig` to the GitHub Release in this repository. Native plugin release workflows are documented in [the plugin release audit](docs/plugin-release-audit.md).
 
 `catalog.json` is bundled with the app and refreshed at runtime from `alan-m-OpenVSTManager`. Each catalog entry points to a public plugin repository under `github.com/alanmarcero/`, which hosts both the source and the GitHub Releases. Entries whose public repository is not live yet set `bundledFallback: true` so offline bundled screenshots remain verified without breaking CI. Asset names identify `macOS` (universal), `Windows` (x64), or `Linux` (x64); architecture tokens use `arm64`, `aarch64`, `x64`, or `x86_64`. The newest 100 releases are fetched per plugin.
 

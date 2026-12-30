@@ -980,7 +980,7 @@ export class ManagerService {
         const formats = installed.filter(item => {
           const current = semver.valid(item.version);
           const latest = semver.valid(release.tag);
-          return Boolean(current && latest && semver.gt(latest, current));
+          return Boolean(current && latest && semver.gt(latest, current) && hasCompatibleAssetForFormat(release, item.format));
         }).map(item => item.format);
         if (formats.length) candidates.push({ plugin, release, formats });
       }

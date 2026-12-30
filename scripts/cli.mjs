@@ -16,7 +16,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {values,positionals}=parseArgs({allowPositionals:true,options:{format:{type:'string',default:'VST3'},type:{type:'string'},version:{type:'string'},'data-dir':{type:'string'},overwrite:{type:'boolean'},json:{type:'boolean'},help:{type:'boolean'}}});
 const [command='list',id,folder]=positionals;
 if(values.help){
-  console.log('OpenVST Manager\n\nlist [--json]\ninstalled [--json]\nupdates [--json]\nrefresh [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-file <plugin> <archive> [--overwrite]\ninstall-all [--type drum|synth|fx] [--overwrite]\nmanage-all\nupdate-all [--type drum|synth|fx] [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\ngroup-formats [drum|synth|fx] [VST3,AU,Standalone|default] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\nshortcuts [global|drum|synth|fx] [on|off|default] [--json]\nbackups [--json]\nrestore-backup <name>\nexport-setup <file>\nimport-setup <file>\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
+  console.log('OpenVST Manager\n\nlist [--type drum|synth|fx] [--json]\ninstalled [--type drum|synth|fx] [--json]\nupdates [--type drum|synth|fx] [--json]\nrefresh [--type drum|synth|fx] [--json]\ninstall <plugin> [--version <tag>] [--format VST3|AU|Standalone] [--overwrite]\ninstall-file <plugin> <archive> [--overwrite]\ninstall-all [--type drum|synth|fx] [--overwrite]\nmanage-all\nupdate-all [--type drum|synth|fx] [--overwrite]\nmove <plugin> [--format VST3|AU|Standalone] [--overwrite]\nmove-all\nuninstall <plugin> [--format VST3|AU|Standalone]\nuninstall-all\npaths [VST3|AU|Standalone <folder>] [--json]\nformats [VST3,AU,Standalone] [--json]\ngroup-formats [drum|synth|fx] [VST3,AU,Standalone|default] [--json]\nplugin-formats <plugin> [VST3,AU,Standalone|default] [--json]\nshortcuts [global|drum|synth|fx] [on|off|default] [--json]\nbackups [--json]\nrestore-backup <name>\ndelete-backup <name>\nexport-setup <file>\nimport-setup <file>\ncheck-update [--json]\nlog [--json]\nclear-log\nclear-cache\n\n--data-dir <folder> uses an isolated settings/receipt directory.');
   process.exit(0);
 }
 const config=process.platform==='darwin'?path.join(homedir(),'Library','Application Support'):process.platform==='win32'?(process.env.APPDATA||path.join(homedir(),'AppData','Roaming')):(process.env.XDG_CONFIG_HOME||path.join(homedir(),'.config'));
@@ -118,6 +118,12 @@ try{
     console.log(`Restored ${id}.`);
     process.exit(0);
   }
+  if(command==='delete-backup'){
+    if(!id)throw new Error('Provide a backup folder name.');
+    await manager.deleteBackup(id);
+    console.log(`Deleted backup ${id}.`);
+    process.exit(0);
+  }
   if(command==='export-setup'){
     if(!id)throw new Error('Provide an output file path.');
     const setup=await manager.exportSetup();
@@ -150,7 +156,11 @@ try{
   }else{
     const state=command==='refresh'?await manager.refresh():await manager.getState();
     if(command==='list'||command==='refresh'||command==='installed'||command==='updates'){
+      const filterType=(values.type||'').toLowerCase();
+      if(filterType && !['drum','synth','fx'].includes(filterType))throw new Error('Choose --type drum, synth, or fx.');
       const filtered=state.plugins.filter(p=>{
+        const pluginType=p.type || (p.category==='Instrument' ? 'synth' : 'fx');
+        if(filterType && pluginType!==filterType)return false;
         if(command==='installed')return p.installed.length>0;
         if(command==='updates'){
           const latest=p.releases.find(r=>r.assets.some(a=>a.compatible));

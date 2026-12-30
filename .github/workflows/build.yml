@@ -51,8 +51,11 @@ jobs:
             target: win
             script: dist:win
           - os: ${{ inputs.mac_runner || 'macos-15-intel' }}
-            target: mac
-            script: dist:mac
+            target: mac-arm64
+            script: dist:mac:arm64
+          - os: ${{ inputs.mac_runner || 'macos-15-intel' }}
+            target: mac-x64
+            script: dist:mac:x64
           - os: ubuntu-24.04
             target: linux
             script: dist:linux
@@ -76,11 +79,25 @@ jobs:
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify macOS bundle architecture
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          if [ "${{ matrix.target }}" = "mac-arm64" ]; then
+            APP="release/mac-arm64/OpenVST Manager.app"
+            EXPECTED="arm64"
+          else
+            APP="release/mac/OpenVST Manager.app"
+            EXPECTED="x86_64"
+          fi
+          test -f "$APP/Contents/Info.plist"
+          test -f "$APP/Contents/Resources/app.asar"
+          file "$APP/Contents/MacOS/OpenVST Manager" | grep -q "$EXPECTED"
       - name: Verify Debian package metadata (Linux)
         if: runner.os == 'Linux'
         run: dpkg-deb --info release/*.deb
       - name: Verify packaged desktop app
-        if: runner.os != 'Linux'
+        if: runner.os == 'Windows' || (matrix.target == 'mac-x64' && runner.arch == 'X64') || (matrix.target == 'mac-arm64' && runner.arch == 'ARM64')
         run: npm run test:package
       - name: Verify packaged desktop app (Linux)
         if: runner.os == 'Linux'

@@ -167,7 +167,7 @@ function Github({ size = 16 }: { size?: number }) {
 function needsUpdate(installation: InstalledPlugin, release?: PluginRelease): boolean {
   const current = valid(installation.version);
   const latest = release && valid(release.tag);
-  return Boolean(isAvailable(release) && current && latest && gt(latest, current));
+  return Boolean(isAvailable(release) && releaseSupportsFormat(release, installation.format) && current && latest && gt(latest, current));
 }
 
 function hasUpdate(plugin: Plugin): boolean {

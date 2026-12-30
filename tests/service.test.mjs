@@ -1044,4 +1044,24 @@ test('supports per-group Desktop shortcuts, group install/update, backup listing
   const stateWithWritable = await service.getState();
   assert.equal(stateWithWritable.pathWritable.VST3, true);
   assert.equal(stateWithWritable.pathWritable.backup, true);
+
+  // updateAll skips installed formats that lack a compatible asset in the latest release
+  const vst3OnlyRelease = [{
+    tag_name: 'v3.0.0',
+    assets: [{
+      name: 'openSynth-VST3-Windows-x64.zip',
+      browser_download_url: 'https://github.com/alanmarcero/openSynth/releases/download/v3.0.0/openSynth-VST3-Windows-x64.zip',
+      size: 7,
+    }],
+  }];
+  service.releases.set('openSynth', { data: vst3OnlyRelease, fetchedAt: Date.now(), stale: false });
+  installedById.openSynth = [
+    { format: 'VST3', version: 'v2.0.0', path: path.join(dataDir, 'vst3', 'openSynth.vst3'), managed: true },
+    { format: 'Standalone', version: 'v2.0.0', path: synthExe, managed: true },
+  ];
+  installOps.length = 0;
+  await service.updateAll({ type: 'synth' });
+  assert.deepEqual(installOps, [
+    { id: 'openSynth', tag: 'v3.0.0', formats: ['VST3'] },
+  ]);
 });
