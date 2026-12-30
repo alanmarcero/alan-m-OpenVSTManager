@@ -299,7 +299,7 @@ svg { flex-shrink: 0; }
 .settings-panel { max-width: 760px; padding-top: 8px; }
 .settings-section { border-bottom: 1px solid var(--line); padding: 0 0 31px; margin-bottom: 31px; }
 .settings-section h2 { font-size: 15px; font-weight: 520; margin: 0 0 10px; letter-spacing: -.15px; }
-.settings-section > p, .release-settings p { font-size: 12px; line-height: 1.8; color: #8b979f; margin: 0 0 29px; }
+.settings-section > p, .release-settings p, .section-header-row p { font-size: 12px; line-height: 1.8; color: #5d6e78; margin: 0 0 29px; }
 .path-setting { margin-top: 23px; }
 .path-setting > label { display: block; font-size: 12px; margin-bottom: 10px; color: #6c7d88; }
 .path-preset-select { position: relative; margin-bottom: 9px; }
@@ -359,7 +359,7 @@ svg { flex-shrink: 0; }
 [data-theme="dark"] .header-art { mix-blend-mode: luminosity; opacity: .4; }
 [data-theme="dark"] .sidebar, [data-theme="cyberpunk"] .sidebar { border-right: 1px solid var(--line); }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) .page-header p,
-:is([data-theme="dark"], [data-theme="cyberpunk"]) :is(.plugin-category, .list-heading, .result-count, .detail-category, .version-label > span, .version-label label, .plugin-version, .status-label, .last-checked, .library-footnote, .plugin-notice, .installed-version, .install-progress p, .source-availability, .state-screen p, .state-footnote, .loading-layout > p, .settings-section > p, .release-settings p, .path-setting > label, .settings-actions > span, .about-settings, .about-settings p, .confirm-dialog p) { color: var(--theme-secondary); }
+:is([data-theme="dark"], [data-theme="cyberpunk"]) :is(.plugin-category, .list-heading, .result-count, .detail-category, .version-label > span, .version-label label, .plugin-version, .status-label, .last-checked, .library-footnote, .plugin-notice, .installed-version, .install-progress p, .source-availability, .state-screen p, .state-footnote, .loading-layout > p, .settings-section > p, .release-settings p, .section-header-row p, .path-setting > label, .settings-actions > span, .about-settings, .about-settings p, .confirm-dialog p) { color: var(--theme-secondary); }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) :is(.plugin-name, .plugin-detail h2, .plugin-description, .format-option, .detail-links button, .category-select select, .path-control input) { color: var(--theme-copy); }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) :is(.search-field, .theme-toggle, .path-control) { background: var(--theme-field); border-color: var(--theme-border); color: var(--theme-secondary); }
 :is([data-theme="dark"], [data-theme="cyberpunk"]) .search-field input::placeholder { color: var(--theme-secondary); }
@@ -679,9 +679,9 @@ select option, select optgroup { background-color: #f7f9fa; color: #25333c; }
 .path-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .path-badges { display: inline-flex; align-items: center; gap: 6px; }
 .path-header h2 { margin: 0; }
-.section-header-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 8px; }
+.section-header-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 14px; margin-bottom: 8px; }
 .section-header-row h2 { margin: 0; }
-.section-header-row p { margin: 0; }
+.section-header-row p { margin: 4px 0 0; }
 .path-badge { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; padding: 2px 7px; border-radius: 4px; }
 .badge-default { background: #e0ecee; color: #39676e; }
 .badge-group { background: #e2e8f4; color: #3c5480; }

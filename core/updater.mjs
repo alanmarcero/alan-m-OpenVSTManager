@@ -367,6 +367,7 @@ export function applyAppUpdate({
       stdio: 'ignore',
       windowsHide: false,
     });
+    child?.on?.('error', () => {});
     child.unref();
     return true;
   }
@@ -376,6 +377,7 @@ export function applyAppUpdate({
       detached: true,
       stdio: 'ignore',
     });
+    child?.on?.('error', () => {});
     child.unref();
     return true;
   }
@@ -392,6 +394,7 @@ export function applyAppUpdate({
       chmodSync(stagedPath, 0o755);
       renameSync(stagedPath, activeAppImage);
       const child = spawnImpl(activeAppImage, [], { detached: true, stdio: 'ignore' });
+      child?.on?.('error', () => {});
       child.unref();
       return true;
     } catch {
@@ -402,6 +405,7 @@ export function applyAppUpdate({
     // Already mode 0o755 from downloadAppUpdate.
   }
   const child = spawnImpl(installerPath, [], { detached: true, stdio: 'ignore' });
+  child?.on?.('error', () => {});
   child.unref();
   return true;
 }

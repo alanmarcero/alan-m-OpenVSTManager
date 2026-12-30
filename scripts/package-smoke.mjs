@@ -20,9 +20,13 @@ try{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.getByRole('button',{name:'Settings',exact:true}).waitFor({timeout:90000});
   const state=await page.evaluate(()=>window.manager.getState());
+  const backups=await page.evaluate(()=>window.manager.listBackups());
   const bundledCatalog=await readJSON(path.resolve('catalog.json'));
   const {data:catalog}=await readJSON(path.join(temporary,'cache','catalog.json'),{data:bundledCatalog});
   assert.deepEqual(state.plugins.map(plugin=>plugin.id).sort(),catalog.map(plugin=>plugin.id).sort());
+  assert.equal(typeof state.pathWritable?.VST3,'boolean');
+  assert.equal(typeof state.pathWritable?.backup,'boolean');
+  assert.equal(Array.isArray(backups?.entries),true);
   assert.equal(await application.evaluate(({app})=>app.isPackaged),true);
   assert.equal(await application.evaluate(({app})=>app.getPath('userData')),temporary);
   await page.getByRole('button',{name:'Cyberpunk',exact:true}).click();

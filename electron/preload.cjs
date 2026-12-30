@@ -35,5 +35,10 @@ contextBridge.exposeInMainWorld('manager',{
     const listener=(_event,progress)=>callback(progress);
     ipcRenderer.on('manager:progress',listener);
     return ()=>ipcRenderer.removeListener('manager:progress',listener);
+  },
+  onMenuAction:callback=>{
+    const listener=(_event,action)=>callback(action);
+    ipcRenderer.on('manager:menu-action',listener);
+    return ()=>ipcRenderer.removeListener('manager:menu-action',listener);
   }
 });

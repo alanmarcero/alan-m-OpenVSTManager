@@ -149,8 +149,14 @@ else {
     launchStandalone:async id=>{
       const target=await manager.resolveLaunchTarget(id);
       if(process.platform==='linux'){
-        const child=spawn(target.path,[],{detached:true,stdio:'ignore'});
-        child.unref();
+        await new Promise((resolve,reject)=>{
+          const child=spawn(target.path,[],{detached:true,stdio:'ignore'});
+          child.once('error',reject);
+          child.once('spawn',()=>{
+            child.unref();
+            resolve();
+          });
+        });
         return {launched:true,path:target.path};
       }
       const openError=await shell.openPath(target.path);
@@ -274,12 +280,24 @@ else {
     });
     window.loadURL(origin+'/index.html');
   }
+  const sendMenuAction=action=>{
+    if(!window || window.isDestroyed()){
+      createWindow();
+      window.webContents.once('did-finish-load',()=>{
+        if(window && !window.isDestroyed())window.webContents.send('manager:menu-action',action);
+      });
+      return;
+    }
+    if(window.isMinimized())window.restore();
+    window.focus();
+    window.webContents.send('manager:menu-action',action);
+  };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(process.platform==='darwin'?[{label:app.name,submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]}]:[]),
+    ...(process.platform==='darwin'?[{label:app.name,submenu:[{role:'about'},{type:'separator'},{label:'Check for Updates…',click:()=>sendMenuAction('check-app-update')},{label:'Settings…',accelerator:'CmdOrCtrl+,',click:()=>sendMenuAction('settings')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]}]:[{label:'File',submenu:[{label:'Settings…',accelerator:'CmdOrCtrl+,',click:()=>sendMenuAction('settings')},{label:'Refresh Catalog',accelerator:'CmdOrCtrl+R',click:()=>sendMenuAction('refresh')},{type:'separator'},{role:'quit'}]}]),
     {label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
-    {label:'View',submenu:[{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{type:'separator'},{role:'togglefullscreen'}]},
+    {label:'View',submenu:[{label:'Refresh Catalog',accelerator:'CmdOrCtrl+R',click:()=>sendMenuAction('refresh')},{type:'separator'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{type:'separator'},{role:'togglefullscreen'}]},
     {label:'Window',submenu:[{role:'minimize'},{role:'close'}]},
-    {label:'Help',submenu:[{label:'Project & support',click:()=>shell.openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager')},{label:'Download manager updates',click:()=>shell.openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest')}]}
+    {label:'Help',submenu:[{label:'Check for Updates…',click:()=>sendMenuAction('check-app-update')},{type:'separator'},{label:'Project & support',click:()=>shell.openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager')},{label:'Download manager updates',click:()=>shell.openExternal('https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest')}]}
   ]));
   createWindow();
   app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});

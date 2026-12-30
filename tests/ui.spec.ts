@@ -88,7 +88,12 @@ const test = base.extend({
       const snapshot = () => structuredClone(fixture.state);
       window.manager = {
         getState: async () => snapshot(), refresh: async () => snapshot(),
-        onProgress: () => () => {}, openExternal: async () => {},
+        onProgress: () => () => {},
+        onMenuAction: callback => {
+          (window as unknown as { __emitMenuAction?: (action: string) => void }).__emitMenuAction = callback;
+          return () => { delete (window as unknown as { __emitMenuAction?: (action: string) => void }).__emitMenuAction; };
+        },
+        openExternal: async () => {},
         openFolder: async () => {},
         openDataFolder: async () => {},
         getActivityLog: async () => [...logLines],
@@ -929,7 +934,10 @@ test('supports per-group Desktop shortcuts (Synth-only), group install, Standalo
     window.__managerTest.state.pathWritable = { VST3: false, Standalone: true, backup: true };
   });
   await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.evaluate(() => (window as unknown as { __emitMenuAction?: (action: string) => void }).__emitMenuAction?.('settings'));
+  await expect(page.getByRole('heading', { name: 'Installation folders' })).toBeVisible();
+  const diagnosticsSubFont = await page.locator('.diagnostics-section .section-header-row p').evaluate(el => getComputedStyle(el).fontSize);
+  expect(diagnosticsSubFont).toBe('12px');
   await expect(page.getByText('Read-only', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Settings Synth Standalone')).toBeChecked();
   await expect(page.getByLabel('Settings Synth desktop shortcuts')).toBeChecked();

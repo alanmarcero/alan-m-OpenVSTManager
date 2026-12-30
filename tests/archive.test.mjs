@@ -169,4 +169,23 @@ test('extracts .tar.gz archives with executable modes and blocks unsafe tar path
   const sym = path.join(root, 'symlink.tar.gz');
   await writeFile(sym, buildTarGz([{ name: 'OpenAM-R2/link', type: '2' }]));
   await assert.rejects(extractArchive(sym, path.join(root, 'stage3')), /symlink|special/i);
+
+  const longPath = `OpenAM-R2/${'nested-bundle-segment/'.repeat(6)}Deep.so`;
+  const paxPayload = ` path=${longPath}\n`;
+  const rawPaxLength = Buffer.byteLength(paxPayload) + 3;
+  const paxLength = Buffer.byteLength(`${rawPaxLength}${paxPayload}`);
+  const paxEntry = `${paxLength}${paxPayload}`;
+  const gnuLongName = `OpenAM-R2/${'gnu-long-folder/'.repeat(7)}Long.so`;
+  const extendedArchive = path.join(root, 'extended.tar.gz');
+  const extendedStage = path.join(root, 'stage4');
+  await writeFile(extendedArchive, buildTarGz([
+    { name: './', type: '5', mode: 0o755 },
+    { name: 'PaxHeader', content: paxEntry, type: 'x', mode: 0o644 },
+    { name: 'truncated-pax', content: 'pax-payload', mode: 0o755 },
+    { name: '././@LongLink', content: `${gnuLongName}\0`, type: 'L', mode: 0o644 },
+    { name: 'truncated-gnu', content: 'gnu-payload', mode: 0o755 },
+  ]));
+  await extractArchive(extendedArchive, extendedStage);
+  assert.equal(await readFile(path.join(extendedStage, longPath), 'utf8'), 'pax-payload');
+  assert.equal(await readFile(path.join(extendedStage, gnuLongName), 'utf8'), 'gnu-payload');
 });

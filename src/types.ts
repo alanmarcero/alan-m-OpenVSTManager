@@ -1,5 +1,6 @@
 export type PluginFormat = 'VST3' | 'AU' | 'Standalone';
 export type PluginType = 'drum' | 'synth' | 'fx';
+export type MenuAction = 'settings' | 'refresh' | 'check-app-update';
 
 export interface ReleaseAsset {
   name: string;
@@ -178,6 +179,7 @@ export interface ManagerAPI {
   clearActivityLog?(): Promise<string[]>;
   clearCache?(): Promise<ManagerState>;
   onProgress(callback: (progress: Progress) => void): () => void;
+  onMenuAction?(callback: (action: MenuAction) => void): () => void;
 }
 
 declare global {

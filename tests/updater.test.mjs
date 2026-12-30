@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -280,6 +281,11 @@ test('applyAppUpdate opens dmg on macOS, launches AppImage on Linux, and returns
   assert.equal(applyAppUpdate({ installerPath: '/tmp/OpenVSTManager-1.7.0-linux-x64.AppImage', platform: 'linux', spawnImpl: mockSpawn, env: {} }), true);
   assert.equal(spawned.cmd, '/tmp/OpenVSTManager-1.7.0-linux-x64.AppImage');
   assert.equal(spawned.unrefed, true);
+
+  const emitterChild = Object.assign(new EventEmitter(), { unref() {} });
+  assert.equal(applyAppUpdate({ installerPath: '/tmp/OpenVSTManager-1.7.0-linux-x64.AppImage', platform: 'linux', spawnImpl: () => emitterChild, env: {} }), true);
+  assert.equal(emitterChild.listenerCount('error'), 1);
+  assert.doesNotThrow(() => emitterChild.emit('error', new Error('ENOENT')));
 
   assert.equal(applyAppUpdate({ installerPath: '/tmp/OpenVSTManager-1.7.0-linux-x64.tar.gz', platform: 'linux', spawnImpl: mockSpawn, env: {} }), false);
 

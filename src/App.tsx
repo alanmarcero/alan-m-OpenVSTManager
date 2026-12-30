@@ -269,6 +269,36 @@ export function App() {
   }, [load, manager]);
 
   useEffect(() => {
+    if (!manager?.onMenuAction) return;
+    return manager.onMenuAction(action => {
+      if (action === 'settings') {
+        setView('settings');
+        return;
+      }
+      if (action === 'refresh') {
+        if (!operationLock.current) void operate('refresh', 'Checking releases', () => manager.refresh());
+        return;
+      }
+      if (action === 'check-app-update' && manager.checkAppUpdate && !operationLock.current) {
+        void (async () => {
+          const checked = await manager.checkAppUpdate!().catch(error => ({ error: errorMessage(error), available: false, currentVersion: '', latestVersion: '' }));
+          const refreshed = await manager.getState().catch(() => null);
+          if (refreshed) setState(refreshed);
+          if (checked.error) {
+            setNotice({ kind: 'error', message: checked.error });
+            return;
+          }
+          if (checked.available) {
+            setShowUpdateModal(true);
+            return;
+          }
+          setNotice({ kind: 'success', message: `OpenVST Manager is up to date (v${refreshed?.appVersion || checked.currentVersion}).` });
+        })();
+      }
+    });
+  }, [manager]);
+
+  useEffect(() => {
     if (!manager) return;
     const onFocus = () => {
       const now = Date.now();
@@ -2554,6 +2584,9 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
         {draft.backupFolder.trim() && !isAbsolutePath(draft.backupFolder) && (
           <p className="path-error">Enter an absolute folder path.</p>
         )}
+        {state.pathWritable?.backup === false && normalize(draft.backupFolder) === normalize(state.settings.backupFolder || state.defaultBackupFolder || '') && (
+          <p className="path-error">This folder requires administrator permissions. Choose Default or pick a writable folder.</p>
+        )}
         {manager.listBackups && (
           <div className="activity-log-wrap">
             <div className="activity-log-controls">
@@ -2918,7 +2951,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
         <div className="section-header-row">
           <div>
             <h2>OpenVST Manager updates</h2>
-            <p style={{ margin: '4px 0 0' }}>Keep OpenVST Manager up to date automatically or check on demand.</p>
+            <p>Keep OpenVST Manager up to date automatically or check on demand.</p>
           </div>
           <button
             type="button"
@@ -3057,7 +3090,7 @@ function SettingsPanel({ state, manager, busy, save, onStateChange, onError, onN
           <div className="section-header-row">
             <div>
               <h2>Diagnostics & cache</h2>
-              <p style={{ margin: '4px 0 0' }}>Refresh cached GitHub metadata or inspect recent installation activity.</p>
+              <p>Transfer your setup, refresh cached GitHub metadata, or inspect recent installation activity.</p>
             </div>
             <div className="stray-install-actions">
               {manager.exportSetup && (
