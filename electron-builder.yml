@@ -25,7 +25,7 @@ mac:
   identity: '-'
   hardenedRuntime: false
   gatekeeperAssess: false
-  minimumSystemVersion: '13.0'
+  minimumSystemVersion: '12.0'
   extendInfo:
     NSHumanReadableCopyright: Copyright © 2026 Alan Marcero
 win:

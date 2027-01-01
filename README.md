@@ -107,8 +107,8 @@ Each release publishes installers and Ed25519-signed SHA-256 checksums (`SHA256S
 | Platform | Architecture | Packages | Requirements |
 | --- | --- | --- | --- |
 | Windows | `x64` | Setup installer (`.exe`) | Windows 10 or later |
-| macOS | Apple Silicon (`arm64`) | Disk image (`.dmg`) and archive (`.zip`) | macOS 13 or later |
-| macOS | Intel (`x64`) | Disk image (`.dmg`) and archive (`.zip`) | macOS 13 or later |
+| macOS | Apple Silicon (`arm64`) | Disk image (`.dmg`) and archive (`.zip`) | macOS 12 or later |
+| macOS | Intel (`x64`) | Disk image (`.dmg`) and archive (`.zip`) | macOS 12 or later |
 | Linux | `x64` | `.AppImage`, Debian package (`.deb`), and `.tar.gz` | 64-bit Linux desktop (GTK 3, NSS, ALSA) |
 
 ### Windows

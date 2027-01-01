@@ -93,6 +93,8 @@ jobs:
           test -f "$APP/Contents/Info.plist"
           test -f "$APP/Contents/Resources/app.asar"
           file "$APP/Contents/MacOS/OpenVST Manager" | grep -q "$EXPECTED"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")" = "12.0"
+          vtool -show-build "$APP/Contents/MacOS/OpenVST Manager" | grep -q "minos 12.0"
       - name: Verify Debian package metadata (Linux)
         if: runner.os == 'Linux'
         run: dpkg-deb --info release/*.deb
